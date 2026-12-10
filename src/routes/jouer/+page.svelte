@@ -156,7 +156,7 @@
 	} from './lesson-outcome';
 	import { ghostGreetingFor, raceGhostFor } from './race';
 	import LessonResult from './LessonResult.svelte';
-	import { focusLessonId, followingLessonId, worldOfLesson } from './map';
+	import { focusLessonId, followingLessonId, layoutMap, worldOfLesson } from './map';
 	import NewPlayer from './NewPlayer.svelte';
 	import { platformFromUserAgent } from './player';
 	import PlayerSelect from './PlayerSelect.svelte';
@@ -1449,7 +1449,13 @@
 	{:else if screen.name === 'story-so-far' && story}
 		<StorySoFar
 			moments={storySoFar(story, progression, profile.progress)}
-			{progression}
+			layout={layoutMap(
+				progression,
+				profile.progress,
+				profile.openedWorldIds,
+				profile.keptOpenLessonIds
+			)}
+			tourPrizes={tourPrizes(catalogue, owned)}
 			{voice}
 			onback={() => go({ type: 'back-to-map' })}
 		/>
