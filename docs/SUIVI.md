@@ -28,7 +28,7 @@ Mis à jour à la fin de chaque lot. Garder court : ce qui est terminé depuis p
 | Le jeu ne lâche pas l'enfant | E-01, E-02, E-03 d, E-12, E-23 | Fait (ADR-079) |
 | Données de l'enfant | Q-01, Q-02, Q-08, Q-14, Q-22, E-16 | Fait (ADR-080) |
 | Tout tient à l'écran | E-03, E-05, E-08, E-10, E-20 | Fait (ADR-085) ; restent « Réparer un message » au texte le plus grand avec un mot long, et un champ de leçon qui nomme les touches travaillées (leçons 26 à 30) |
-| Bilan en étapes | E-04, P-03 (correction 2), P-11, P-21 | Fait (ADR-086) ; E-19 (trois écrans très longs sans repères) : reste |
+| Bilan en étapes | E-04, P-03 (correction 2), P-11, P-21 | Fait (ADR-086) ; E-19 (trois écrans très longs) : fait (ADR-098, mondes terminés repliés sur la carte et dans « L'histoire jusqu'ici », liens de « Mon compagnon ») |
 | Clavier dessiné lisible | E-06, E-07, E-11 (capture au porteur), E-21, E-22, E-24 | Fait (ADR-089, profil version 17) |
 | L'aide qui s'efface, le Mac | P-07 (corrections 1 et 2), P-09, phrase « pas encore vérifié sur un vrai Mac » | Fait (ADR-090) ; reste le dessin du clavier Mac, après une trace sur un vrai Mac |
 | Vérification du clavier, Mac | Q-03, touche fausse déduite du caractère, « Réessayer », Q-09, Q-17, Q-31 | Fait (ADR-076, ADR-082) ; reste : essais sur un vrai Mac (Q7), phrase « pas encore vérifié sur un vrai Mac » près du choix du clavier (avec les réglages rangés) |
