@@ -123,6 +123,8 @@
 		border-color: var(--dd-color-border-subtle);
 		border-radius: var(--dd-radius-lg);
 		background-color: var(--dd-color-surface-raised);
+		/* Brought to the top on arrival, with a little room above its frame. */
+		scroll-margin-block-start: var(--dd-space-md);
 	}
 
 	/* A finished world folded in one line: its button takes the whole page. */

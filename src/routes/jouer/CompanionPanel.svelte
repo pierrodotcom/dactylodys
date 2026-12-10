@@ -350,27 +350,30 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: var(--dd-space-xs) var(--dd-space-sm);
+		gap: var(--dd-space-xs);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* A link drawn like the buttons around it, small: the row holds on one line on a laptop. */
+	/*
+	 * A link drawn like the buttons around it, small: one row on a laptop, two on a phone, so that
+	 * the companion and its links keep most of the screen for the page.
+	 */
 	.parts a {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		min-block-size: var(--dd-size-touch-target-min);
 		min-inline-size: var(--dd-size-touch-target-min);
-		padding: var(--dd-space-xs) var(--dd-space-md);
+		padding: var(--dd-space-xs) var(--dd-space-sm);
 		border-width: var(--dd-border-width-thick);
 		border-style: solid;
 		border-color: var(--dd-color-border-strong);
 		border-radius: var(--dd-radius-md);
 		background-color: var(--dd-color-surface-raised);
 		color: var(--dd-color-text-primary);
-		font-size: var(--dd-font-size-base);
+		font-size: var(--dd-font-size-sm);
 		font-weight: var(--dd-font-weight-bold);
 		line-height: var(--dd-line-height-tight);
 		text-decoration: none;

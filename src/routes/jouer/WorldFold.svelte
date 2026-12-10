@@ -76,9 +76,10 @@
 </h2>
 
 <style>
+	/* A notch below the title of the world to play: a finished world steps back. */
 	.fold-heading {
 		inline-size: 100%;
-		font-size: var(--dd-font-size-2xl);
+		font-size: var(--dd-font-size-xl);
 	}
 
 	/* The whole line is the button: a large target, opened by a click, Enter or Space. */
