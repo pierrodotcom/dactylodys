@@ -10,11 +10,13 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWorld,
 	readJson,
 	reloadPage,
 	setRewards,
 	throughResult,
-	throughStory
+	throughStory,
+	worldFold
 } from './support';
 
 /** WebKit is slow when two workers run at once: give the page time to react. */
@@ -348,8 +350,14 @@ test.describe('the story so far', () => {
 
 		const pages = page.locator('main section[aria-labelledby^="story-page-"]');
 		await expect(pages).toHaveCount(2);
-		await expect(pages.nth(0).getByRole('heading', { level: 2 })).toHaveText(DINOS.title);
+		await expect(pages.nth(0)).toHaveAccessibleName(DINOS.title);
+		await expect(pages.nth(1)).toHaveAccessibleName(KITCHEN.title);
 		await expect(pages.nth(1).getByRole('heading', { level: 2 })).toHaveText(KITCHEN.title);
+		// The world finished is folded on arrival (audit E-19): opened with Enter on its line.
+		await expect(page.getByText(TOLD_DINOS.ending, { exact: true })).toHaveCount(0);
+		await focusByTab(page, worldFold(page, DINOS.id));
+		await page.keyboard.press('Enter');
+		await expect(worldFold(page, DINOS.id)).toHaveAttribute('aria-expanded', 'true');
 		const arts = await page
 			.locator('main li[data-art]')
 			.evaluateAll((items) => items.map((item) => item.getAttribute('data-art')));
@@ -363,7 +371,7 @@ test.describe('the story so far', () => {
 		await expect(page.getByText(TOLD_DINOS.ending, { exact: true })).toBeVisible();
 		await expect(page.getByText(TOLD_KITCHEN.ending, { exact: true })).toHaveCount(0);
 
-		await focusByTab(page, button(page, message('play_story_so_far_back')).first());
+		await focusByTab(page, button(page, message('play_story_so_far_back')).first(), 'Shift+Tab');
 		await page.keyboard.press('Enter');
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 	});
@@ -466,6 +474,10 @@ test.describe('the story, light and dark themes', () => {
 	}) => {
 		await reachMapAs(page, advancedProfile({ name: 'Axel', passed: passed(DINOS.lessons) }));
 		await button(page, message('play_story_so_far_open')).click();
+		// The world finished is folded (audit E-19): audited folded, then open.
+		await expect(worldFold(page, DINOS.id)).toHaveAttribute('aria-expanded', 'false');
+		await expectNoAxeViolation(page);
+		await openWorld(page, DINOS.id);
 		await expect(page.locator('main li[data-art]')).toHaveCount(DINOS.lessons.length + 2);
 		await expectNoAxeViolation(page);
 

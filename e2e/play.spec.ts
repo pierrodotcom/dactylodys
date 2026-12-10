@@ -33,6 +33,8 @@ import {
 	keyboardCheckKeys,
 	loadMessages,
 	openPage,
+	openWorld,
+	showWorld,
 	passReward,
 	readJson,
 	reloadPage,
@@ -1442,6 +1444,8 @@ test.describe('play route', () => {
 					.getByRole('region', { name: NEXT_WORLD.title })
 					.getByText(message('play_world_current'))
 			).toBeVisible();
+			// The first world, finished, is folded on arrival (audit E-19): opened, its stars show.
+			await openWorld(page, world.id);
 			await expect(lessonRow(page, FIRST).getByRole('img', { name: stars(3) })).toBeVisible();
 			await expect(page.getByRole('button', { name: NEXT_FIRST.title })).toBeVisible();
 			await expect(page.getByRole('button', { name: NEXT_SECOND.title })).toHaveCount(0);
@@ -1781,6 +1785,8 @@ test.describe('play route', () => {
 			for (const [id, count] of Object.entries(LEGACY_LESSON_STARS)) {
 				const lesson = allLessons.find((item) => item.id === id);
 				if (!lesson) throw new Error(`Unknown lesson: ${id}`);
+				const home = worlds.find((item) => item.lessons.includes(lesson));
+				await showWorld(page, home?.id ?? '');
 				await expect(
 					lessonRow(page, lesson).getByRole('img', { name: stars(count) })
 				).toBeVisible();
@@ -1839,6 +1845,10 @@ test.describe('play route, light and dark themes', () => {
 		await expect(
 			page.getByRole('heading', { level: 2, name: worlds[worlds.length - 1]?.title })
 		).toBeVisible();
+		// The finished world is folded (audit E-19): audited folded, then opened with its lessons.
+		await expect(page.getByRole('list')).toHaveCount(worlds.length - 1);
+		await expectNoAxeViolation(page);
+		await openWorld(page, world.id);
 		await expect(page.getByRole('list')).toHaveCount(worlds.length);
 		await expectNoAxeViolation(page);
 

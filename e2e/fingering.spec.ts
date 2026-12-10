@@ -10,6 +10,7 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWorld,
 	readJson,
 	reloadPage,
 	setRewards,
@@ -39,9 +40,10 @@ interface Lesson {
 	steps?: { char: string; text: string }[];
 	tour?: unknown;
 }
-const lessons = readJson<{ worlds: { lessons: Lesson[] }[] }>(
+const worlds = readJson<{ worlds: { id: string; lessons: Lesson[] }[] }>(
 	'content/fr/progression/azerty-decouverte.json'
-).worlds.flatMap((world) => world.lessons);
+).worlds;
+const lessons = worlds.flatMap((world) => world.lessons);
 
 function lessonNamed(id: string): Lesson {
 	const lesson = lessons.find((item) => item.id === id);
@@ -54,6 +56,8 @@ const THIRD = lessonNamed('fr.lesson.nid-d-k');
 const FOURTH = lessonNamed('fr.lesson.mare-s-l');
 /** The grand tour of the first world: no short sentence. */
 const TOUR = lessonNamed('fr.lesson.grand-tour-dinosaures');
+/** Its world, finished before the tour is played: folded on the map (audit E-19). */
+const TOUR_WORLD = worlds.find((world) => world.lessons.includes(TOUR))?.id ?? '';
 /** Three short sentences each, and two or three keys: the tallest screens before a lesson. */
 const THREE_SENTENCES = [
 	lessonNamed('fr.lesson.gateau-a-o'),
@@ -373,6 +377,7 @@ test.describe('the screen before a lesson with a reduced fingering', () => {
 		});
 		await installChild(page, profile);
 		await reachMap(page, profile.name);
+		await openWorld(page, TOUR_WORLD);
 		await openIntro(page, TOUR);
 
 		await expect(intro(page)).toHaveText(TOUR.intro);

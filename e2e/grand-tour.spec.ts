@@ -8,11 +8,13 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWorld,
 	readJson,
 	reloadPage,
 	setRewards,
 	throughResult,
-	throughStory
+	throughStory,
+	worldFold
 } from './support';
 
 /*
@@ -134,6 +136,10 @@ test.describe('the grand tour of a world (ADR-075, choice 3)', () => {
 
 			// Never proposed: the companion waits at the first lesson of the next world.
 			await expect(lessonButton(page, FIRST_KITCHEN)).toBeFocused();
+			// Its world finished is folded (audit E-19), its line saying the stamp to win.
+			await expect(worldFold(page, DINOS.id)).toContainText(message('play_tour_prize'));
+			await openWorld(page, DINOS.id);
+			await lessonButton(page, FIRST_KITCHEN).focus();
 			// At the end of its world, without a number, saying what it is and the stamp to win.
 			const tour = row(page, TOUR);
 			await expect(tour).toContainText(message('play_lesson_tour'));
@@ -159,8 +165,9 @@ test.describe('the grand tour of a world (ADR-075, choice 3)', () => {
 			await expect(page.getByRole('button', { name: message('play_result_next') })).toBeVisible();
 			await page.keyboard.press('Escape');
 			await expect(mapHeading(page)).toBeVisible();
-			await expect(row(page, TOUR)).toContainText(message('play_lesson_done'));
 			await expect(lessonButton(page, FIRST_KITCHEN)).toBeFocused();
+			await openWorld(page, DINOS.id);
+			await expect(row(page, TOUR)).toContainText(message('play_lesson_done'));
 		}
 	);
 

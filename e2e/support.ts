@@ -146,6 +146,29 @@ export async function throughResult(
 	return passed;
 }
 
+/** The line of a finished world, folded on the map and in the story so far (audit E-19). */
+export function worldFold(page: Page, worldId: string): Locator {
+	return page.locator(`button[data-world-fold="${worldId}"]`);
+}
+
+/**
+ * Opens a finished world, folded on arrival, so that its lessons or its moments are shown: a test
+ * that looks for one of them opens it first, as a child would.
+ */
+export async function openWorld(page: Page, worldId: string): Promise<void> {
+	const fold = worldFold(page, worldId);
+	await expect(fold).toHaveAttribute('aria-expanded', 'false');
+	await fold.click();
+	await expect(fold).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Opens the world when it is folded: for a test that walks through lessons of several worlds. */
+export async function showWorld(page: Page, worldId: string): Promise<void> {
+	const fold = worldFold(page, worldId);
+	if ((await fold.count()) === 0) return;
+	if ((await fold.getAttribute('aria-expanded')) === 'false') await openWorld(page, worldId);
+}
+
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const COLOR_SCHEMES = ['light', 'dark'] as const;
 

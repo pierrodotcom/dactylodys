@@ -16,13 +16,19 @@
 	import { isMotionReduced } from './game-settings';
 	import {
 		companionSpot,
+		foldedOnArrival,
 		isOpenOnMap,
 		layoutMap,
 		mapMoveForKey,
+		mapWorldOf,
 		moveOnMap,
 		showsKeysHint,
-		type MapLesson
+		tourOfWorld,
+		worldStars,
+		type MapLesson,
+		type MapWorld
 	} from './map';
+	import WorldFold from './WorldFold.svelte';
 
 	interface Props {
 		profile: Profile;
@@ -74,12 +80,44 @@
 	/** The map scrolls to the bubble rather than to the lesson, so that the child sees the request. */
 	const asking = $derived(helpKey !== null && !helpLater);
 
+	/** The finished worlds, folded in one line on arrival (audit E-19); never the world to play. */
+	const foldable = $derived(foldedOnArrival(layout));
+	/** The finished worlds the child opened during this visit: nothing is kept in the profile. */
+	let unfolded = $state<readonly string[]>([]);
+
+	function isFolded(worldId: string): boolean {
+		return foldable.has(worldId) && !unfolded.includes(worldId);
+	}
+
 	/** The lesson chosen with the arrows, Tab or the mouse; `null`: the lesson the map proposes. */
 	let chosenId = $state<string | null>(null);
+
+	function isShown(lessonId: string): boolean {
+		const world = mapWorldOf(layout, lessonId);
+		return world !== undefined && !isFolded(world.id);
+	}
+
 	/** Where the companion stands: the only lesson of the map in the Tab order (roving focus). */
 	const companionId = $derived(
-		chosenId !== null && isOpenOnMap(layout, chosenId) ? chosenId : layout.focusId
+		chosenId !== null && isOpenOnMap(layout, chosenId) && isShown(chosenId)
+			? chosenId
+			: layout.focusId
 	);
+
+	/** A folded world shows its lessons, a shown one folds; the companion never stays in a folded one. */
+	function toggleWorld(worldId: string) {
+		if (isFolded(worldId)) {
+			unfolded = [...unfolded, worldId];
+			return;
+		}
+		unfolded = unfolded.filter((id) => id !== worldId);
+		if (chosenId !== null && mapWorldOf(layout, chosenId)?.id === worldId) chosenId = null;
+	}
+
+	function stampOf(world: MapWorld): TourPrize | undefined {
+		const tourId = tourOfWorld(world);
+		return tourId === null ? undefined : tourPrizes.get(tourId);
+	}
 	const companionLesson = $derived(
 		layout.worlds.flatMap((world) => world.lessons).find((lesson) => lesson.id === companionId)
 	);
@@ -97,15 +135,24 @@
 		if (!asking && companionId !== null) lessonButtons[companionId]?.focus({ preventScroll: true });
 	});
 
-	/** The arrows walk the companion from one open lesson to another, between the exercises (ADR-027). */
-	function walkFrom(event: KeyboardEvent, lessonId: string) {
+	/**
+	 * The arrows walk the companion from one open lesson to another, between the exercises (ADR-027),
+	 * through every world: a folded world on the way opens to show the lesson reached.
+	 */
+	async function walkFrom(event: KeyboardEvent, lessonId: string) {
 		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 		const move = mapMoveForKey(event.key);
 		if (move === null) return;
 		event.preventDefault();
 		const target = moveOnMap(layout, lessonId, move);
-		const button = target === null ? undefined : lessonButtons[target];
-		if (target === null || !button) return;
+		if (target === null) return;
+		const world = mapWorldOf(layout, target);
+		if (world !== undefined && isFolded(world.id)) {
+			unfolded = [...unfolded, world.id];
+			await tick();
+		}
+		const button = lessonButtons[target];
+		if (!button) return;
 		chosenId = target;
 		button.focus({ preventScroll: true });
 		keepInView(button);
@@ -197,72 +244,89 @@
 
 		<div class="trail">
 			{#each layout.worlds as world (world.id)}
+				{@const folded = isFolded(world.id)}
 				<section
 					class="world"
 					data-current={world.current || undefined}
+					data-folded={folded || undefined}
 					aria-labelledby="world-{world.id}"
 				>
-					<h2 id="world-{world.id}">{world.title}</h2>
+					{#if foldable.has(world.id)}
+						<WorldFold
+							worldId={world.id}
+							title={world.title}
+							titleId="world-{world.id}"
+							stars={worldStars(world)}
+							stamp={stampOf(world)}
+							open={!folded}
+							controls="world-path-{world.id}"
+							ontoggle={() => toggleWorld(world.id)}
+						/>
+					{:else}
+						<h2 id="world-{world.id}">{world.title}</h2>
+					{/if}
 					{#if world.current}
 						<p class="current-badge">{m.play_world_current()}</p>
 					{/if}
 
-					<ol class="path" aria-labelledby="world-{world.id}">
-						{#each world.lessons as lesson (lesson.id)}
-							<li
-								class="stop"
-								data-status={lesson.status}
-								data-side={lesson.side}
-								data-detour={lesson.detour || undefined}
-								data-tour={lesson.tour || undefined}
-								data-companion={lesson.id === companionId || undefined}
-								{@attach lesson.id === layout.focusId && !asking ? revealInView : undefined}
-							>
-								{#if lesson.status === 'locked'}
-									<div class="node">
-										<svg class="lock" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-											<path d="M7 11V8a5 5 0 0 1 10 0v3" />
-											<rect x="4.5" y="11" width="15" height="10" rx="2" />
-										</svg>
-										<span class="info">
-											{@render label(lesson)}
-											<span class="name">{lesson.title}</span>
-											<span class="state">{m.play_lesson_locked()}</span>
-											{@render prize(lesson)}
-										</span>
-									</div>
-								{:else}
-									<button
-										type="button"
-										class="node"
-										tabindex={lesson.id === companionId ? 0 : -1}
-										bind:this={lessonButtons[lesson.id]}
-										onclick={() => onopen(lesson.id)}
-										onfocus={() => (chosenId = lesson.id)}
-										onkeydown={(event) => walkFrom(event, lesson.id)}
-									>
-										<span class="info">
-											{@render label(lesson)}
-											<span class="name">{lesson.title}</span>
-											<span class="state">
-												{#if lesson.status === 'done'}
-													{m.play_lesson_done()}
-												{:else if lesson.tour}
-													{m.play_lesson_tour_open()}
-												{:else if lesson.detour}
-													{m.play_lesson_detour_open()}
-												{:else}
-													{m.play_lesson_current()}
-												{/if}
+					{#if !folded}
+						<ol class="path" id="world-path-{world.id}" aria-labelledby="world-{world.id}">
+							{#each world.lessons as lesson (lesson.id)}
+								<li
+									class="stop"
+									data-status={lesson.status}
+									data-side={lesson.side}
+									data-detour={lesson.detour || undefined}
+									data-tour={lesson.tour || undefined}
+									data-companion={lesson.id === companionId || undefined}
+									{@attach lesson.id === layout.focusId && !asking ? revealInView : undefined}
+								>
+									{#if lesson.status === 'locked'}
+										<div class="node">
+											<svg class="lock" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+												<path d="M7 11V8a5 5 0 0 1 10 0v3" />
+												<rect x="4.5" y="11" width="15" height="10" rx="2" />
+											</svg>
+											<span class="info">
+												{@render label(lesson)}
+												<span class="name">{lesson.title}</span>
+												<span class="state">{m.play_lesson_locked()}</span>
+												{@render prize(lesson)}
 											</span>
-											{@render prize(lesson)}
-										</span>
-										<Stars count={lesson.stars} />
-									</button>
-								{/if}
-							</li>
-						{/each}
-					</ol>
+										</div>
+									{:else}
+										<button
+											type="button"
+											class="node"
+											tabindex={lesson.id === companionId ? 0 : -1}
+											bind:this={lessonButtons[lesson.id]}
+											onclick={() => onopen(lesson.id)}
+											onfocus={() => (chosenId = lesson.id)}
+											onkeydown={(event) => walkFrom(event, lesson.id)}
+										>
+											<span class="info">
+												{@render label(lesson)}
+												<span class="name">{lesson.title}</span>
+												<span class="state">
+													{#if lesson.status === 'done'}
+														{m.play_lesson_done()}
+													{:else if lesson.tour}
+														{m.play_lesson_tour_open()}
+													{:else if lesson.detour}
+														{m.play_lesson_detour_open()}
+													{:else}
+														{m.play_lesson_current()}
+													{/if}
+												</span>
+												{@render prize(lesson)}
+											</span>
+											<Stars count={lesson.stars} />
+										</button>
+									{/if}
+								</li>
+							{/each}
+						</ol>
+					{/if}
 				</section>
 			{/each}
 			<!-- After the lessons: it is placed beside one of them once they are drawn. -->
@@ -483,6 +547,11 @@
 		border-style: solid;
 		border-color: var(--dd-color-border-subtle);
 		border-radius: var(--dd-radius-lg);
+	}
+
+	/* A finished world folded in one line: its button takes the whole frame. */
+	.world[data-folded] {
+		padding: var(--dd-space-xs);
 	}
 
 	.world[data-current] {

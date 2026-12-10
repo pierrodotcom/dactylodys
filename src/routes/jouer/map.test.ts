@@ -12,17 +12,23 @@ import type { SessionMetrics } from '$lib/engine/types';
 import {
 	companionSpot,
 	focusLessonId,
+	foldedOnArrival,
 	followingLessonId,
+	isFoldedOnArrival,
 	isOpenOnMap,
 	layoutMap,
 	lessonStars,
 	lessonStatus,
 	mapMoveForKey,
+	mapWorldOf,
 	moveOnMap,
 	nextLessonId,
 	showsKeysHint,
+	tourOfWorld,
 	worldOfLesson,
+	worldStars,
 	type LessonStatus,
+	type MapWorld,
 	type WorldMapLayout
 } from './map';
 
@@ -521,6 +527,83 @@ describe('a world opened by the adult', () => {
 		expect(moveOnMap(layout, 'xx.lesson.1a', 'next')).toBe('xx.lesson.3a');
 		expect(moveOnMap(layout, 'xx.lesson.3a', 'previous')).toBe('xx.lesson.1a');
 		expect(isOpenOnMap(layout, 'xx.lesson.3b')).toBe(false);
+	});
+});
+
+describe('worlds folded on arrival (audit E-19)', () => {
+	const worldIds = progression.worlds.map((world) => world.id);
+	const wayOf = (index: number) =>
+		(progression.worlds[index]?.lessons ?? [])
+			.filter((lesson) => lesson.optional !== true)
+			.map((lesson) => lesson.id);
+	const passing = (ids: readonly string[]) =>
+		ids.reduce((progress, id) => played(progress, id, 100, 3), emptyProgress());
+	const folded = (progress: ProgressState, opened: readonly string[] = []) => [
+		...foldedOnArrival(layoutMap(progression, progress, opened))
+	];
+
+	it('folds nothing for a new player', () => {
+		expect(folded(emptyProgress())).toEqual([]);
+	});
+
+	it('folds the worlds already finished, and opens the world under way and those after it', () => {
+		const progress = passing([...wayOf(0), ...wayOf(1), ...wayOf(2).slice(0, 1)]);
+		const layout = layoutMap(progression, progress, []);
+
+		expect(folded(progress)).toEqual(worldIds.slice(0, 2));
+		expect(layout.worlds[2]?.current).toBe(true);
+		expect(layout.worlds.slice(2).map(isFoldedOnArrival)).toEqual(
+			Array(worldIds.length - 2).fill(false)
+		);
+	});
+
+	it('folds a finished world whose detours and grand tour were never played', () => {
+		const layout = layoutMap(progression, passing(wayOf(0)), []);
+		const first = layout.worlds[0] as MapWorld;
+
+		expect(first.lessons.some((lesson) => lesson.detour && lesson.status === 'current')).toBe(true);
+		expect(isFoldedOnArrival(first)).toBe(true);
+	});
+
+	it('folds every world but the last when everything is passed: the last one is still the world to play', () => {
+		const everything = passing(IDS);
+
+		expect(folded(everything)).toEqual(worldIds.slice(0, -1));
+		expect(layoutMap(progression, everything, []).worlds.at(-1)?.current).toBe(true);
+	});
+
+	it('leaves a world the adult opened ahead whole while it is not finished', () => {
+		const ahead = worldIds[3] as string;
+		const progress = passing(wayOf(0));
+
+		expect(folded(progress, [ahead])).toEqual([worldIds[0]]);
+	});
+
+	it('never folds a world without a lesson on the way', () => {
+		const empty: MapWorld = { id: 'w', title: 'W', current: false, lessons: [] };
+		expect(isFoldedOnArrival(empty)).toBe(false);
+	});
+
+	it('counts the stars of every lesson of a world, and finds its grand tour', () => {
+		const world = mapOf([['done', 'done', 'current']]).worlds[0] as MapWorld;
+		const starred: MapWorld = {
+			...world,
+			lessons: world.lessons.map((lesson, index) => ({
+				...lesson,
+				stars: ([3, 2, 0] as const)[index] ?? 0,
+				tour: index === 2
+			}))
+		};
+
+		expect(worldStars(starred)).toBe(5);
+		expect(tourOfWorld(starred)).toBe('l3');
+		expect(tourOfWorld(world)).toBeNull();
+	});
+
+	it('finds the world of a lesson of the map', () => {
+		const layout = layoutMap(MANY_WORLDS, emptyProgress(), []);
+		expect(mapWorldOf(layout, 'xx.lesson.2b')?.id).toBe('xx.world.2');
+		expect(mapWorldOf(layout, 'xx.lesson.unknown')).toBeUndefined();
 	});
 });
 

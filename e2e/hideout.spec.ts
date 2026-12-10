@@ -9,6 +9,7 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWorld,
 	readJson,
 	reloadPage,
 	storedRecord,
@@ -282,6 +283,8 @@ test.describe('the hideout', () => {
 		await reachMapAs(page, firstWorldDone('Sacha'));
 		await expect(button(page, message('play_hideout_open'))).toBeVisible();
 		const lesson = firstWorld[0] as Lesson;
+		// The first world, finished, is folded on arrival (audit E-19): opened to play it again.
+		await openWorld(page, worlds[0]?.id ?? '');
 		await page.getByRole('button', { name: lesson.title }).click();
 		await throughStory(page, heading(page, lesson.title));
 		await expect(button(page, message('play_companion_open'))).toBeVisible();

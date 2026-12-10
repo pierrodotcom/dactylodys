@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
 	import type {
 		CompanionChoice,
 		RewardCatalogue,
@@ -28,6 +29,9 @@
 	}
 
 	let { catalogue, owned, choice, wornIds, saveFailed, onchange, onback }: Props = $props();
+
+	/** The field of the name: `CompanionName` names it after its prefix. */
+	const NAME_INPUT_ID = 'companion-name-input';
 
 	/** The slots in the order of the body, from the head to the feet; another slot goes in "Others". */
 	const SLOT_LABELS: Readonly<Record<string, () => string>> = {
@@ -74,6 +78,57 @@
 	function showTrick(artId: string) {
 		shown = { artId, run: (shown?.run ?? 0) + 1 };
 	}
+
+	interface Part {
+		readonly id: string;
+		readonly label: string;
+		/** What takes the focus, when it is not the part itself: the field of the name. */
+		readonly focusId?: string;
+	}
+
+	/** The parts of the page as they are on it, under their own names (audit E-19). */
+	const parts = $derived<readonly Part[]>([
+		{ id: 'companion-part-name', label: m.play_companion_name_label(), focusId: NAME_INPUT_ID },
+		{ id: 'companion-part-colors', label: m.play_companion_colors() },
+		{ id: 'companion-part-items', label: m.play_companion_items() },
+		...(tricks.length > 0
+			? [{ id: 'companion-part-tricks', label: m.play_companion_tricks() }]
+			: []),
+		...(trophies.length > 0
+			? [{ id: 'companion-part-trophies', label: m.play_companion_trophies() }]
+			: [])
+	]);
+
+	/**
+	 * A link brings its part to the top, under the companion, at once (never a scroll that moves),
+	 * and puts the focus there. The address of the page does not change: Back keeps its meaning.
+	 */
+	function goTo(event: MouseEvent, part: Part) {
+		const target = document.getElementById(part.id);
+		const focus = document.getElementById(part.focusId ?? part.id);
+		if (!target || !focus) return;
+		event.preventDefault();
+		target.scrollIntoView({ block: 'start', behavior: 'instant' });
+		focus.focus({ preventScroll: true });
+	}
+
+	/**
+	 * The companion and the links stay at the top of the page: what the keyboard or a link brings
+	 * into view goes below them, never under them (WCAG 2.4.11), however many rows the links take
+	 * on a narrow page. A measured length, like a position (rule 7 of the tokens).
+	 */
+	const keepClear: Attachment<HTMLElement> = (stage) => {
+		const root = document.documentElement;
+		const measure = () =>
+			root.style.setProperty('--dd-companion-stage-height', `${stage.offsetHeight}px`);
+		measure();
+		const watcher = new ResizeObserver(measure);
+		watcher.observe(stage);
+		return () => {
+			watcher.disconnect();
+			root.style.removeProperty('--dd-companion-stage-height');
+		};
+	};
 </script>
 
 {#snippet locked(reward: RewardDefinition)}
@@ -96,21 +151,33 @@
 	wide
 	back={{ label: m.play_companion_back(), onclick: onback }}
 >
-	<div class="stage" data-companion-stage>
+	<div class="stage" data-companion-stage {@attach keepClear}>
 		{#key shown?.run}
 			<Companion mood="happy" trick={shown?.artId ?? null} />
 		{/key}
+		<!-- Anchors, not tabs: every part stays on the page, a link only brings it into view. -->
+		<nav class="parts" aria-label={m.play_companion_parts_label()} data-companion-parts>
+			<ul>
+				{#each parts as part (part.id)}
+					<li>
+						<a href="#{part.id}" onclick={(event) => goTo(event, part)}>{part.label}</a>
+					</li>
+				{/each}
+			</ul>
+		</nav>
 	</div>
 
-	<CompanionName
-		id="companion-name"
-		name={choice.name}
-		suggestions={catalogue.nameSuggestions}
-		onname={rename}
-	/>
-	<p class="status" role="status">{status}</p>
+	<div class="part name" id="companion-part-name">
+		<CompanionName
+			id="companion-name"
+			name={choice.name}
+			suggestions={catalogue.nameSuggestions}
+			onname={rename}
+		/>
+		<p class="status" role="status">{status}</p>
+	</div>
 
-	<fieldset class="colors">
+	<fieldset class="part colors" id="companion-part-colors" tabindex="-1">
 		<legend>{m.play_companion_colors()}</legend>
 		<div class="swatches">
 			{#each catalogue.colors as color (color.id)}
@@ -131,7 +198,12 @@
 		</div>
 	</fieldset>
 
-	<section class="collection" aria-labelledby="companion-items">
+	<section
+		class="part collection"
+		id="companion-part-items"
+		tabindex="-1"
+		aria-labelledby="companion-items"
+	>
 		<h2 id="companion-items">{m.play_companion_items()}</h2>
 		{#each slots as group (group.slot)}
 			<section class="slot" aria-labelledby="slot-{group.slot ?? 'other'}">
@@ -172,7 +244,12 @@
 	</section>
 
 	{#if tricks.length > 0}
-		<section class="collection" aria-labelledby="companion-tricks">
+		<section
+			class="part collection"
+			id="companion-part-tricks"
+			tabindex="-1"
+			aria-labelledby="companion-tricks"
+		>
 			<h2 id="companion-tricks">{m.play_companion_tricks()}</h2>
 			<ul class="entries">
 				{#each tricks as trick, index (trick.id)}
@@ -204,7 +281,12 @@
 	{/if}
 
 	{#if trophies.length > 0}
-		<section class="collection" aria-labelledby="companion-trophies">
+		<section
+			class="part collection"
+			id="companion-part-trophies"
+			tabindex="-1"
+			aria-labelledby="companion-trophies"
+		>
 			<h2 id="companion-trophies">{m.play_companion_trophies()}</h2>
 			<ul class="entries">
 				{#each trophies as trophy (trophy.id)}
@@ -235,20 +317,23 @@
 </ScreenFrame>
 
 <style>
-	/* What the keyboard reaches scrolls into view below the companion, never under it (2.4.11). */
+	/*
+	 * What the keyboard reaches scrolls into view below the companion and its links, never under
+	 * them (2.4.11): their measured height (`keepClear`), the companion alone until it is measured.
+	 */
 	:global(html:has([data-companion-stage])) {
-		scroll-padding-block-start: calc(
-			var(--dd-size-companion-preview) + var(--dd-space-sm) * 2 + var(--dd-border-width-thick) +
-				var(--dd-space-md)
-		);
+		--dd-companion-stage-height: var(--dd-size-companion-preview);
+
+		scroll-padding-block-start: calc(var(--dd-companion-stage-height) + var(--dd-space-md));
 	}
 
-	/* The companion stays in view while the child scrolls down to choose what it wears. */
+	/* The companion and the links to the parts stay in view while the child scrolls down the page. */
 	.stage {
 		position: sticky;
 		inset-block-start: 0;
 		z-index: var(--dd-z-index-sticky);
 		display: grid;
+		gap: var(--dd-space-sm);
 		justify-items: center;
 		inline-size: 100%;
 		padding-block: var(--dd-space-sm);
@@ -259,6 +344,50 @@
 	.stage :global(svg.companion) {
 		inline-size: var(--dd-size-companion-preview);
 		block-size: var(--dd-size-companion-preview);
+	}
+
+	.parts ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--dd-space-xs);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/*
+	 * A link drawn like the buttons around it, small: one row on a laptop, two on a phone, so that
+	 * the companion and its links keep most of the screen for the page.
+	 */
+	.parts a {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-block-size: var(--dd-size-touch-target-min);
+		min-inline-size: var(--dd-size-touch-target-min);
+		padding: var(--dd-space-xs) var(--dd-space-sm);
+		border-width: var(--dd-border-width-thick);
+		border-style: solid;
+		border-color: var(--dd-color-border-strong);
+		border-radius: var(--dd-radius-md);
+		background-color: var(--dd-color-surface-raised);
+		color: var(--dd-color-text-primary);
+		font-size: var(--dd-font-size-sm);
+		font-weight: var(--dd-font-weight-bold);
+		line-height: var(--dd-line-height-tight);
+		text-decoration: none;
+	}
+
+	.parts a:hover {
+		background-color: var(--dd-color-surface-sunken);
+	}
+
+	.name {
+		display: grid;
+		gap: var(--dd-space-lg);
+		justify-items: center;
+		inline-size: 100%;
 	}
 
 	.status {
