@@ -10,6 +10,7 @@ import {
 	openPage,
 	readJson,
 	reloadPage,
+	showWorld,
 	throughStory
 } from './support';
 
@@ -35,9 +36,15 @@ interface Lesson {
 	introByPlatform?: { mac?: string };
 	newChars: string[];
 }
-const lessons = readJson<{ worlds: { lessons: Lesson[] }[] }>(
+const worlds = readJson<{ worlds: { id: string; lessons: Lesson[] }[] }>(
 	'content/fr/progression/azerty-decouverte.json'
-).worlds.flatMap((world) => world.lessons);
+).worlds;
+const lessons = worlds.flatMap((world) => world.lessons);
+
+/** The world of a lesson: finished, it is folded on the map and opened first (audit E-19). */
+function worldIdOf(lesson: Lesson): string {
+	return worlds.find((world) => world.lessons.includes(lesson))?.id ?? '';
+}
 const gateNumbers = readJson<{ numbers: { value: number; words: string }[] }>(
 	'content/fr/adult/gate-numbers.json'
 ).numbers;
@@ -128,12 +135,14 @@ test.describe('A child on a Mac', CHROMIUM_ONLY, () => {
 		const listen = page.getByRole('button', { name: message('ui_listen_start') });
 		await reachMap(page, macChildBefore(CIRCUMFLEX));
 
+		await showWorld(page, worldIdOf(SAME_EVERYWHERE));
 		await openIntro(page, SAME_EVERYWHERE);
 		await expect(intro(page)).toHaveText(SAME_EVERYWHERE.intro);
 		await expect(listen).toBeVisible();
 
 		await button(page, message('play_intro_back')).click();
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
+		await showWorld(page, worldIdOf(EXCLAMATION));
 		await openIntro(page, EXCLAMATION);
 		await expect(intro(page)).toHaveText(EXCLAMATION.introByPlatform?.mac ?? '');
 		// The voice says the sentence of a PC: until the one of a Mac is recorded, nothing is said.

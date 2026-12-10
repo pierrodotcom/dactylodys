@@ -34,6 +34,7 @@ import {
 	loadMessages,
 	openPage,
 	openWorld,
+	showWorld,
 	passReward,
 	readJson,
 	reloadPage,
@@ -1784,6 +1785,8 @@ test.describe('play route', () => {
 			for (const [id, count] of Object.entries(LEGACY_LESSON_STARS)) {
 				const lesson = allLessons.find((item) => item.id === id);
 				if (!lesson) throw new Error(`Unknown lesson: ${id}`);
+				const home = worlds.find((item) => item.lessons.includes(lesson));
+				await showWorld(page, home?.id ?? '');
 				await expect(
 					lessonRow(page, lesson).getByRole('img', { name: stars(count) })
 				).toBeVisible();
@@ -1842,6 +1845,10 @@ test.describe('play route, light and dark themes', () => {
 		await expect(
 			page.getByRole('heading', { level: 2, name: worlds[worlds.length - 1]?.title })
 		).toBeVisible();
+		// The finished world is folded (audit E-19): audited folded, then opened with its lessons.
+		await expect(page.getByRole('list')).toHaveCount(worlds.length - 1);
+		await expectNoAxeViolation(page);
+		await openWorld(page, world.id);
 		await expect(page.getByRole('list')).toHaveCount(worlds.length);
 		await expectNoAxeViolation(page);
 

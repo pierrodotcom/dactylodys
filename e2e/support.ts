@@ -162,6 +162,13 @@ export async function openWorld(page: Page, worldId: string): Promise<void> {
 	await expect(fold).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** Opens the world when it is folded: for a test that walks through lessons of several worlds. */
+export async function showWorld(page: Page, worldId: string): Promise<void> {
+	const fold = worldFold(page, worldId);
+	if ((await fold.count()) === 0) return;
+	if ((await fold.getAttribute('aria-expanded')) === 'false') await openWorld(page, worldId);
+}
+
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const COLOR_SCHEMES = ['light', 'dark'] as const;
 
