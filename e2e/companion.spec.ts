@@ -15,6 +15,7 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWorld,
 	readJson,
 	reloadPage,
 	setRewards,
@@ -388,6 +389,8 @@ test.describe('companion and rewards', () => {
 			);
 			await button(page, message('play_companion_back')).click();
 
+			// The first world, finished, is folded on arrival (audit E-19): opened to play it again.
+			await openWorld(page, firstWorld.id);
 			await page.getByRole('button', { name: FIRST.title }).click();
 			await throughStory(page, heading(page, FIRST.title));
 			await expect(page.locator('[data-prize]')).toHaveCount(0);

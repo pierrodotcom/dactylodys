@@ -8,10 +8,12 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWorld,
 	readJson,
 	reloadPage,
 	storedRecord,
 	throughStory,
+	worldFold,
 	type StoredFormat
 } from './support';
 
@@ -43,7 +45,8 @@ const worlds = readJson<{ worlds: World[] }>(
 	'content/fr/progression/azerty-decouverte.json'
 ).worlds;
 const lessons = worlds.flatMap((world) => world.lessons);
-const firstWorldSize = worlds[0]?.lessons.length ?? 0;
+const FIRST_WORLD = worlds[0] as World;
+const firstWorldSize = FIRST_WORLD.lessons.length;
 /** The whole first world and the first lesson of the second are passed: eight lessons are open. */
 const PASSED = lessons.slice(0, firstWorldSize + 1);
 const OPEN = lessons.slice(0, PASSED.length + 1);
@@ -197,10 +200,14 @@ test.describe('map walked with the arrows', () => {
 		await expectChosen(page, chosen);
 		await expect(reachable).toHaveCount(1);
 
+		// Before the lessons of the first world, finished: the line that folds it (audit E-19).
+		await page.keyboard.press('Shift+Tab');
+		await expect(worldFold(page, FIRST_WORLD.id)).toBeFocused();
 		await page.keyboard.press('Shift+Tab');
 		await expect(
 			page.getByRole('button', { name: message('play_story_so_far_open') })
 		).toBeFocused();
+		await page.keyboard.press('Tab');
 		await page.keyboard.press('Tab');
 		await expectChosen(page, chosen);
 
@@ -293,7 +300,15 @@ test.describe('a child on the way when the order of the lessons changed (ADR-075
 		await reachMapAs(page, child, 'version-14');
 
 		await expect(page.getByRole('alert')).toHaveCount(0);
-		// Nothing lost: the fourteen lessons are done, with their stars.
+		// It knows what to play: the companion waits at the first lesson of the stars.
+		await expectChosen(page, stars[0] as Lesson);
+		await expect(page.getByRole('region', { name: worldOf('espace').title })).toContainText(
+			message('play_world_current')
+		);
+		// Nothing lost: the fourteen lessons are done, with their stars; the two worlds finished are
+		// folded on arrival (audit E-19), the child opens them.
+		await openWorld(page, worldOf('dinosaures').id);
+		await openWorld(page, worldOf('cuisine').id);
 		for (const lesson of formerFourteen) {
 			await expect(row(page, lesson)).toContainText(message('play_lesson_done'));
 			await expect(
@@ -310,11 +325,8 @@ test.describe('a child on the way when the order of the lessons changed (ADR-075
 		await expect(row(page, lessonOf('klaxon-question-exclamation'))).toContainText(
 			message('play_lesson_locked')
 		);
-		// It knows what to play: the companion waits at the first lesson of the stars.
-		await expectChosen(page, stars[0] as Lesson);
-		await expect(page.getByRole('region', { name: worldOf('espace').title })).toContainText(
-			message('play_world_current')
-		);
+		// Opening the worlds left the companion where it was.
+		await expectCompanionOn(page, stars[0] as Lesson);
 		// A profile that is only opened is not written again.
 		expect((await storedRecord(page, child))?.['schemaVersion']).toBe(14);
 		expect(failures).toEqual([]);
@@ -361,6 +373,8 @@ test.describe('the detours of the rare accents on the map', () => {
 			// The way goes on: the companion waits at the first lesson of the last world.
 			await expectChosen(page, post);
 			await expect(row(page, post)).toContainText(message('play_lesson_current'));
+			// The vehicles are finished, folded on arrival (audit E-19): the child opens them.
+			await openWorld(page, vehicles.id);
 			// No number is missing on the way, and a detour has none.
 			await expect(row(page, lastOnTheWay)).toContainText(
 				message('play_lesson_number', { number: numberOf(lastOnTheWay) })

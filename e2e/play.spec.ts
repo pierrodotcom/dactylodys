@@ -33,6 +33,7 @@ import {
 	keyboardCheckKeys,
 	loadMessages,
 	openPage,
+	openWorld,
 	passReward,
 	readJson,
 	reloadPage,
@@ -1442,6 +1443,8 @@ test.describe('play route', () => {
 					.getByRole('region', { name: NEXT_WORLD.title })
 					.getByText(message('play_world_current'))
 			).toBeVisible();
+			// The first world, finished, is folded on arrival (audit E-19): opened, its stars show.
+			await openWorld(page, world.id);
 			await expect(lessonRow(page, FIRST).getByRole('img', { name: stars(3) })).toBeVisible();
 			await expect(page.getByRole('button', { name: NEXT_FIRST.title })).toBeVisible();
 			await expect(page.getByRole('button', { name: NEXT_SECOND.title })).toHaveCount(0);
