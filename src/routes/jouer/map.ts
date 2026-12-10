@@ -216,6 +216,37 @@ export function layoutMap(
 	return { worlds, focusId };
 }
 
+/**
+ * A world folded in one line when the map or the notebook opens (audit E-19): its whole way is
+ * passed and it is not the world to play. The world to play, a world under way and a world not
+ * opened yet are shown whole, as before. Nothing is kept: the folds are worked out at each visit.
+ */
+export function isFoldedOnArrival(world: MapWorld): boolean {
+	if (world.current) return false;
+	const way = world.lessons.filter((lesson) => !lesson.detour);
+	return way.length > 0 && way.every((lesson) => lesson.status === 'done');
+}
+
+/** The identifiers of the worlds folded on arrival, in the order of the map. */
+export function foldedOnArrival(layout: WorldMapLayout): ReadonlySet<string> {
+	return new Set(layout.worlds.filter(isFoldedOnArrival).map((world) => world.id));
+}
+
+/** The stars won in every lesson of the world, detours included: its folded line shows them. */
+export function worldStars(world: MapWorld): number {
+	return world.lessons.reduce((total, lesson) => total + lesson.stars, 0);
+}
+
+/** The grand tour of the world, whose stamp its folded line shows; `null` without one. */
+export function tourOfWorld(world: MapWorld): string | null {
+	return world.lessons.find((lesson) => lesson.tour)?.id ?? null;
+}
+
+/** The world of the map a lesson belongs to. */
+export function mapWorldOf(layout: WorldMapLayout, lessonId: string): MapWorld | undefined {
+	return layout.worlds.find((world) => world.lessons.some((lesson) => lesson.id === lessonId));
+}
+
 /** A move of the companion on the map, between the exercises (ADR-027). */
 export type MapMove = 'next' | 'previous' | 'first' | 'last';
 

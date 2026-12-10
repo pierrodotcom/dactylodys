@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	/** One star, in a box of 24: the line of a folded world draws the same (audit E-19). */
+	export const STAR_PATH =
+		'M12 2L14.47 8.6L21.51 8.91L16 13.3L17.88 20.09L12 16.2L6.12 20.09L8 13.3L2.49 8.91L9.53 8.6Z';
+</script>
+
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
@@ -11,8 +17,6 @@
 	}
 
 	const SLOTS = [0, 1, 2] as const;
-	const STAR_PATH =
-		'M12 2L14.47 8.6L21.51 8.91L16 13.3L17.88 20.09L12 16.2L6.12 20.09L8 13.3L2.49 8.91L9.53 8.6Z';
 
 	let { count, celebrate = false, almost = false }: Props = $props();
 
