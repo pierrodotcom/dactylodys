@@ -5,13 +5,8 @@
 
 import { base, build, files, prerendered, version } from '$service-worker';
 import { answerRange } from '$lib/offline/byte-range';
-import {
-	cacheName,
-	homeCandidates,
-	pageCandidates,
-	precacheUrls,
-	staleCaches
-} from '$lib/offline/cache-plan';
+import { cacheName, homeCandidates, pageCandidates, staleCaches } from '$lib/offline/cache-plan';
+import { installFiles, planInstall, type FileFingerprints } from '$lib/offline/install-plan';
 
 /*
  * The whole game is kept at the first visit, then served from that copy (ADR-054).
@@ -21,7 +16,13 @@ import {
  * into its own cache, then waits until every tab of the old version is closed; the old cache stays
  * in place until then, so a page that is open keeps all its files. The next opening gets the new
  * version, whole.
+ *
+ * A new version copies from the older caches what has not changed, and a failed installation keeps
+ * what it got for the next attempt (`install-plan.ts`).
  */
+
+/** Fingerprints of the files of `static/`, written at build time (`vite.config.ts`). */
+declare const __DACTYLODYS_STATIC_FINGERPRINTS__: FileFingerprints;
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
@@ -31,18 +32,28 @@ const SERVING = build.length > 0;
 /** The first worker of a site may take the page that installed it; a replacement never takes one. */
 const FIRST_INSTALL = sw.registration.active === null;
 
+async function install(): Promise<void> {
+	const cache = await caches.open(CACHE);
+	const older = await Promise.all(
+		staleCaches(await caches.keys(), CACHE).map((name) => caches.open(name))
+	);
+	const plan = planInstall({ build, files, prerendered, base }, __DACTYLODYS_STATIC_FINGERPRINTS__);
+	const outcome = await installFiles(plan, {
+		has: async (url) => (await cache.match(url)) !== undefined,
+		older: async (url) => {
+			const copies = await Promise.all(older.map((kept) => kept.match(url)));
+			return copies.filter((copy) => copy !== undefined);
+		},
+		put: (url, response) => cache.put(url, response),
+		download: (url, cacheMode) => cache.add(new Request(url, { cache: cacheMode }))
+	});
+	// The version is not installed: the browser tries again at the next visit, from what was got.
+	if (!outcome.complete) throw new Error(`Not kept for offline play: ${outcome.failed.join(' ')}`);
+}
+
 sw.addEventListener('install', (event) => {
 	if (!SERVING) return;
-	event.waitUntil(
-		(async () => {
-			const cache = await caches.open(CACHE);
-			// `reload`: ask the network, not the HTTP cache, which may still hold the previous version.
-			const { required, optional } = precacheUrls({ build, files, prerendered, base });
-			const fresh = (url: string) => new Request(url, { cache: 'reload' });
-			await cache.addAll(required.map(fresh));
-			await Promise.allSettled(optional.map((url) => cache.add(fresh(url))));
-		})()
-	);
+	event.waitUntil(install());
 });
 
 sw.addEventListener('activate', (event) => {

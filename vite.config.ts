@@ -1,7 +1,9 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { ALL_DEV_PAGES, isInternalDevPageFile } from './tools/lib/dev-pages.js';
+import { STATIC_FINGERPRINTS_GLOBAL, staticFingerprints } from './tools/lib/static-fingerprints.js';
 
 // 5173/4173 (Vite defaults) belong to another project on the maintainer's machine.
 const DEV_PORT = 5273;
@@ -26,6 +28,13 @@ function withoutInternalDevPages(): Plugin {
 }
 
 export default defineConfig({
+	// The service worker of a new version copies a voice kept by the previous one only when its bytes
+	// are those of this build (audit Q-07). SvelteKit builds the worker with this `define` alone.
+	define: {
+		[STATIC_FINGERPRINTS_GLOBAL]: JSON.stringify(
+			staticFingerprints(fileURLToPath(new URL('./static', import.meta.url)))
+		)
+	},
 	server: { port: DEV_PORT, strictPort: true },
 	preview: { port: PREVIEW_PORT, strictPort: true },
 	plugins: [
