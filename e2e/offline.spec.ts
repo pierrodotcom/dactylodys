@@ -357,6 +357,17 @@ test.describe('a new version and an unstable network', () => {
 		test.slow();
 		const site = await openSite('no-cache');
 		site.fail(CHANGED_PAGE);
+		// The WebKit of Playwright keeps the caches of a test in memory only: when the failed worker
+		// stops, a cache that no page holds loses its entries. The page holds the cache of the version
+		// from its start, before the worker is registered, so that the test sees what the worker kept.
+		const { version } = JSON.parse(site.read('/_app/version.json').toString()) as {
+			version: string;
+		};
+		await page.addInitScript((name) => {
+			void caches.open(name).then((cache) => {
+				Object.assign(window, { heldCache: cache });
+			});
+		}, cacheName(version));
 		await openPage(page, `${site.origin}/`);
 		expect(await settleWorker(page, 'first worker')).toBe('redundant');
 		expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();

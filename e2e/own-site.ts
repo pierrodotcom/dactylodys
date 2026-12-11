@@ -13,7 +13,15 @@ import { CONTENT_TYPES, fileFor } from '../tools/lib/static-site.js';
  */
 
 const SITE = fileURLToPath(new URL(`../${SITE_OUTPUT}/`, import.meta.url));
-const BIND_ATTEMPTS = 5;
+const BIND_ATTEMPTS = 10;
+/**
+ * Ports the browsers refuse to open (« bad ports » of the Fetch standard) that the system may hand
+ * out: on the machine of the project its range starts at 1024, and WebKit hung on port 6697.
+ */
+const BAD_PORTS = new Set([
+	1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669,
+	6679, 6697, 10080
+]);
 
 /**
  * What the HTTP cache of the browser may do with each file:
@@ -89,7 +97,9 @@ export async function serveOwnSite(caching: HostCaching): Promise<OwnSite> {
 		response.end(sent === 0 ? undefined : body);
 	};
 
-	// The same port on both loopbacks, as the site of the tests (`tools/lib/e2e-site.js`).
+	// The same port on both loopbacks, as the site of the tests (`tools/lib/e2e-site.js`). A bad port
+	// stays bound until the end of the search, so that the system does not hand it out again.
+	const refused: Server[] = [];
 	for (let attempt = 0; attempt < BIND_ATTEMPTS; attempt++) {
 		const servers: Server[] = [];
 		let port = 0;
@@ -98,11 +108,17 @@ export async function serveOwnSite(caching: HostCaching): Promise<OwnSite> {
 			if (!(await listen(server, host, port))) break;
 			servers.push(server);
 			port = (server.address() as AddressInfo).port;
+			if (BAD_PORTS.has(port)) break;
+		}
+		if (BAD_PORTS.has(port)) {
+			refused.push(...servers);
+			continue;
 		}
 		if (servers.length < E2E_HOSTS.length) {
 			await Promise.all(servers.map(close));
 			continue;
 		}
+		await Promise.all(refused.map(close));
 		return {
 			origin: siteOrigin(port),
 			read,
@@ -114,5 +130,6 @@ export async function serveOwnSite(caching: HostCaching): Promise<OwnSite> {
 			close: async () => void (await Promise.all(servers.map(close)))
 		};
 	}
+	await Promise.all(refused.map(close));
 	throw new Error('no port free on both loopbacks');
 }
