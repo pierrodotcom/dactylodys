@@ -508,6 +508,30 @@ test.describe('companion and rewards', () => {
 		await expect(button(page, message('play_free_open'))).toBeVisible();
 	});
 
+	test('says « Dans la cabane » of an object set down there, and wears it once chosen', async ({
+		page
+	}) => {
+		const child: Profile = { ...profileWithNecklace('Rose'), hideout: { pegs: NECKLACE.id } };
+		await reachMapAs(page, child);
+		await button(page, message('play_companion_open')).click();
+		await expect(heading(page, message('play_companion_title'))).toBeVisible();
+		const necklace = page.locator('button[aria-pressed]').filter({ hasText: NECKLACE.title });
+		await expect(necklace).toHaveAttribute('aria-pressed', 'false');
+		await expect(necklace).toContainText(message('play_companion_in_hideout'));
+		await expect(bigCompanion(page)).not.toHaveAttribute('data-items', /./);
+
+		await activateByTab(page, necklace);
+		await expect(necklace).toHaveAttribute('aria-pressed', 'true');
+		await expect(necklace).not.toContainText(message('play_companion_in_hideout'));
+		await expect(bigCompanion(page)).toHaveAttribute('data-items', NECKLACE.artId);
+		await expect
+			.poll(async () => {
+				const record = await stored(page, child);
+				return [record.hideout, record.companion.wornItemIds];
+			})
+			.toEqual([{}, [NECKLACE.id]]);
+	});
+
 	test(
 		'leaves the free practice for the map from the choice of the game',
 		CHROMIUM_ONLY,
