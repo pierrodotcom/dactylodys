@@ -23,14 +23,23 @@ function playsOf(playCount: number): number {
 	return Number.isSafeInteger(playCount) && playCount > 0 ? playCount : 0;
 }
 
-/** Rank of the decor of a play among `count` decors: one after the other, never by chance. */
-export function decorIndex(playCount: number, count: number): number {
+/**
+ * Rank of the decor of a play among `count` decors: one after the other, never by chance. Each
+ * lesson starts one decor further than the lesson before (2026-12-14, amends ADR-065): the lesson
+ * after, played at the same count of plays or right after this one, never opens on the same decor.
+ * The first lesson (rank 0, or a lesson unknown) keeps the decor of today on the first play.
+ */
+export function decorIndex(playCount: number, count: number, lessonRank = 0): number {
 	if (!Number.isSafeInteger(count) || count <= 0) return 0;
-	return playsOf(playCount) % count;
+	return (playsOf(playCount) + playsOf(lessonRank)) % count;
 }
 
-/** The decor of a game for a play, from the number of plays of this game already finished. */
-export function decorFor<Game extends DecorGameId>(game: Game, playCount = 0): DecorOf<Game> {
+/** The decor of a game for a play, from the plays of this game already finished and the lesson. */
+export function decorFor<Game extends DecorGameId>(
+	game: Game,
+	playCount = 0,
+	lessonRank = 0
+): DecorOf<Game> {
 	const decors: readonly [DecorOf<Game>, ...DecorOf<Game>[]] = GAME_DECORS[game];
-	return decors[decorIndex(playCount, decors.length)] ?? decors[0];
+	return decors[decorIndex(playCount, decors.length, lessonRank)] ?? decors[0];
 }

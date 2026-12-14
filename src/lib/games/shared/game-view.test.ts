@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { NormalizedKeystroke } from '../../keyboard/types';
 import { createGame, reduce, type GameState } from './game-state';
@@ -115,6 +116,77 @@ describe('viewOf', () => {
 
 	it('is not rewarded while typing', () => {
 		expect(isRewarded(viewOf(createGame(['fj'], 'retry'), false))).toBe(false);
+	});
+
+	it('starts two neighbouring lessons of a game on different rewards', () => {
+		const groups = ['fj', 'jf', 'dd', 'kk', 'll', 'ss', 'jj', 'ff'];
+		const state = createGame(groups, 'retry');
+		fc.assert(
+			fc.property(
+				fc.nat(40),
+				fc.nat(20),
+				fc.nat(12),
+				fc.constantFrom('dinos', 'cuisine'),
+				(rank, plays, unlocked, themeId) => {
+					const scenes = Array.from({ length: unlocked }, (_, index) => `scene-${index}`);
+					const first = viewOf(state, false, scenes, plays, { rank, themeId }).scene;
+					const next = { rank: rank + 1, themeId };
+					expect(viewOf(state, false, scenes, plays, next).scene).not.toEqual(first);
+					expect(viewOf(state, false, scenes, plays + 1, next).scene).not.toEqual(first);
+				}
+			)
+		);
+	});
+
+	it('keeps the order of the list outside a lesson and for the first lesson', () => {
+		const state = createGame(['fj', 'jf'], 'retry');
+		const outside = viewOf(state, false, ['a', 'b'], 0);
+		const first = viewOf(state, false, ['a', 'b'], 0, { rank: 0, themeId: 'dinos' });
+
+		expect(outside.scene).toEqual({ kind: 'scene', id: 'a' });
+		expect(first.scene).toEqual({ kind: 'scene', id: 'a' });
+	});
+
+	it('sends the guest of the world once a play, never in calm motion nor outside a lesson', () => {
+		const groups = ['fj', 'jf', 'dd', 'kk'];
+		const flavor = { rank: 4, themeId: 'espace' };
+		const guests = groups.map((_, index) => {
+			let state = createGame(groups, 'retry');
+			for (let group = 0; group < index; group += 1) {
+				state = type(state, groups[group] ?? '');
+				state = reduce(state, { type: 'advance' }).state;
+			}
+			return viewOf(state, false, [], 0, flavor).guest;
+		});
+		expect(guests.filter((guest) => guest !== null)).toEqual(['espace']);
+		expect(guests[0]).toBeNull();
+
+		const calm = createGame(groups, 'retry');
+		const guestIndex = guests.indexOf('espace');
+		let state = calm;
+		for (let group = 0; group < guestIndex; group += 1) {
+			state = type(state, groups[group] ?? '');
+			state = reduce(state, { type: 'advance' }).state;
+		}
+		expect(viewOf(state, true, [], 0, flavor).guest).toBeNull();
+		expect(viewOf(state, false, [], 0).guest).toBeNull();
+	});
+
+	it('shows no scene and only the four calm entrances in calm motion', () => {
+		const groups = Array.from({ length: 12 }, () => 'fj');
+		fc.assert(
+			fc.property(fc.nat(40), fc.nat(20), fc.nat(11), (rank, plays, group) => {
+				let state = createGame(groups, 'retry');
+				for (let done = 0; done < group; done += 1) {
+					state = type(state, 'fj');
+					state = reduce(state, { type: 'advance' }).state;
+				}
+				const view = viewOf(state, true, ['a', 'b', 'c'], plays, { rank, themeId: 'dinos' });
+				expect(view.scene.kind).toBe('variant');
+				if (view.scene.kind === 'variant') expect(view.scene.index).toBeLessThan(4);
+				expect(view.guest).toBeNull();
+			})
+		);
 	});
 });
 

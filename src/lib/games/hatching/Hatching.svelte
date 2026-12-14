@@ -7,6 +7,7 @@
 	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import { stageFor } from '../shared/stage';
 	import { decorFor } from '../shared/decor';
+	import { lessonRankOf } from '../shared/lesson-flavor';
 	import EggRow from './EggRow.svelte';
 	import HatchDecor from './HatchDecor.svelte';
 	import HatchEgg from './HatchEgg.svelte';
@@ -15,7 +16,9 @@
 
 	const props: GameProps = $props();
 
-	const decor = $derived(decorFor('hatching', props.playCount));
+	const decor = $derived(
+		decorFor('hatching', props.playCount, lessonRankOf(props.exercise.lessonId))
+	);
 
 	function cryFor(view: GameView): string {
 		return pickCyclic(CRIES, view.rewardIndex)?.(props.settings.ageBand) ?? '';

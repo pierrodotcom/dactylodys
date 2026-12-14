@@ -5,6 +5,7 @@
 	import Bubble from '../shared/Bubble.svelte';
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
+	import { lessonRankOf } from '../shared/lesson-flavor';
 	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import AstreRow from './AstreRow.svelte';
 	import { greetingPlace, isLastLeg } from './flight';
@@ -13,7 +14,9 @@
 
 	const props: GameProps = $props();
 
-	const decor = $derived(decorFor('rocket', props.playCount));
+	const decor = $derived(
+		decorFor('rocket', props.playCount, lessonRankOf(props.exercise.lessonId))
+	);
 
 	let frameWidth = $state(0);
 	let frameHeight = $state(0);

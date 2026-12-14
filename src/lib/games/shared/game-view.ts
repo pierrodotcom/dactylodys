@@ -1,4 +1,11 @@
-import { sceneForGroup, type SceneChoice } from '../../engine/rewards/scenes';
+import { guestGroup, type LessonFlavor } from '../../engine/rewards/flavor';
+import {
+	CALM_VARIANTS,
+	COMMON_VARIANTS,
+	lessonShift,
+	sceneForGroup,
+	type SceneChoice
+} from '../../engine/rewards/scenes';
 import type { KeyCode } from '../../keyboard/types';
 import { completedCount, type GameMood, type GamePhase, type GameState } from './game-state';
 
@@ -40,21 +47,36 @@ export interface GameView {
 	readonly playOffset: number;
 	/** What the reward of the current group shows: a surprise scene, or a common entrance. */
 	readonly scene: SceneChoice;
+	/**
+	 * The theme of the world whose guest comes by with the reward of the current group, once a
+	 * play (`guestGroup`); `null` on the other groups, in calm motion and outside a lesson.
+	 */
+	readonly guest: string | null;
 }
 
 /**
- * With calm motion, no scene: the common entrance, which then fades in without moving.
- * `playCount` is the number of plays of this game the child has finished.
+ * With calm motion, no scene and no guest: one of the first four common entrances, which then
+ * fade in without moving. `playCount` is the number of plays of this game the child has finished;
+ * `flavor` places the lesson in its progression: each lesson starts elsewhere in the cycle.
  */
 export function viewOf(
 	state: GameState,
 	reducedMotion: boolean,
 	scenes: readonly string[] = [],
-	playCount = 0
+	playCount = 0,
+	flavor?: LessonFlavor
 ): GameView {
 	const plays = Number.isSafeInteger(playCount) && playCount > 0 ? playCount : 0;
-	const playOffset = plays * state.groups.length;
+	const unlocked = reducedMotion ? [] : scenes;
+	const commons = reducedMotion ? CALM_VARIANTS : COMMON_VARIANTS;
+	const groupCount = state.groups.length;
+	const shift = lessonShift(flavor?.rank ?? 0, unlocked.length + commons, groupCount);
+	const playOffset = shift + plays * groupCount;
 	const rewardIndex = playOffset + state.groupIndex;
+	const guest =
+		flavor && !reducedMotion && state.groupIndex === guestGroup(flavor.rank, groupCount)
+			? flavor.themeId
+			: null;
 	return {
 		groups: state.groups,
 		groupIndex: state.groupIndex,
@@ -71,7 +93,8 @@ export function viewOf(
 		reducedMotion,
 		rewardIndex,
 		playOffset,
-		scene: sceneForGroup(reducedMotion ? [] : scenes, rewardIndex)
+		scene: sceneForGroup(unlocked, rewardIndex, commons),
+		guest
 	};
 }
 

@@ -8,7 +8,7 @@
 
 	interface Props {
 		face: HostFace;
-		/** The common entrance (0 to 3) of the marks of a reaction; `null`: no entrance. */
+		/** The common entrance (0 to 7) of the marks of a reaction; `null`: no entrance. */
 		entrance?: number | null;
 		/** The surprise scene played, which may draw a prop of its own. */
 		sceneId?: string | undefined;

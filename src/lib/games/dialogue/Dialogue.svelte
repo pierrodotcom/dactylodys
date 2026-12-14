@@ -4,6 +4,7 @@
 	import type { GameProps } from '../types';
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
+	import { lessonRankOf } from '../shared/lesson-flavor';
 	import { isRewarded, type GameView } from '../shared/game-view';
 	import Progress from './Progress.svelte';
 	import Scene from './Scene.svelte';
@@ -12,7 +13,9 @@
 
 	const props: GameProps = $props();
 
-	const decor = $derived(decorFor('dialogue', props.playCount));
+	const decor = $derived(
+		decorFor('dialogue', props.playCount, lessonRankOf(props.exercise.lessonId))
+	);
 
 	const QUESTION_WORDS: QuestionWords = {
 		question: (question, text) => m.game_dialogue_announce_question({ question, text }),

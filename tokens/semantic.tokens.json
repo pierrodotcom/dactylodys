@@ -2397,6 +2397,10 @@
 		"dialogue-character": {
 			"$value": "6.5rem"
 		},
+		"world-guest": {
+			"$description": "The guest of the world that comes by in a corner of a game's scene, once a play (2026-12-14).",
+			"$value": "6rem"
+		},
 		"dialogue-question-max": {
 			"$description": "Floup's bubble stops short of the right edge, where the sky shows.",
 			"$value": "88%"

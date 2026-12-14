@@ -24,7 +24,7 @@
 		hooked: boolean;
 		/** The surprise scene to play on this wagon. */
 		sceneId: string | undefined;
-		/** Common entrance (0 to 3) of what appears when the wagon is hooked. */
+		/** Common entrance (0 to 7) of what appears when the wagon is hooked. */
 		entrance: number;
 		/** Calm motion: no rolling, only fades. */
 		still: boolean;

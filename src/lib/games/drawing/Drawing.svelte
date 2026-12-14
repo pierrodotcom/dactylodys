@@ -4,6 +4,7 @@
 	import Bubble from '../shared/Bubble.svelte';
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
+	import { lessonRankOf } from '../shared/lesson-flavor';
 	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import { pictureFor } from './draw';
 	import Progress from './Progress.svelte';
@@ -13,7 +14,9 @@
 	const props: GameProps = $props();
 
 	const picture = $derived(pictureFor(props.exercise.lessonId, props.playCount));
-	const decor = $derived(decorFor('drawing', props.playCount));
+	const decor = $derived(
+		decorFor('drawing', props.playCount, lessonRankOf(props.exercise.lessonId))
+	);
 
 	function quipFor(view: GameView): string {
 		return pickCyclic(QUIPS, view.rewardIndex)?.() ?? '';

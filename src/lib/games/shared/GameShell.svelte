@@ -20,7 +20,9 @@
 		type GameAction,
 		type GameState
 	} from './game-state';
-	import { pickCyclic, viewOf, type GameView } from './game-view';
+	import { isRewarded, pickCyclic, viewOf, type GameView } from './game-view';
+	import { flavorOfLesson } from './lesson-flavor';
+	import WorldGuest from './WorldGuest.svelte';
 	import { shellAnnouncement, typingAnnouncement, type TypingWords } from './announce';
 	import { pauseRequests } from './pause-request';
 	import { leaveFocusInField } from './leave-focus';
@@ -143,7 +145,8 @@
 
 	const normalizer = createInputNormalizer();
 
-	const view = $derived(viewOf(game, settings.reducedMotion, settings.scenes, playCount));
+	const flavor = $derived(flavorOfLesson(exercise.lessonId));
+	const view = $derived(viewOf(game, settings.reducedMotion, settings.scenes, playCount, flavor));
 	const phase = $derived(game.phase);
 	const paused = $derived(game.paused);
 	const mood = $derived(game.mood);
@@ -428,6 +431,9 @@
 	<div class="stage" data-arrangement={arrangement} data-aside={aside !== undefined || undefined}>
 		<div class="scene">
 			{@render scene(view)}
+			{#if view.guest !== null && isRewarded(view)}
+				<WorldGuest theme={view.guest} />
+			{/if}
 		</div>
 
 		{#if inFinale && finale}
@@ -601,6 +607,132 @@
 
 	.stage[data-arrangement='side'] .text-zone {
 		flex: 1 1 var(--dd-size-text-zone-side-min);
+	}
+
+	/* The guest of the world comes by in a corner of the scene, over the picture of the game. */
+	.scene {
+		position: relative;
+	}
+
+	/*
+	 * Common entrances 4 to 7 (2026-12-14): the four of the site (`app.css`) and four more, which
+	 * only move. A game marks its reward the same way; calm motion never asks for them (`viewOf`
+	 * keeps to the first four, which fade in without moving).
+	 */
+	:global([data-reward][data-reward-variant='4']) {
+		animation-name: dd-reward-4;
+		animation-timing-function: var(--dd-easing-land);
+	}
+
+	:global([data-reward][data-reward-variant='5']) {
+		animation-name: dd-reward-5;
+	}
+
+	:global([data-reward][data-reward-variant='6']) {
+		animation-name: dd-reward-6;
+	}
+
+	:global([data-reward][data-reward-variant='7']) {
+		animation-name: dd-reward-7;
+		animation-timing-function: var(--dd-easing-land);
+	}
+
+	/* Dropped from above, it squashes as it lands and stands up again. */
+	@keyframes -global-dd-reward-4 {
+		0% {
+			opacity: 0;
+			translate: 0 calc(var(--dd-space-xl) * -2);
+			scale: 1;
+		}
+
+		55% {
+			opacity: 100%;
+			translate: 0 0;
+			scale: 1.2 0.75;
+		}
+
+		75% {
+			scale: 0.92 1.1;
+		}
+
+		100% {
+			opacity: 100%;
+			translate: 0 0;
+			scale: 1;
+		}
+	}
+
+	/* Swings in from the right like a door, and settles. */
+	@keyframes -global-dd-reward-5 {
+		0% {
+			opacity: 0;
+			translate: var(--dd-space-xl) 0;
+			rotate: 20deg;
+		}
+
+		60% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: -8deg;
+		}
+
+		80% {
+			rotate: 4deg;
+		}
+
+		100% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: 0deg;
+		}
+	}
+
+	/* Spins in from nothing, a whole turn. */
+	@keyframes -global-dd-reward-6 {
+		0% {
+			opacity: 0;
+			scale: 0.2;
+			rotate: -360deg;
+		}
+
+		70% {
+			opacity: 100%;
+			scale: 1.1;
+			rotate: 0deg;
+		}
+
+		100% {
+			opacity: 100%;
+			scale: 1;
+			rotate: 0deg;
+		}
+	}
+
+	/* Hops in from below, three hops getting smaller. */
+	@keyframes -global-dd-reward-7 {
+		0% {
+			opacity: 0;
+			translate: 0 var(--dd-space-xl);
+		}
+
+		30% {
+			opacity: 100%;
+			translate: 0 calc(var(--dd-space-lg) * -1);
+		}
+
+		50% {
+			translate: 0 0;
+		}
+
+		65% {
+			translate: 0 calc(var(--dd-space-sm) * -1);
+		}
+
+		80%,
+		100% {
+			opacity: 100%;
+			translate: 0 0;
+		}
 	}
 
 	/*
