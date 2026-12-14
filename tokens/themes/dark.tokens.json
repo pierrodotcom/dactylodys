@@ -114,6 +114,9 @@
 			},
 			"lantern-string": {
 				"$value": "{color.slate.300}"
+			},
+			"prop-note": {
+				"$value": "{color.cream.200}"
 			}
 		},
 		"river": {

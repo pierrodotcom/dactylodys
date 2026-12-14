@@ -128,7 +128,7 @@
 
 	.cells {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(var(--dd-size-scene-min), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(var(--dd-size-scene-max), 100%), 1fr));
 		gap: var(--dd-space-lg);
 		margin: 0;
 		padding: 0;

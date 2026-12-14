@@ -3,7 +3,22 @@
 	while asking fades out and the new one fades in, a moment after the last key, like every reward.
 -->
 <script lang="ts">
-	import { ANTENNA, ANTENNA_FLOWER, BODY, EYES, FACES, HEARTS, MARKS, WHIRL } from './shapes';
+	import {
+		ANTENNA,
+		ANTENNA_FLOWER,
+		BIRD,
+		BODY,
+		EYES,
+		FACES,
+		HEARTS,
+		HELMET,
+		JUGGLED_BALL,
+		MARKS,
+		MOUSTACHE,
+		NOTES,
+		SNEEZE_PUFF,
+		WHIRL
+	} from './shapes';
 	import type { HostFace } from './talk';
 
 	interface Props {
@@ -106,6 +121,13 @@
 				</g>
 			{/each}
 
+			{#if sceneId === 'moustache'}
+				<g class="moustache">
+					<path class="moustache-fill" d={MOUSTACHE} />
+					<path class="line" d={MOUSTACHE} />
+				</g>
+			{/if}
+
 			{#if reacting}
 				<g
 					class="marks"
@@ -130,6 +152,46 @@
 		{#each HEARTS as heart, index (heart)}
 			<path class="heart" data-index={index} d={heart} />
 		{/each}
+	{:else if sceneId === 'sneeze'}
+		<g class="puff">
+			<path class="puff-line" d={SNEEZE_PUFF} />
+			<path class="puff-fill" d={SNEEZE_PUFF} />
+		</g>
+	{:else if sceneId === 'juggle'}
+		<g class="balls">
+			{#each ['a', 'b', 'c'] as kind, index (kind)}
+				<path class="ball" data-kind={kind} data-index={index} d={JUGGLED_BALL} />
+			{/each}
+		</g>
+	{:else if sceneId === 'bird-song'}
+		<g class="bird">
+			<path class="fine" d={BIRD.legs} />
+			<path class="bird-wing" d={BIRD.tail} />
+			<path class="fine" d={BIRD.tail} />
+			<path class="bird-body" d={BIRD.body} />
+			<path class="fine" d={BIRD.body} />
+			<path class="bird-body" d={BIRD.head} />
+			<path class="fine" d={BIRD.head} />
+			<path class="beak" d={BIRD.beak} />
+			<path class="fine" d={BIRD.beak} />
+			<path class="bird-wing" d={BIRD.wing} />
+			<path class="fine" d={BIRD.wing} />
+			<path class="pupil" d={BIRD.eye} />
+		</g>
+		{#each NOTES as note, index (note.head)}
+			<g class="note" data-index={index}>
+				<path class="note-head" d={note.head} />
+				<path class="note-stem" d={note.stem} />
+			</g>
+		{/each}
+	{:else if sceneId === 'space-helmet'}
+		<g class="helmet">
+			<path class="collar" d={HELMET.collar} />
+			<path class="line" d={HELMET.collar} />
+			<path class="helmet-glass" d={HELMET.glass} />
+			<path class="line" d={HELMET.glass} />
+			<path class="helmet-shine" d={HELMET.shine} />
+		</g>
 	{/if}
 </g>
 
@@ -210,6 +272,72 @@
 		fill: var(--dd-color-dialogue-host-sparkle);
 		stroke: var(--dd-color-dialogue-line);
 		stroke-width: var(--dd-border-width-thin);
+	}
+
+	.moustache-fill {
+		fill: var(--dd-color-dialogue-prop-moustache);
+	}
+
+	/* The outline of the three puffs under them: one cloud, outlined once. */
+	.puff-line {
+		fill: transparent;
+		stroke: var(--dd-color-dialogue-line);
+		stroke-width: calc(var(--dd-border-width-thick) * 2);
+	}
+
+	.puff-fill {
+		fill: var(--dd-color-dialogue-prop-puff);
+	}
+
+	.ball {
+		fill: var(--dd-color-dialogue-prop-ball-a);
+		stroke: var(--dd-color-dialogue-line);
+		stroke-width: var(--dd-border-width-thin);
+	}
+
+	.ball[data-kind='b'] {
+		fill: var(--dd-color-dialogue-prop-ball-b);
+	}
+
+	.ball[data-kind='c'] {
+		fill: var(--dd-color-dialogue-prop-ball-c);
+	}
+
+	.bird-body {
+		fill: var(--dd-color-dialogue-prop-bird);
+	}
+
+	.bird-wing {
+		fill: var(--dd-color-dialogue-prop-bird-wing);
+	}
+
+	.beak {
+		fill: var(--dd-color-dialogue-prop-beak);
+	}
+
+	.note-head {
+		fill: var(--dd-color-dialogue-prop-note);
+	}
+
+	.note-stem {
+		fill: transparent;
+		stroke: var(--dd-color-dialogue-prop-note);
+		stroke-width: var(--dd-border-width-thick);
+	}
+
+	.collar {
+		fill: var(--dd-color-wear-metal);
+	}
+
+	.helmet-glass {
+		fill: var(--dd-color-wear-glass);
+		fill-opacity: var(--dd-opacity-glass);
+	}
+
+	.helmet-shine {
+		fill: transparent;
+		stroke: var(--dd-color-dialogue-light);
+		stroke-width: var(--dd-border-width-target);
 	}
 
 	.shade {

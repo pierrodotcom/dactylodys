@@ -1513,6 +1513,33 @@
 			"host-flower": {
 				"$value": "{color.lemon.300}"
 			},
+			"prop-moustache": {
+				"$value": "{color.brown.800}"
+			},
+			"prop-puff": {
+				"$value": "{color.cream.50}"
+			},
+			"prop-ball-a": {
+				"$value": "{color.tomato.300}"
+			},
+			"prop-ball-b": {
+				"$value": "{color.lagoon.300}"
+			},
+			"prop-ball-c": {
+				"$value": "{color.lemon.300}"
+			},
+			"prop-bird": {
+				"$value": "{color.orange.300}"
+			},
+			"prop-bird-wing": {
+				"$value": "{color.orange.500}"
+			},
+			"prop-beak": {
+				"$value": "{color.lemon.500}"
+			},
+			"prop-note": {
+				"$value": "{color.brown.900}"
+			},
 			"sky": {
 				"$value": "{color.azure.50}"
 			},
