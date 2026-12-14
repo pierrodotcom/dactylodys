@@ -27,10 +27,9 @@
 		{#if theme === 'dinos'}
 			<!-- A long neck slides in from the side, in a party hat that jumps off its head. -->
 			<g class="mover">
-				<path class="neck-line" d="M112 112 Q84 74 64 46" />
-				<path class="neck" d="M112 112 Q84 74 64 46" />
+				<path class="skin line" d="M80 112 Q70 76 58 48 L72 42 Q86 72 110 104 Z" />
+				<path class="fine" d="M76 64 Q80 72 84 78 M86 84 Q90 90 94 96" />
 				<ellipse class="skin line" cx="56" cy="40" rx="16" ry="11" />
-				<path class="fine" d="M70 44 Q76 52 82 60" />
 				<circle class="white line" cx="52" cy="35" r="4" />
 				<circle class="ink" cx="51" cy="35" r="2" />
 				<circle class="ink" cx="43" cy="40" r="1.2" />
@@ -86,7 +85,7 @@
 				<ellipse class="cream" cx="50" cy="80" rx="8" ry="6" />
 				<circle class="ink" cx="45" cy="73" r="1.8" />
 				<circle class="ink" cx="55" cy="73" r="1.8" />
-				<path class="fine" d="M46 83 Q50 80 54 83" />
+				<path class="fine" d="M45 81 Q50 86 55 81" />
 			</g>
 		{:else if theme === 'vehicules'}
 			<!-- A little racing car shoots in, skids to a stop, hops, and shoots off. -->
@@ -135,9 +134,7 @@
 	.line,
 	.fine,
 	.tail,
-	.speed,
-	.neck-line,
-	.neck {
+	.speed {
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		vector-effect: non-scaling-stroke;
@@ -164,22 +161,6 @@
 
 	.cream {
 		fill: var(--dd-color-wear-cream);
-	}
-
-	/* Two strokes for a neck of one piece: the outline, then the skin over it. */
-	.neck-line,
-	.neck {
-		fill: transparent;
-	}
-
-	.neck-line {
-		stroke: var(--dd-color-companion-line);
-		stroke-width: calc(var(--dd-border-width-thick) * 7);
-	}
-
-	.neck {
-		stroke: var(--dd-color-baby-b);
-		stroke-width: calc(var(--dd-border-width-thick) * 5);
 	}
 
 	.skin {

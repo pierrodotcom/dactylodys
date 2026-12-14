@@ -8,8 +8,10 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import Button from '$lib/ui/components/Button.svelte';
 	import CardChoice from '$lib/ui/components/CardChoice.svelte';
+	import { flavoredLessonIds } from '$lib/games/shared/lesson-flavor';
 	import type { PageProps } from './$types';
 	import { SAMPLE_EXERCISE } from './sample';
+	import SceneSheet from './SceneSheet.svelte';
 
 	type Step = 'choose' | 'loading' | 'playing' | 'done';
 
@@ -41,6 +43,14 @@
 	let outcome = $state.raw<GameOutcome | null>(null);
 	/** Plays finished on this page, by game: like the play route, a replayed game goes on. */
 	let plays = $state<Record<string, number>>({});
+	/** A lesson of the progression, to see where its rewards start and the guest of its world. */
+	let lessonId = $state('');
+	let sheetOpen = $state(false);
+	/** The moment the sheet shows: the middle of a scene, after the delay of the rewards. */
+	let moment = $state(1400);
+
+	const lessons = flavoredLessonIds();
+	const exercise = $derived(lessonId === '' ? SAMPLE_EXERCISE : { ...SAMPLE_EXERCISE, lessonId });
 
 	// The keys under the fingers at rest, as if the child knew them well; the thumbs rest on Space.
 	const homeRow = $derived(
@@ -101,7 +111,7 @@
 <main data-effects={effects ? undefined : 'off'}>
 	{#if step === 'playing' && ActiveGame}
 		<ActiveGame
-			exercise={SAMPLE_EXERCISE}
+			{exercise}
 			layout={data.assets.layout}
 			charIndex={data.assets.charIndex}
 			geometry={data.assets.geometry}
@@ -175,13 +185,37 @@
 						data-dev-plays
 					/>
 				</label>
+				<label>
+					<span>{m.dev_games_lesson_label()}</span>
+					<select class="lesson" bind:value={lessonId} data-dev-lesson>
+						<option value="">{m.dev_games_lesson_none()}</option>
+						{#each lessons as id (id)}
+							<option value={id}>{id}</option>
+						{/each}
+					</select>
+				</label>
 			</div>
 
 			<div class="actions">
 				<Button size="lg" disabled={step === 'loading'} onclick={play}>
 					{step === 'loading' ? m.dev_games_loading() : m.dev_games_play()}
 				</Button>
+				<Button variant="secondary" onclick={() => (sheetOpen = !sheetOpen)} data-dev-sheet>
+					{sheetOpen ? m.dev_games_sheet_close() : m.dev_games_sheet_open()}
+				</Button>
 			</div>
+
+			{#if sheetOpen}
+				<section class="sheet" aria-labelledby="sheet-heading">
+					<h2 id="sheet-heading">{m.dev_games_sheet_heading()}</h2>
+					<label class="moment">
+						<span>{m.dev_games_sheet_moment()}</span>
+						<input type="range" min="0" max="2600" step="100" bind:value={moment} />
+						<output>{moment}</output>
+					</label>
+					<SceneSheet {gameId} scenes={SCENE_SCHEDULE.games[gameId] ?? []} {moment} />
+				</section>
+			{/if}
 		</div>
 	{/if}
 </main>
@@ -262,6 +296,26 @@
 
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
+		gap: var(--dd-space-md);
+	}
+
+	.controls .lesson {
+		min-block-size: var(--dd-size-touch-target-min);
+		padding-inline: var(--dd-space-sm);
+		border-width: var(--dd-border-width-thick);
+		border-style: solid;
+		border-color: var(--dd-color-border-strong);
+		border-radius: var(--dd-radius-md);
+		background-color: var(--dd-color-surface-raised);
+		color: var(--dd-color-text-primary);
+	}
+
+	.moment {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--dd-space-sm);
 	}
 </style>
