@@ -24,8 +24,12 @@ describe('the service worker', () => {
 	});
 
 	it('keeps each version in its own cache and removes the old ones only when it activates', () => {
-		const install = worker.slice(worker.indexOf("'install'"), worker.indexOf("'activate'"));
-		expect(install).not.toMatch(/caches\.delete/);
+		const install = worker.slice(
+			worker.indexOf('async function install('),
+			worker.indexOf("'activate'")
+		);
+		expect(install).toMatch(/'install'/);
+		expect(install).not.toMatch(/caches\.delete|\.delete\(/);
 		expect(worker).toMatch(/staleCaches\(await caches\.keys\(\), CACHE\)/);
 	});
 });
