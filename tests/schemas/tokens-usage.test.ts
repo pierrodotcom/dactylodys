@@ -20,6 +20,14 @@ const TEST_FILE = /\.test\.ts$/;
 const SET_BY_SCRIPT = [
 	'--dd-greeting-x',
 	'--dd-greeting-y',
+	'--dd-hideout-drag-x',
+	'--dd-hideout-drag-y',
+	'--dd-hideout-scene-top',
+	'--dd-hideout-stuck-height',
+	'--dd-hideout-zone-height',
+	'--dd-hideout-zone-width',
+	'--dd-hideout-zone-x',
+	'--dd-hideout-zone-y',
 	'--dd-keyboard-zoom',
 	'--dd-map-companion-x',
 	'--dd-map-companion-y'

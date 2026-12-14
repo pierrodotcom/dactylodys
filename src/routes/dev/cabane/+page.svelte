@@ -84,7 +84,11 @@
 	</header>
 
 	<div class="scene" data-testid="hideout-scene">
-		<HideoutScene {objects} marked={marked === NO_VALUE ? null : marked} />
+		<HideoutScene
+			{objects}
+			lit={marked === NO_VALUE ? [] : [{ kind: 'place', place: marked }]}
+			aimed={marked === NO_VALUE ? null : { kind: 'place', place: marked }}
+		/>
 	</div>
 
 	<section class="controls" aria-labelledby="controls-heading">
