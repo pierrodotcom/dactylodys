@@ -2,15 +2,16 @@ import fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RewardDefinition } from '$lib/engine/rewards';
+import { readBelongings, setDownObject, wearObject } from '$lib/state/belongings';
+import { createProfile, withCompanion, withHideout } from '$lib/state/profile';
 import {
 	arrangeHideout,
-	decorationsFor,
+	belongingRules,
 	HIDEOUT_RULES,
 	isDecoration,
 	parseHideoutRules,
-	placeDecoration,
 	placesOf,
-	removeDecoration,
+	storedObjects,
 	type HideoutLayout
 } from './hideout';
 import { REWARD_CATALOGUE } from './rewards';
@@ -73,7 +74,8 @@ describe('the rules of the hideout', () => {
 
 	it('gives every place at least one object', () => {
 		for (const place of rules.places) {
-			expect(decorationsFor(rules, catalogue, everything, place), place).not.toHaveLength(0);
+			const fitting = decorations.filter((reward) => placesOf(rules, reward).includes(place));
+			expect(fitting, place).not.toHaveLength(0);
 		}
 	});
 
@@ -125,74 +127,84 @@ describe('arrangeHideout', () => {
 	});
 });
 
-describe('placeDecoration', () => {
-	it('sets an owned object down in a place that fits it', () => {
-		const layout = placeDecoration({}, rules, catalogue, everything, CROWN_PLACE, CROWN.id);
-		expect(layout).toEqual({ [CROWN_PLACE]: CROWN.id });
+describe('the objects of the cabin, with the rules of the catalogue', () => {
+	const belongings = belongingRules(rules, catalogue, everything);
+	const child = createProfile({ id: 'p-1', name: 'Nour', now: 1, platform: 'pc' });
+	const hatPlace = placesOf(rules, HAT)[0] ?? '';
+
+	it('sets an owned object down in a place that fits it, and moves it', () => {
+		const set = setDownObject(child, CROWN.id, CROWN_PLACE, belongings);
+		expect(set.hideout).toEqual({ [CROWN_PLACE]: CROWN.id });
+		const moved = setDownObject(set, CROWN.id, CROWN_OTHER_PLACE, belongings);
+		expect(moved.hideout).toEqual({ [CROWN_OTHER_PLACE]: CROWN.id });
 	});
 
-	it('moves an object from where it was', () => {
-		const first = placeDecoration({}, rules, catalogue, everything, CROWN_PLACE, CROWN.id);
-		const moved = placeDecoration(first, rules, catalogue, everything, CROWN_OTHER_PLACE, CROWN.id);
-		expect(moved).toEqual({ [CROWN_OTHER_PLACE]: CROWN.id });
+	it('does not set down an object not won yet, nor where it does not fit', () => {
+		const onlyHat = belongingRules(rules, catalogue, new Set([HAT.id]));
+		expect(setDownObject(child, CROWN.id, CROWN_PLACE, onlyHat)).toBe(child);
+		expect(setDownObject(child, CROWN.id, NOT_FOR_CROWN, belongings)).toBe(child);
+		expect(setDownObject(child, 'fr.reward.x', CROWN_PLACE, belongings)).toBe(child);
 	});
 
-	it('replaces what was in the place', () => {
-		const place = placesOf(rules, HAT).find((where) => placesOf(rules, MEDAL).includes(where));
-		if (place === undefined) throw new Error('expected a place for a hat and a medal');
-		const first = placeDecoration({}, rules, catalogue, everything, place, HAT.id);
-		expect(placeDecoration(first, rules, catalogue, everything, place, MEDAL.id)).toEqual({
-			[place]: MEDAL.id
+	it('takes off the companion an item set down in the cabin, and the other way round', () => {
+		const worn = wearObject(child, HAT.id, belongings);
+		expect(worn.companion.wornItemIds).toEqual([HAT.id]);
+		const setDown = setDownObject(worn, HAT.id, hatPlace, belongings);
+		expect(setDown.companion.wornItemIds).toEqual([]);
+		expect(setDown.hideout).toEqual({ [hatPlace]: HAT.id });
+		const wornAgain = wearObject(setDown, HAT.id, belongings);
+		expect(wornAgain.hideout).toEqual({});
+		expect(wornAgain.companion.wornItemIds).toEqual([HAT.id]);
+	});
+
+	it('never puts a trophy on the companion', () => {
+		expect(wearObject(child, MEDAL.id, belongings)).toBe(child);
+	});
+
+	it('wears one item per slot, as « Mon compagnon » does', () => {
+		const other = catalogue.rewards.find(
+			(reward) => reward.kind === 'item' && reward.slot === HAT.slot && reward.id !== HAT.id
+		);
+		if (!other) throw new Error('expected a second item for the head');
+		const worn = wearObject(wearObject(child, HAT.id, belongings), other.id, belongings);
+		expect(worn.companion.wornItemIds).toEqual([other.id]);
+	});
+
+	it('shows an object both worn and set down in the cabin only', () => {
+		const both = withCompanion(withHideout(child, { [hatPlace]: HAT.id }), {
+			...child.companion,
+			wornItemIds: [HAT.id]
 		});
-	});
-
-	it('does not set down an object that is not won yet', () => {
-		const owned = new Set([HAT.id]);
-		expect(placeDecoration({}, rules, catalogue, owned, CROWN_PLACE, CROWN.id)).toEqual({});
-	});
-
-	it('does not set down an object where it does not fit, nor something unknown', () => {
-		expect(placeDecoration({}, rules, catalogue, everything, NOT_FOR_CROWN, CROWN.id)).toEqual({});
-		expect(placeDecoration({}, rules, catalogue, everything, 'roof', CROWN.id)).toEqual({});
-		expect(placeDecoration({}, rules, catalogue, everything, CROWN_PLACE, 'fr.reward.x')).toEqual(
-			{}
-		);
-	});
-
-	it('never shows an object not won, nor one object twice', () => {
-		fc.assert(
-			fc.property(layoutArb, ownedArb, placeArb, rewardArb, (layout, owned, place, reward) => {
-				const after = placeDecoration(layout, rules, catalogue, owned, place, reward.id);
-				const fits = owned.has(reward.id) && placesOf(rules, reward).includes(place);
-				if (!fits) {
-					expect(after).toBe(layout);
-					return;
-				}
-				const arranged = arrangeHideout(after, rules, catalogue, owned);
-				expect(Object.keys(after).sort()).toEqual([...arranged.keys()].sort());
-				expect(arranged.get(place)?.id).toBe(reward.id);
-				const ids = Object.values(after);
-				expect(new Set(ids).size).toBe(ids.length);
-			})
-		);
+		const read = readBelongings(both, belongings);
+		expect(read.hideout).toEqual({ [hatPlace]: HAT.id });
+		expect(read.companion.wornItemIds).toEqual([]);
 	});
 });
 
-describe('removeDecoration', () => {
-	it('empties the place and keeps the others', () => {
-		const one = placeDecoration({}, rules, catalogue, everything, CROWN_PLACE, CROWN.id);
-		const hatPlace = placesOf(rules, HAT)[0] ?? '';
-		const two = placeDecoration(one, rules, catalogue, everything, hatPlace, HAT.id);
-		expect(removeDecoration(two, rules, catalogue, everything, CROWN_PLACE)).toEqual({
-			[hatPlace]: HAT.id
-		});
+describe('storedObjects', () => {
+	it('lists what the child owns and has not set down, worn items included, never a trick', () => {
+		const owned = new Set([CROWN.id, HAT.id, MEDAL.id, TRICK?.id ?? '']);
+		const arranged = arrangeHideout({ [CROWN_PLACE]: CROWN.id }, rules, catalogue, owned);
+		const stored = storedObjects(arranged, rules, catalogue, owned).map((reward) => reward.id);
+		expect(stored.sort()).toEqual([HAT.id, MEDAL.id].sort());
 	});
 
-	it('leaves the place empty whatever was there', () => {
+	it('shows nothing to win', () => {
+		expect(storedObjects(new Map(), rules, catalogue, new Set())).toEqual([]);
+	});
+
+	it('puts every object the child owns in one spot: the cabin or « Mes objets »', () => {
 		fc.assert(
-			fc.property(layoutArb, ownedArb, placeArb, (layout, owned, place) => {
-				const after = removeDecoration(layout, rules, catalogue, owned, place);
-				expect(arrangeHideout(after, rules, catalogue, owned).has(place)).toBe(false);
+			fc.property(layoutArb, ownedArb, (layout, owned) => {
+				const arranged = arrangeHideout(layout, rules, catalogue, owned);
+				const stored = storedObjects(arranged, rules, catalogue, owned);
+				const setDown = [...arranged.values()];
+				for (const reward of decorations.filter((candidate) => owned.has(candidate.id))) {
+					const count =
+						stored.filter((one) => one.id === reward.id).length +
+						setDown.filter((one) => one.id === reward.id).length;
+					expect(count, reward.id).toBe(1);
+				}
 			})
 		);
 	});

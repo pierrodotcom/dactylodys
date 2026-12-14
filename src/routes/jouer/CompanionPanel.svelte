@@ -12,7 +12,7 @@
 	import Button from '$lib/ui/components/Button.svelte';
 	import Companion from '$lib/ui/components/Companion.svelte';
 	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
-	import { chosenColorId, groupBySlot, takeOffItem, wearItem } from './companion';
+	import { chosenColorId, groupBySlot } from './companion';
 	import CompanionName from './CompanionName.svelte';
 
 	interface Props {
@@ -22,13 +22,30 @@
 		choice: CompanionChoice;
 		/** Identifiers of the items the companion really wears. */
 		wornIds: readonly string[];
+		/** Identifiers of the objects set down in the hideout (« Ma cabane »). */
+		inHideout: ReadonlySet<string>;
 		saveFailed: boolean;
-		/** Every change is kept at once. */
+		/** Every change of its name or colour is kept at once. */
 		onchange: (choice: CompanionChoice) => void;
+		/**
+		 * The companion puts an item on (`worn`), out of the hideout if it was there, or takes it
+		 * off; kept at once.
+		 */
+		onwear: (item: RewardDefinition, worn: boolean) => void;
 		onback: () => void;
 	}
 
-	let { catalogue, owned, choice, wornIds, saveFailed, onchange, onback }: Props = $props();
+	let {
+		catalogue,
+		owned,
+		choice,
+		wornIds,
+		inHideout,
+		saveFailed,
+		onchange,
+		onwear,
+		onback
+	}: Props = $props();
 
 	/** The field of the name: `CompanionName` names it after its prefix. */
 	const NAME_INPUT_ID = 'companion-name-input';
@@ -63,11 +80,7 @@
 	}
 
 	function toggle(item: RewardDefinition) {
-		onchange(
-			wornIds.includes(item.id)
-				? takeOffItem(choice, item.id)
-				: wearItem(choice, catalogue, item.id)
-		);
+		onwear(item, !wornIds.includes(item.id));
 	}
 
 	function rename(name: string) {
@@ -130,6 +143,17 @@
 		};
 	};
 </script>
+
+<!-- An object set down in the hideout says so: chosen here, the companion wears it instead. -->
+{#snippet setDown(reward: RewardDefinition)}
+	<span class="in-hideout" data-in-hideout={reward.id}>
+		<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+			<path d="M3.5 11.5L12 4L20.5 11.5M6 9.5V20H18V9.5" />
+			<path d="M10 20V15H14V20" />
+		</svg>
+		{m.play_companion_in_hideout()}
+	</span>
+{/snippet}
 
 {#snippet locked(reward: RewardDefinition)}
 	<li class="entry" data-locked>
@@ -227,6 +251,9 @@
 										/>
 									</div>
 									<span class="title">{item.title}</span>
+									{#if inHideout.has(item.id)}
+										{@render setDown(item)}
+									{/if}
 									{#if wornIds.includes(item.id)}
 										<svg class="check" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
 											<path d="M4 12.5L9.5 18L20 6.5" />
@@ -302,6 +329,9 @@
 								/>
 							</div>
 							<span class="title">{trophy.title}</span>
+							{#if inHideout.has(trophy.id)}
+								{@render setDown(trophy)}
+							{/if}
 						</li>
 					{:else}
 						{@render locked(trophy)}
@@ -546,6 +576,25 @@
 	.how {
 		color: var(--dd-color-text-secondary);
 		font-size: var(--dd-font-size-sm);
+	}
+
+	.in-hideout {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--dd-space-xs);
+		color: var(--dd-color-text-secondary);
+		font-size: var(--dd-font-size-sm);
+		font-weight: var(--dd-font-weight-bold);
+	}
+
+	.in-hideout svg {
+		inline-size: var(--dd-size-icon);
+		block-size: var(--dd-size-icon);
+		fill: transparent;
+		stroke: currentColor;
+		stroke-width: var(--dd-border-width-thick);
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 
 	.check {

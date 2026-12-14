@@ -2554,24 +2554,33 @@
 		"print-page-margin": {
 			"$value": "14mm"
 		},
-		"hideout": {
-			"$description": "Widest drawing of the hideout, beside the choices on a wide page.",
-			"$value": "40rem"
-		},
-		"hideout-fit": {
-			"$description": "The drawing of the hideout (1.75 times as wide as tall) takes less than half the height of the screen: it can stay in view while the child goes down the list (E-08).",
-			"$value": "min({size.hideout}, calc(48dvh * 1.75))"
-		},
-		"hideout-panel": {
-			"$description": "The column of the places and the objects, beside the hideout.",
-			"$value": "22rem"
-		},
 		"hideout-thumb": {
-			"$value": "3.5rem"
+			"$value": "3.5rem",
+			"$description": "The drawing of an object in « Mes objets »."
 		},
-		"hideout-card": {
-			"$description": "Narrowest card of an object to set down in the hideout: three side by side beside the cabin.",
-			"$value": "6.5rem"
+		"hideout-scene": {
+			"$description": "Width the drawing of the hideout starts from beside « Mes objets »: it then grows as far as the height of the screen allows.",
+			"$value": "30rem"
+		},
+		"hideout-scene-min": {
+			"$description": "Narrowest drawing of the hideout, however short the screen: never wider than the page.",
+			"$value": "min({size.text-zone-side-min}, 100%)"
+		},
+		"hideout-storage": {
+			"$description": "Width « Mes objets » starts from beside the hideout: three objects side by side.",
+			"$value": "16rem"
+		},
+		"hideout-tile": {
+			"$description": "Side of an object of « Mes objets », a target for a finger.",
+			"$value": "4.75rem"
+		},
+		"hideout-badge": {
+			"$description": "The mark of an object the companion wears, in a corner of it.",
+			"$value": "1.75rem"
+		},
+		"hideout-ghost": {
+			"$description": "The object under the hand while it is dragged.",
+			"$value": "5rem"
 		}
 	},
 	"radius": {
@@ -2622,6 +2631,10 @@
 		"key-sign": {
 			"$description": "A sign of a key that prints two, as a share of the side of the key: two hold one above the other on the keyboard of a game and on the smaller one before a lesson (E-06).",
 			"$value": 0.34
+		},
+		"lift": {
+			"$description": "An object taken in the hideout, a little larger.",
+			"$value": 1.08
 		}
 	},
 	"shadow": {
@@ -2858,6 +2871,14 @@
 		},
 		"hideout-fairy-glow": {
 			"$value": 0.35
+		},
+		"hideout-left": {
+			"$description": "What an object dragged leaves where it was, until it lands.",
+			"$value": 0.35
+		},
+		"hideout-aimed": {
+			"$description": "The zone of the hideout under the object dragged, filled a little more than the others.",
+			"$value": 0.3
 		}
 	},
 	"duration": {
@@ -2967,6 +2988,14 @@
 		"hideout-glow": {
 			"$description": "The lamp and the little lights of the hideout breathe, slowly.",
 			"$value": "{duration.5000}"
+		},
+		"hideout-lift": {
+			"$description": "An object of the hideout taken rises a little.",
+			"$value": "{duration.150}"
+		},
+		"hideout-land": {
+			"$description": "An object set down in the hideout lands with a small bounce.",
+			"$value": "{duration.400}"
 		}
 	},
 	"easing": {
@@ -2982,6 +3011,10 @@
 		},
 		"exit": {
 			"$value": "{easing.in}"
+		},
+		"land": {
+			"$description": "Goes a little beyond, then settles: the small bounce of an object set down.",
+			"$value": "{easing.overshoot}"
 		}
 	},
 	"z-index": {

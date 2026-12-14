@@ -65,6 +65,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { applySettings } from '$lib/state/apply-settings';
+	import { moveObject, readBelongings, type ObjectMove } from '$lib/state/belongings';
 	import {
 		createProfile,
 		defaultSettings,
@@ -72,7 +73,6 @@
 		markCalibrated,
 		updateSettings,
 		withCompanion,
-		withHideout,
 		withGamePlayed,
 		withLastGame
 	} from '$lib/state/profile';
@@ -119,12 +119,11 @@
 		prizeOfLesson,
 		recordHelpOutcome,
 		shouldAskName,
-		tourPrizes,
-		wearItem
+		tourPrizes
 	} from './companion';
 	import CompanionPanel from './CompanionPanel.svelte';
 	import HideoutPanel from './HideoutPanel.svelte';
-	import type { HideoutLayout } from './hideout';
+	import { belongingRules, HIDEOUT_RULES } from './hideout';
 	import { progressionFor } from './content';
 	import { INITIAL_SCREEN, transition, type FlowEvent, type Screen } from './flow';
 	import FreeIntro from './FreeIntro.svelte';
@@ -288,8 +287,15 @@
 			? ownedRewards(catalogue, progression, profile.progress, profile.earnedRewardIds)
 			: NO_REWARDS
 	);
+	/** Where each object may go: in the hideout, on the companion or in « Mes objets ». */
+	const belongings = $derived(
+		catalogue ? belongingRules(HIDEOUT_RULES, catalogue, owned) : undefined
+	);
+	/** Where each object is; one set down in the hideout and worn too stays in the hideout. */
+	const objectSpots = $derived(profile && belongings ? readBelongings(profile, belongings) : null);
+	const setDownIds = $derived(new Set(Object.values(objectSpots?.hideout ?? {})));
 	const look = $derived(
-		profile && catalogue ? resolveCompanion(catalogue, owned, profile.companion) : null
+		catalogue && objectSpots ? resolveCompanion(catalogue, owned, objectSpots.companion) : null
 	);
 	const wornIds = $derived(look?.items.map((item) => item.id) ?? []);
 	const appearance = $derived(appearanceOf(look));
@@ -725,19 +731,35 @@
 		go({ type: 'open-hideout' });
 	}
 
-	/** Every change in the hideout is kept at once. */
-	async function saveHideout(layout: HideoutLayout) {
-		if (!profile) return;
+	/**
+	 * An object set down, worn or put away, kept at once; it is in one spot only, so wearing it
+	 * takes it out of the hideout and setting it down takes it off the companion. `false`: it could
+	 * not be kept on this device.
+	 */
+	async function moveBelonging(move: ObjectMove): Promise<boolean> {
+		const rules = belongings;
+		if (!profile || !rules) return true;
 		try {
-			withHideout(profile, layout);
+			moveObject(profile, move, rules);
 		} catch {
-			return;
+			return true;
 		}
-		hideoutSaveFailed = !(await commit((current) => withHideout(current, layout)));
+		return commit((current) => moveObject(current, move, rules));
+	}
+
+	async function moveInHideout(move: ObjectMove) {
+		hideoutSaveFailed = !(await moveBelonging(move));
+	}
+
+	async function wearOrTakeOff(item: RewardDefinition, worn: boolean) {
+		const move: ObjectMove = worn
+			? { kind: 'wear', objectId: item.id }
+			: { kind: 'put-away', objectId: item.id };
+		companionSaveFailed = !(await moveBelonging(move));
 	}
 
 	function wear(item: RewardDefinition) {
-		if (profile && catalogue) void saveCompanion(wearItem(profile.companion, catalogue, item.id));
+		void wearOrTakeOff(item, true);
 	}
 
 	function nameCompanion(name: string) {
@@ -1348,8 +1370,10 @@
 				{owned}
 				choice={profile.companion}
 				{wornIds}
+				inHideout={setDownIds}
 				saveFailed={companionSaveFailed}
 				onchange={saveCompanion}
+				onwear={(item, worn) => void wearOrTakeOff(item, worn)}
 				onback={() => go({ type: 'close-companion' })}
 			/>
 		{/if}
@@ -1359,8 +1383,10 @@
 				{catalogue}
 				{owned}
 				layout={profile.hideout}
+				{wornIds}
+				{sounds}
 				saveFailed={hideoutSaveFailed}
-				onchange={saveHideout}
+				onmove={(move) => void moveInHideout(move)}
 				onback={() => go({ type: 'close-hideout' })}
 			/>
 		{/if}

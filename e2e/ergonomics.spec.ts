@@ -196,18 +196,20 @@ test(
 		await button(page, message('play_hideout_open')).click();
 		await expect(heading(page, message('play_hideout_title'))).toBeVisible();
 
-		// The places and the whole cabin fit a laptop screen without scrolling.
+		// The whole cabin and the first objects to set down fit a laptop screen without scrolling.
 		const scene = page.locator('[data-hideout-scene]');
-		const places = page.locator('button[data-place]');
+		const objects = page.locator('button[data-hideout-tile]');
 		await expectInView(scene);
-		await expectInView(places.last());
+		await expectInView(objects.first());
 
-		await page.locator('button[data-place="pegs"]').click();
-		const objects = page.locator('button[data-object]');
 		await objects.first().focus();
 		await page.keyboard.press('End');
 		await expect(objects.last()).toBeFocused();
 		await expectInView(objects.last());
+		await expectInView(scene);
+		// Taken, the object lights its places up in the cabin, the first one under the focus.
+		await page.keyboard.press('Enter');
+		await expect(page.locator('button[data-hideout-target]').first()).toBeFocused();
 		await expectInView(scene);
 	}
 );
@@ -982,11 +984,13 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 		await reachMapAs(page, child);
 		await button(page, message('play_hideout_open')).click();
 		await expect(heading(page, message('play_hideout_title'))).toBeVisible();
-		const places = page.locator('button[data-place]');
-		// A click is refused when something covers the place: the cabin never does.
-		await places.last().click();
-		await expect(page.locator('#hideout-chosen')).toBeFocused();
-		await expectInSight(page, page.locator('#hideout-chosen'), 'chosen place');
+		// A click is refused when something covers the object or the place: the cabin never does.
+		await page.locator('button[data-hideout-tile]').last().click();
+		const place = page.locator('button[data-hideout-target]').first();
+		await expect(place).toBeFocused();
+		await expectInSight(page, place, 'place lit');
+		await place.click();
+		await expect(page.locator('[data-hideout-scene] [data-place-object]')).toHaveCount(1);
 	});
 
 	test('centres a game on a tall screen and lets its scene grow', async ({ page }) => {

@@ -1,10 +1,14 @@
 import type { RewardCatalogue, RewardDefinition } from '$lib/engine/rewards';
+import { readHideout, type BelongingRules } from '$lib/state/belongings';
 import rulesData from '../../../content/common/hideout.json';
+import { wearItem } from './companion';
 
 /*
  * The hideout (ADR-057, proposal 18): a cabin the child decorates with what it won. A fixed list
  * of places, each holding one reward at most; each reward that can be set down (an item or a
- * trophy) names the places it fits. Nothing is bought, drawn by chance nor earned in it.
+ * trophy) names the places it fits. An object is in one spot only: in a place, on the companion,
+ * or in « Mes objets » (`$lib/state/belongings`). Nothing is bought, drawn by chance nor earned in
+ * it.
  */
 
 /** What the profile keeps: the reward identifier set down in each place, by place identifier. */
@@ -75,6 +79,37 @@ export function placesOf(rules: HideoutRules, reward: RewardDefinition): readonl
 	return isDecoration(rules, reward) ? (rules.decorations[reward.artId] ?? []) : [];
 }
 
+/** Whether the companion can wear a reward: an item can, a trophy is only set down. */
+export function isWearable(reward: RewardDefinition): boolean {
+	return reward.kind === 'item';
+}
+
+/**
+ * Where the objects the child owns may go, for `$lib/state/belongings`: the places of the hideout
+ * that fit each one, and what the companion wears together, as « Mon compagnon » decides it
+ * (`wearItem`).
+ */
+export function belongingRules(
+	rules: HideoutRules,
+	catalogue: RewardCatalogue,
+	owned: ReadonlySet<string>
+): BelongingRules {
+	const find = (id: string) => catalogue.rewards.find((reward) => reward.id === id);
+	return {
+		places: rules.places,
+		fits: (id, place) => {
+			const reward = find(id);
+			return reward !== undefined && owned.has(id) && placesOf(rules, reward).includes(place);
+		},
+		wear: (choice, id) => {
+			const reward = find(id);
+			return reward !== undefined && owned.has(id) && isWearable(reward)
+				? wearItem(choice, catalogue, id)
+				: null;
+		}
+	};
+}
+
 /**
  * What the cabin shows, by place: what the profile keeps, once what is unknown, not owned, not
  * allowed in its place or set down twice is left out (the first place in the order of the rules
@@ -86,65 +121,27 @@ export function arrangeHideout(
 	catalogue: RewardCatalogue,
 	owned: ReadonlySet<string>
 ): ReadonlyMap<string, RewardDefinition> {
+	const shown = readHideout(layout, belongingRules(rules, catalogue, owned));
 	const arranged = new Map<string, RewardDefinition>();
-	const used = new Set<string>();
-	for (const place of rules.places) {
-		const id = Object.hasOwn(layout, place) ? layout[place] : undefined;
+	for (const [place, id] of Object.entries(shown)) {
 		const reward = catalogue.rewards.find((candidate) => candidate.id === id);
-		if (!reward || used.has(reward.id) || !owned.has(reward.id)) continue;
-		if (!placesOf(rules, reward).includes(place)) continue;
-		arranged.set(place, reward);
-		used.add(reward.id);
+		if (reward) arranged.set(place, reward);
 	}
 	return arranged;
 }
 
-/** The layout of what the cabin shows: what was left out is dropped once the child changes something. */
-function layoutOf(arranged: ReadonlyMap<string, RewardDefinition>): HideoutLayout {
-	return Object.fromEntries([...arranged].map(([place, reward]) => [place, reward.id]));
-}
-
-/** The owned objects that fit a place, in the order of the catalogue. */
-export function decorationsFor(
-	rules: HideoutRules,
-	catalogue: RewardCatalogue,
-	owned: ReadonlySet<string>,
-	place: string
-): readonly RewardDefinition[] {
-	return catalogue.rewards.filter(
-		(reward) => owned.has(reward.id) && placesOf(rules, reward).includes(place)
-	);
-}
-
 /**
- * Sets a reward down in a place, taking it from where it was (it moves) and replacing what was
- * there. The same layout when the reward is not owned, unknown, or does not fit that place.
+ * « Mes objets »: the objects of the cabin the child owns and has not set down in it, worn ones
+ * included, in the order of the catalogue. Nothing to win is there.
  */
-export function placeDecoration(
-	layout: HideoutLayout,
+export function storedObjects(
+	arranged: ReadonlyMap<string, RewardDefinition>,
 	rules: HideoutRules,
 	catalogue: RewardCatalogue,
-	owned: ReadonlySet<string>,
-	place: string,
-	rewardId: string
-): HideoutLayout {
-	const reward = catalogue.rewards.find((candidate) => candidate.id === rewardId);
-	if (!reward || !owned.has(reward.id) || !placesOf(rules, reward).includes(place)) return layout;
-	const arranged = new Map(arrangeHideout(layout, rules, catalogue, owned));
-	for (const [where, there] of arranged) if (there.id === reward.id) arranged.delete(where);
-	arranged.set(place, reward);
-	return layoutOf(arranged);
-}
-
-/** Takes away what is in a place; the reward stays owned, only the cabin changes. */
-export function removeDecoration(
-	layout: HideoutLayout,
-	rules: HideoutRules,
-	catalogue: RewardCatalogue,
-	owned: ReadonlySet<string>,
-	place: string
-): HideoutLayout {
-	const arranged = new Map(arrangeHideout(layout, rules, catalogue, owned));
-	arranged.delete(place);
-	return layoutOf(arranged);
+	owned: ReadonlySet<string>
+): readonly RewardDefinition[] {
+	const setDown = new Set([...arranged.values()].map((reward) => reward.id));
+	return catalogue.rewards.filter(
+		(reward) => owned.has(reward.id) && isDecoration(rules, reward) && !setDown.has(reward.id)
+	);
 }

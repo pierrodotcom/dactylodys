@@ -5,21 +5,17 @@
 	 * Each place has its furniture (a ceiling hook, a nail, pegs, the window sill, a shelf, a coat
 	 * stand, a chest, a desk, the rug, a mat by the desk) and shows the object set down there. An
 	 * empty place is only its furniture: nothing to win is shown. Decorative for screen readers:
-	 * the places are named by the buttons that change them. In the dark theme, night falls outside
-	 * and the lamp lights the room; the lights breathe and the leaves sway, unless motion is
-	 * reduced or `still` is set (while the child chooses).
+	 * the places are named by the buttons laid over it. While an object is held, the places it may
+	 * go to, and the companion when it can wear it, are outlined (`lit`), the one under the hand
+	 * more (`aimed`). In the dark theme, night falls outside and the lamp lights the room; the
+	 * lights breathe and the leaves sway, unless motion is reduced or `still` is set (while the
+	 * child moves an object).
 	 */
 	import StoryDino from '$lib/ui/story/StoryDino.svelte';
 	import { DECORATION_ARTS, fitScale } from './decorations';
+	import { dropZones, sameTarget, type HideoutTarget } from './drop';
 	import HideoutDecoration from './HideoutDecoration.svelte';
-	import {
-		COMPANION_SPOT,
-		markOf,
-		PLACE_SPOTS,
-		SCENE_HEIGHT,
-		SCENE_WIDTH,
-		type PlaceSpot
-	} from './places';
+	import { COMPANION_SPOT, PLACE_SPOTS, SCENE_HEIGHT, SCENE_WIDTH, type PlaceSpot } from './places';
 
 	export interface SceneObject {
 		readonly artId: string;
@@ -30,13 +26,28 @@
 	interface Props {
 		/** What is set down, by place identifier. */
 		objects: Readonly<Record<string, SceneObject>>;
-		/** The place being chosen, outlined; `null`: none. */
-		marked?: string | null;
-		/** No movement at all: the child is choosing. */
+		/** Where the object held may go, outlined; none: nothing is held. */
+		lit?: readonly HideoutTarget[];
+		/** The target under the hand or the keyboard focus, outlined more. */
+		aimed?: HideoutTarget | null;
+		/** The place whose object is held: it rises a little, and fades while it is dragged away. */
+		held?: string | null;
+		dragging?: boolean;
+		/** The place an object was just set down in; a new `run` makes it land again. */
+		landed?: { readonly place: string; readonly run: number } | null;
+		/** No movement at all: the child is moving an object. */
 		still?: boolean;
 	}
 
-	let { objects, marked = null, still = false }: Props = $props();
+	let {
+		objects,
+		lit = [],
+		aimed = null,
+		held = null,
+		dragging = false,
+		landed = null,
+		still = false
+	}: Props = $props();
 
 	const uid = $props.id();
 
@@ -55,7 +66,8 @@
 		'rug'
 	];
 	const IN_FRONT = ['corner'];
-	const MARK_MARGIN = 5;
+	/** Corner of an outlined zone, in units of the cabin. */
+	const MARK_CORNER = 6;
 
 	const WINDOW = { cx: 290, cy: 98, inner: 46, outer: 56 } as const;
 	const PLANK = 35;
@@ -180,10 +192,11 @@
 		return `translate(${spot.point[0]} ${spot.point[1]}) scale(${scale})`;
 	}
 
-	const mark = $derived.by(() => {
-		const spot = marked === null ? undefined : PLACE_SPOTS[marked];
-		return spot ? markOf(spot, MARK_MARGIN) : null;
-	});
+	const marks = $derived(dropZones(lit));
+
+	function markName(target: HideoutTarget): string {
+		return target.kind === 'place' ? target.place : target.kind;
+	}
 </script>
 
 {#snippet objectIn(place: string)}
@@ -191,9 +204,20 @@
 	{@const object = objects[place]}
 	{@const art = object ? DECORATION_ARTS[object.artId] : undefined}
 	{#if spot && object && art}
-		<g transform={placeTransform(spot, object.artId)} data-place-object={place}>
-			<HideoutDecoration artId={object.artId} {art} keys={object.keys ?? []} />
-		</g>
+		{@const landing = landed?.place === place ? landed.run : 0}
+		{#key `${object.artId}-${landing}`}
+			<g
+				class="placed"
+				data-place-object={place}
+				data-held={held === place || undefined}
+				data-dragging={(held === place && dragging) || undefined}
+				data-landed={landing > 0 || undefined}
+			>
+				<g transform={placeTransform(spot, object.artId)}>
+					<HideoutDecoration artId={object.artId} {art} keys={object.keys ?? []} />
+				</g>
+			</g>
+		{/key}
 	{/if}
 {/snippet}
 
@@ -541,17 +565,18 @@
 		/>
 	{/each}
 
-	{#if mark}
+	{#each marks as zone (markName(zone.target))}
 		<rect
 			class="mark"
-			x={mark[0]}
-			y={mark[1]}
-			width={mark[2]}
-			height={mark[3]}
-			rx="6"
-			data-mark={marked}
+			x={zone.frame[0]}
+			y={zone.frame[1]}
+			width={zone.frame[2]}
+			height={zone.frame[3]}
+			rx={MARK_CORNER}
+			data-mark={markName(zone.target)}
+			data-aimed={sameTarget(zone.target, aimed) || undefined}
 		/>
-	{/if}
+	{/each}
 </svg>
 
 <style>
@@ -1026,6 +1051,7 @@
 		pointer-events: none;
 	}
 
+	/* Where the object held may go: a dashed outline; under the hand, a full and thicker one. */
 	.mark {
 		fill: var(--dd-color-hideout-light);
 		fill-opacity: var(--dd-opacity-hideout-plank);
@@ -1033,6 +1059,44 @@
 		stroke-width: var(--dd-border-width-focus);
 		stroke-dasharray: 6 4;
 		vector-effect: non-scaling-stroke;
+		pointer-events: none;
+	}
+
+	.mark[data-aimed] {
+		fill-opacity: var(--dd-opacity-hideout-aimed);
+		stroke-width: var(--dd-border-width-target);
+		stroke-dasharray: none;
+	}
+
+	/* An object taken rises a little; dragged away, it leaves only a trace until it lands. */
+	.placed {
+		transition-property: translate, opacity;
+		transition-duration: var(--dd-duration-hideout-lift);
+		transition-timing-function: var(--dd-easing-standard);
+	}
+
+	.placed[data-held] {
+		translate: 0 calc(var(--dd-space-xs) * -1);
+	}
+
+	.placed[data-dragging] {
+		opacity: var(--dd-opacity-hideout-left);
+	}
+
+	@keyframes dd-hideout-land {
+		0% {
+			translate: 0 calc(var(--dd-space-sm) * -1);
+		}
+
+		100% {
+			translate: 0 0;
+		}
+	}
+
+	.placed[data-landed] {
+		animation-name: dd-hideout-land;
+		animation-duration: var(--dd-duration-hideout-land);
+		animation-timing-function: var(--dd-easing-land);
 	}
 
 	/* A small, slow life: the leaves outside sway, the lamp and the little lights breathe. */
