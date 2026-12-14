@@ -251,10 +251,11 @@
 			const place = placeLabel(aim.place);
 			const before = arranged.get(aim.place);
 			onmove({ kind: 'set-down', objectId: reward.id, place: aim.place });
+			const done = m.play_hideout_done_put({ place, item });
 			status =
 				before && before.id !== reward.id
-					? m.play_hideout_done_replace({ place, item, other: inSentence(before.title) })
-					: m.play_hideout_done_put({ place, item });
+					? `${done} ${m.play_hideout_returned({ item: inSentence(before.title) })}`
+					: done;
 			landed = { place: aim.place, run: (landed?.run ?? 0) + 1 };
 			sounds?.play('correct');
 		}

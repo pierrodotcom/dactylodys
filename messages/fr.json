@@ -315,7 +315,7 @@
 	"play_hideout_put_away": "Ranger dans « Mes objets »",
 	"play_hideout_taken": "{item} : choisis une place qui s'allume.",
 	"play_hideout_taken_wearable": "{item} : choisis une place qui s'allume, ou ton compagnon.",
-	"play_hideout_done_replace": "C'est fait ! {place} : {item}. Retour dans « Mes objets » : {other}.",
+	"play_hideout_returned": "Retour dans « Mes objets » : {item}.",
 	"play_hideout_done_store": "C'est fait ! Retour dans « Mes objets » : {item}.",
 	"play_hideout_done_wear": "C'est fait ! Ton compagnon porte {item}.",
 	"play_hideout_done_take_off": "C'est fait ! Ton compagnon ne porte plus {item}.",

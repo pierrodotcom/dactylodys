@@ -451,11 +451,7 @@ test.describe('the hideout', () => {
 		await expect(drawnAt(page, shared, other)).toHaveCount(1);
 		await expect(tile(page, NECKLACE)).toBeVisible();
 		await expect(status(page)).toHaveText(
-			message('play_hideout_done_replace', {
-				place: placeName(shared),
-				item: inSentence(other.title),
-				other: inSentence(NECKLACE.title)
-			})
+			`${put(shared, other)} ${message('play_hideout_returned', { item: inSentence(NECKLACE.title) })}`
 		);
 
 		await placed(page, other).click();
