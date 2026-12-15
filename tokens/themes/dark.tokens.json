@@ -328,6 +328,12 @@
 			"cloud": {
 				"$value": "{color.slate.300}"
 			},
+			"rain": {
+				"$value": "{color.azure.300}"
+			},
+			"snore": {
+				"$value": "{color.cream.200}"
+			},
 			"hill-far": {
 				"$value": "{color.sage.400}"
 			},

@@ -1115,6 +1115,30 @@
 			"steam": {
 				"$value": "{color.cream.50}"
 			},
+			"giraffe": {
+				"$value": "{color.sunflower.300}"
+			},
+			"giraffe-spot": {
+				"$value": "{color.amber.700}"
+			},
+			"popcorn": {
+				"$value": "{color.lemon.50}"
+			},
+			"umbrella": {
+				"$value": "{color.violet.400}"
+			},
+			"rain": {
+				"$value": "{color.azure.500}"
+			},
+			"cheek": {
+				"$value": "{color.pink.300}"
+			},
+			"cat": {
+				"$value": "{color.orange.300}"
+			},
+			"snore": {
+				"$value": "{color.brown.900}"
+			},
 			"empty": {
 				"$value": "{color.cream.100}"
 			},

@@ -5,7 +5,13 @@
  * Paths are written with absolute M, L, Q, C and Z commands in "x y" pairs, so that `shift` can
  * move them (a shade is a form minus a copy moved toward the light).
  */
-import { capsulePath, crescentPath, ovalPath, roundedStarPath } from '$lib/ui/companion/geometry';
+import {
+	capsulePath,
+	crescentPath,
+	fluffPath,
+	ovalPath,
+	roundedStarPath
+} from '$lib/ui/companion/geometry';
 
 export interface Point {
 	readonly x: number;
@@ -690,4 +696,92 @@ export const TRACK = {
 	ballastTop: 206,
 	ballastBottom: 224,
 	groundHeight: 36
+} as const;
+
+/* ------------------------------------------------- Scenes of 2026-12-14, in the units of a wagon */
+
+/** A giraffe of the animal world, behind the wagon: only its neck and head show above it. */
+export const GIRAFFE = {
+	neck: 'M34 -40L38 -78C38.6 -82 45.4 -82 46 -78L44 -40Z',
+	spots: ovalPath(39, -50, 2.2, 3) + ovalPath(42, -61, 1.8, 2.6) + ovalPath(40.4, -71, 1.6, 2.2),
+	head: 'M38 -82C38 -89 44 -91 50 -89L58 -86C61 -85 61 -80 58 -79L48 -78C42 -77 38 -78 38 -82Z',
+	horns: 'M41 -88L39.6 -93M45 -89L45 -94.4',
+	hornTips: ovalPath(39.6, -93.6, 1.4, 1.4) + ovalPath(45, -95, 1.4, 1.4),
+	ear: 'M38.6 -86L33 -89L37.6 -83Z',
+	eye: ovalPath(46, -85, 1.2, 1.4),
+	nostril: ovalPath(57.4, -83, 0.7, 0.6),
+	smile: 'M52 -80.6Q55 -79.4 58 -80.4'
+} as const;
+
+/** A bubble of a hiccup, above the load. */
+export const HICCUP_BUBBLE = ovalPath(30, -66, 3.2, 3.2);
+
+/** Pieces of popcorn on the load, before they jump: place and size. */
+export const POPCORN = [8, 19, 30, 41].map((x, index) => ({
+	index,
+	d: fluffPath(x, -56 - (index % 2) * 3, 4.2, 5, 1.6)
+}));
+
+/** Two musical notes, above the wagon. */
+export const MUSIC_NOTES = [
+	{ index: 0, head: ovalPath(14, -64, 2.6, 2), stem: 'M16.4 -64L16.4 -74L20.6 -71' },
+	{ index: 1, head: ovalPath(38, -70, 2.6, 2), stem: 'M40.4 -70L40.4 -80L44.6 -77' }
+] as const;
+
+/** A small rain cloud over the wagon, and an umbrella over its load. */
+export const RAIN = {
+	cloud: [
+		{ x: 18, y: -82, radius: 6 },
+		{ x: 27, y: -85, radius: 7.4 },
+		{ x: 37, y: -82, radius: 6 }
+	] satisfies readonly Wheel[],
+	drops: [
+		{ index: 0, d: 'M17 -74L16 -70' },
+		{ index: 1, d: 'M27 -74L26 -70' },
+		{ index: 2, d: 'M37 -74L36 -70' }
+	],
+	canopy:
+		'M9 -60C11 -73 43 -73 45 -60Q40.5 -62.6 36 -60Q31.5 -62.6 27 -60Q22.5 -62.6 18 -60Q13.5 -62.6 9 -60Z',
+	ribs: 'M27 -70L18 -60M27 -70L27 -60M27 -70L36 -60',
+	handle: 'M27 -70L27 -50Q27 -47 24.4 -47'
+} as const;
+
+/** A jack-in-the-box: a spring out of the load and a smiling head. */
+export const JACK = {
+	spring: 'M27 -46L22 -50L32 -54L22 -58L32 -62L22 -66L27 -69',
+	head: ovalPath(27, -76, 7.4, 7.4),
+	cheeks: ovalPath(22.4, -73.6, 1.8, 1.2) + ovalPath(31.6, -73.6, 1.8, 1.2),
+	eyes: ovalPath(24.4, -78, 1.1, 1.4) + ovalPath(29.6, -78, 1.1, 1.4),
+	nose: ovalPath(27, -75.6, 1.8, 1.8),
+	smile: 'M23 -72.4Q27 -69 31 -72.4',
+	hat: 'M20.6 -81L27 -91L33.4 -81Z',
+	pompom: ovalPath(27, -91, 1.6, 1.6)
+} as const;
+
+/** A cat asleep on the load, curled up, and the Z of its snore. */
+export const CAT = {
+	tail: 'M38 -52C46 -52 48 -60 42 -62',
+	body: ovalPath(29, -55, 12, 6.4),
+	stripes: 'M27 -61L28 -57M32 -61L32.6 -57.4M36.4 -59.6L36.4 -56.4',
+	head: ovalPath(16.6, -57, 6.4, 5.4),
+	ears: 'M11.4 -60L11 -66L15 -62Z' + 'M18 -62.2L21.4 -66L22 -60.4Z',
+	eyes: 'M13 -57.4Q14.4 -56.2 15.8 -57.4M17.8 -57.4Q19.2 -56.2 20.6 -57.4',
+	nose: ovalPath(16.6, -55, 0.8, 0.6),
+	snores: [
+		{ index: 0, d: 'M20 -68L24 -68L20 -72.6L24 -72.6' },
+		{ index: 1, d: 'M25 -75L30 -75L25 -80.6L30 -80.6' }
+	]
+} as const;
+
+/** A white glove that waves out of the load, its cuff in the load. */
+export const GLOVE = {
+	sleeve: roundRect(23, -58, 9, 12, 2),
+	cuff: roundRect(21.6, -62, 11.8, 5, 2),
+	palm: 'M22 -62C20 -66 20 -72 22 -74L33 -74C35 -72 35 -66 33 -62Z',
+	fingers:
+		capsulePath(23.6, -74, 23.4, -82, 2.1) +
+		capsulePath(27.4, -74, 27.4, -84, 2.1) +
+		capsulePath(31.2, -74, 31.6, -81.4, 2.1),
+	thumb: capsulePath(22, -67, 17.4, -72, 2.1),
+	creases: 'M25 -66L30 -66'
 } as const;
