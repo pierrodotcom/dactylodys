@@ -37,6 +37,14 @@ export function wholeStory(story: StoryDefinition): readonly StoryMoment[] {
 	]);
 }
 
+/**
+ * The picture that opens each world, by world, in the order of the story: it shows the world at a
+ * glance (the home page, the map). `undefined` story: no picture.
+ */
+export function openingArts(story: StoryDefinition | undefined): ReadonlyMap<string, string> {
+	return new Map(story?.worlds.map((world) => [world.worldId, world.openingArt]) ?? []);
+}
+
 /** The moments not told yet during this visit, by picture: each picture is one moment. */
 export function notYetTold(
 	moments: readonly StoryMoment[],
