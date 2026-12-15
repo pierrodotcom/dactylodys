@@ -3,6 +3,7 @@
 	import type { GameProps } from '../types';
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
+	import { lessonRankOf } from '../shared/lesson-flavor';
 	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import Progress from './Progress.svelte';
 	import Scene from './Scene.svelte';
@@ -10,7 +11,7 @@
 
 	const props: GameProps = $props();
 
-	const decor = $derived(decorFor('river', props.playCount));
+	const decor = $derived(decorFor('river', props.playCount, lessonRankOf(props.exercise.lessonId)));
 
 	function announce(view: GameView): string {
 		if (!isRewarded(view)) return '';

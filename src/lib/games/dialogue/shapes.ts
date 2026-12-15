@@ -136,3 +136,39 @@ export const ANTENNA_FLOWER = {
 
 /** The whirl of the antenna: two arcs that turn with it. */
 export const WHIRL = 'M44 14Q60 4 76 14M46 20Q60 12 74 20';
+
+/** A grand curled moustache, between the eyes and the mouth ("moustache" scene). */
+export const MOUSTACHE =
+	'M60 70C56 64 48 63 43 67C39 70 36 72 31 69C33 76 40 79 48 77C53 76 57 74 60 73' +
+	'C63 74 67 76 72 77C80 79 87 76 89 69C84 72 81 70 77 67C72 63 64 64 60 70Z';
+
+/** The cloud of a sneeze, on the side away from the companion ("sneeze" scene). */
+export const SNEEZE_PUFF = dotPath(16, 78, 7) + dotPath(7, 71, 5) + dotPath(8, 85, 5);
+
+/** A ball juggled above the head, where the three start ("juggle" scene). */
+export const JUGGLED_BALL = dotPath(32, 24, 4.5);
+
+/** A little bird that lands on the head and sings ("bird-song" scene). */
+export const BIRD = {
+	body: ovalPath(47, 24, 7, 5.4),
+	head: dotPath(41, 18, 4.2),
+	wing: 'M45 22C49 19 54 21 54 25C51 26 47 26 45 22Z',
+	tail: 'M53 22L60 18L58 26Z',
+	beak: 'M37 17L32 19L37 20.5Z',
+	eye: dotPath(40.4, 17, 1),
+	legs: 'M45 29V31M49 29V31'
+} as const;
+
+function note(x: number, y: number): { head: string; stem: string } {
+	return { head: ovalPath(x, y, 2.8, 2.1), stem: `M${x + 2.6} ${y}V${y - 10}L${x + 6.6} ${y - 7}` };
+}
+
+/** The notes of the bird's song, rising one after the other. */
+export const NOTES = [note(30, 10), note(18, 4)];
+
+/** A glass helmet of the space world over all of Floup ("space-helmet" scene). */
+export const HELMET = {
+	glass: dotPath(60, 60, 57),
+	shine: 'M24 44C28 28 40 16 54 12',
+	collar: ovalPath(60, 114, 36, 5)
+} as const;

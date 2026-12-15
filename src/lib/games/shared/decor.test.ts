@@ -27,6 +27,26 @@ describe('decorIndex', () => {
 		expect(decorIndex(5, Number.NaN)).toBe(0);
 	});
 
+	it('starts each lesson one decor further than the lesson before', () => {
+		expect([0, 1, 2, 3].map((lesson) => decorIndex(0, 3, lesson))).toEqual([0, 1, 2, 0]);
+		expect(decorIndex(2, 3, 2)).toBe(1);
+	});
+
+	it('never opens the next lesson on the same decor, at the same play or right after', () => {
+		fc.assert(
+			fc.property(
+				fc.nat(1000),
+				fc.nat(60),
+				fc.integer({ min: 3, max: 9 }),
+				(plays, lesson, count) => {
+					const decor = decorIndex(plays, count, lesson);
+					expect(decorIndex(plays, count, lesson + 1)).not.toBe(decor);
+					expect(decorIndex(plays + 1, count, lesson + 1)).not.toBe(decor);
+				}
+			)
+		);
+	});
+
 	it('always gives a rank of the list, the same for the same play', () => {
 		fc.assert(
 			fc.property(

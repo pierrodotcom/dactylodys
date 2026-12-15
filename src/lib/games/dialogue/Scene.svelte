@@ -306,6 +306,341 @@
 		animation-delay: calc(var(--dd-duration-reward-delay) + var(--dd-duration-slow));
 	}
 
+	/* The scenes of 2026-12-14: more of them, so that a lesson rarely shows the same joy twice. */
+	[data-scene] :global(.moustache),
+	[data-scene] :global(.puff),
+	[data-scene] :global(.balls),
+	[data-scene] :global(.ball),
+	[data-scene] :global(.bird),
+	[data-scene] :global(.note),
+	[data-scene] :global(.helmet) {
+		transform-box: fill-box;
+		transform-origin: 50% 50%;
+		animation-duration: var(--dd-duration-scene);
+		animation-delay: var(--dd-duration-reward-delay);
+		animation-timing-function: var(--dd-easing-standard);
+		animation-fill-mode: both;
+	}
+
+	/* Floup stretches like a rubber band, then springs back. */
+	[data-scene='stretch'] :global(.figure) {
+		animation-name: stretch;
+	}
+
+	/* A grand moustache grows under the eyes, then wiggles, very proud of itself. */
+	[data-scene='moustache'] :global(.moustache) {
+		animation-name: moustache;
+	}
+
+	/* A visit from the space world: a glass helmet comes down, Floup floats in it. */
+	[data-scene='space-helmet'] :global(.helmet) {
+		transform-origin: 50% 100%;
+		animation-name: helmet;
+	}
+
+	[data-scene='space-helmet'] :global(.figure) {
+		transform-origin: 50% 50%;
+		animation-name: weightless;
+	}
+
+	/* Atchoum: Floup leans back, sneezes away from the companion, the antenna jumps. */
+	[data-scene='sneeze'] :global(.figure) {
+		animation-name: sneeze;
+	}
+
+	[data-scene='sneeze'] :global(.antenna) {
+		animation-name: antenna-jump;
+	}
+
+	[data-scene='sneeze'] :global(.puff) {
+		transform-origin: 100% 50%;
+		animation-name: puff;
+	}
+
+	/* Three balls juggled above the head, one after the other, twice round. */
+	[data-scene='juggle'] :global(.balls) {
+		animation-name: show-props;
+	}
+
+	[data-scene='juggle'] :global(.ball) {
+		animation-name: toss;
+		animation-duration: calc(var(--dd-duration-scene) / 2);
+		animation-timing-function: var(--dd-easing-steady);
+		animation-iteration-count: 2;
+	}
+
+	[data-scene='juggle'] :global(.ball[data-index='1']) {
+		animation-delay: calc(var(--dd-duration-reward-delay) + var(--dd-duration-scene) / 6);
+	}
+
+	[data-scene='juggle'] :global(.ball[data-index='2']) {
+		animation-delay: calc(var(--dd-duration-reward-delay) + var(--dd-duration-scene) / 3);
+	}
+
+	/* A bird lands on Floup's head and sings two notes. */
+	[data-scene='bird-song'] :global(.bird) {
+		animation-name: bird-lands;
+		animation-timing-function: var(--dd-easing-land);
+	}
+
+	[data-scene='bird-song'] :global(.note) {
+		animation-name: rise;
+		animation-delay: calc(var(--dd-duration-reward-delay) + var(--dd-duration-slow));
+	}
+
+	[data-scene='bird-song'] :global(.note[data-index='1']) {
+		animation-delay: calc(
+			var(--dd-duration-reward-delay) + var(--dd-duration-slow) + var(--dd-duration-base)
+		);
+	}
+
+	@keyframes stretch {
+		0%,
+		70%,
+		100% {
+			scale: 1 1;
+		}
+
+		20% {
+			scale: 0.82 1.4;
+		}
+
+		38% {
+			scale: 1.18 0.78;
+		}
+
+		52% {
+			scale: 0.94 1.1;
+		}
+
+		62% {
+			scale: 1.04 0.96;
+		}
+	}
+
+	@keyframes moustache {
+		0% {
+			scale: 0;
+		}
+
+		20% {
+			scale: 1.25;
+		}
+
+		30% {
+			rotate: 0deg;
+			scale: 1;
+		}
+
+		42%,
+		66% {
+			rotate: -9deg;
+		}
+
+		54%,
+		78% {
+			rotate: 9deg;
+		}
+
+		90%,
+		100% {
+			rotate: 0deg;
+			scale: 1;
+		}
+	}
+
+	@keyframes helmet {
+		0% {
+			opacity: 0;
+			translate: 0 -120%;
+		}
+
+		18% {
+			opacity: 100%;
+			translate: 0 0;
+		}
+
+		24% {
+			scale: 1.04 0.96;
+		}
+
+		30%,
+		82% {
+			opacity: 100%;
+			translate: 0 0;
+			scale: 1;
+		}
+
+		100% {
+			opacity: 0;
+			translate: 0 -120%;
+		}
+	}
+
+	@keyframes weightless {
+		0%,
+		24%,
+		100% {
+			translate: 0 0;
+			rotate: 0deg;
+		}
+
+		42% {
+			translate: 0 -10%;
+			rotate: -12deg;
+		}
+
+		62% {
+			translate: 0 -12%;
+			rotate: 10deg;
+		}
+
+		80% {
+			translate: 0 -6%;
+			rotate: -4deg;
+		}
+	}
+
+	@keyframes sneeze {
+		0%,
+		55%,
+		100% {
+			rotate: 0deg;
+			scale: 1 1;
+		}
+
+		20% {
+			rotate: 7deg;
+			scale: 0.96 1.06;
+		}
+
+		27% {
+			rotate: -12deg;
+			scale: 1.06 0.94;
+		}
+
+		38% {
+			rotate: -4deg;
+			scale: 1;
+		}
+	}
+
+	@keyframes antenna-jump {
+		0%,
+		25%,
+		60%,
+		100% {
+			translate: 0 0;
+		}
+
+		34% {
+			translate: 0 -45%;
+		}
+
+		48% {
+			translate: 0 8%;
+		}
+	}
+
+	@keyframes puff {
+		0%,
+		24% {
+			opacity: 0;
+			scale: 0;
+			translate: 0 0;
+		}
+
+		32% {
+			opacity: 100%;
+			scale: 1.1;
+		}
+
+		60% {
+			opacity: 100%;
+			scale: 1;
+		}
+
+		85%,
+		100% {
+			opacity: 0;
+			scale: 1.3;
+			translate: -40% -20%;
+		}
+	}
+
+	@keyframes show-props {
+		0% {
+			opacity: 0;
+		}
+
+		10%,
+		90% {
+			opacity: 100%;
+		}
+
+		100% {
+			opacity: 0;
+		}
+	}
+
+	/* One round of a ball: up over the head from left to right, back underneath, in the hands. */
+	@keyframes toss {
+		0%,
+		100% {
+			translate: -160% 160%;
+		}
+
+		15% {
+			translate: -110% -150%;
+		}
+
+		30% {
+			translate: 0 -260%;
+		}
+
+		45% {
+			translate: 110% -150%;
+		}
+
+		60% {
+			translate: 160% 160%;
+		}
+
+		80% {
+			translate: 0 220%;
+		}
+	}
+
+	@keyframes bird-lands {
+		0% {
+			opacity: 0;
+			translate: 260% -300%;
+			rotate: -20deg;
+		}
+
+		10% {
+			opacity: 100%;
+		}
+
+		30% {
+			translate: 0 0;
+			rotate: 0deg;
+		}
+
+		40%,
+		60% {
+			translate: 0 -30%;
+		}
+
+		50%,
+		70%,
+		100% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: 0deg;
+		}
+	}
+
 	@keyframes bounce {
 		0%,
 		30%,

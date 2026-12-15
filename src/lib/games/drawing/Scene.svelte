@@ -5,6 +5,7 @@
 	import { PROBE_STEPS, drawnShare, isColored } from './draw';
 	import DrawingArt from './DrawingArt.svelte';
 	import Figure from './Figure.svelte';
+	import Stunts from './Stunts.svelte';
 	import {
 		BOX_CENTER,
 		CRUMBS,
@@ -242,8 +243,16 @@
 					/>
 				</g>
 			{/if}
+
+			{#if sceneId !== undefined}
+				<g transform="translate({tip.x} {tip.y})">
+					<Stunts {sceneId} layer="tip" />
+				</g>
+			{/if}
 		</g>
 	</g>
+
+	<Stunts {sceneId} layer="desk" />
 </svg>
 
 <style>

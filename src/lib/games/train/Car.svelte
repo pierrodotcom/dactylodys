@@ -4,6 +4,7 @@
 	import { Tween } from 'svelte/motion';
 	import { readDurationToken, readEasingToken } from '$lib/ui/motion';
 	import { BRAKE_DUST, HOOK_SPARKS, ROOF_ROCKET, TUNNEL, WAGON, wagonLook } from './shapes';
+	import CarScene from './CarScene.svelte';
 	import Cloud from './Cloud.svelte';
 	import Form from './Form.svelte';
 	import Passenger from './Passenger.svelte';
@@ -24,7 +25,7 @@
 		hooked: boolean;
 		/** The surprise scene to play on this wagon. */
 		sceneId: string | undefined;
-		/** Common entrance (0 to 3) of what appears when the wagon is hooked. */
+		/** Common entrance (0 to 7) of what appears when the wagon is hooked. */
 		entrance: number;
 		/** Calm motion: no rolling, only fades. */
 		still: boolean;
@@ -70,6 +71,7 @@
 			width={WAGON.box.width}
 			height={WAGON.box.height}
 		/>
+		<CarScene {play} layer="back" />
 		<WagonShape
 			tone={look.tone}
 			cargo={look.cargo}
@@ -77,6 +79,7 @@
 			wave={play === 'cargo-wave'}
 			inside={play === 'dino-passenger' ? passenger : undefined}
 		/>
+		<CarScene {play} layer="front" />
 
 		{#if play === 'rocket-roof'}
 			<g transform="translate({ROOF_ROCKET.seat.x} {ROOF_ROCKET.seat.y})">
@@ -277,6 +280,16 @@
 	.car[data-play='wagon-flip'] {
 		transform-origin: 50% 50%;
 		animation-name: wagon-flip;
+	}
+
+	/* The wagon hiccups three times, each hop smaller than the one before. */
+	.car[data-play='hiccup'] {
+		animation-name: hiccup;
+	}
+
+	/* The wagon plays the accordion: it stretches and squeezes, two notes rise. */
+	.car[data-play='accordion'] {
+		animation-name: accordion;
 	}
 
 	.rocket {
@@ -482,6 +495,76 @@
 		100% {
 			translate: 0 0;
 			rotate: 360deg;
+			scale: 1 1;
+		}
+	}
+
+	@keyframes hiccup {
+		0%,
+		12%,
+		100% {
+			translate: 0 0;
+			scale: 1 1;
+		}
+
+		18% {
+			translate: 0 -12%;
+			scale: 0.96 1.04;
+		}
+
+		25%,
+		37% {
+			translate: 0 0;
+			scale: 1 1;
+		}
+
+		43% {
+			translate: 0 -9%;
+			scale: 0.97 1.03;
+		}
+
+		50%,
+		62% {
+			translate: 0 0;
+			scale: 1 1;
+		}
+
+		68% {
+			translate: 0 -6%;
+		}
+
+		75% {
+			translate: 0 0;
+		}
+	}
+
+	@keyframes accordion {
+		0%,
+		100% {
+			scale: 1 1;
+		}
+
+		15% {
+			scale: 1.22 0.94;
+		}
+
+		30% {
+			scale: 0.84 1.08;
+		}
+
+		45% {
+			scale: 1.16 0.96;
+		}
+
+		60% {
+			scale: 0.9 1.05;
+		}
+
+		75% {
+			scale: 1.05 0.98;
+		}
+
+		88% {
 			scale: 1 1;
 		}
 	}

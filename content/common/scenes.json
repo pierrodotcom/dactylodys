@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"unlockEveryLessons": 2,
+	"unlockEveryLessons": 1,
 	"games": {
 		"hatching": [
 			"fall-out",
@@ -61,7 +61,15 @@
 			"pencil-dance",
 			"rocket-trace",
 			"eraser-peek",
-			"color-drop"
+			"color-drop",
+			"cat-paw",
+			"paper-plane",
+			"ink-blob",
+			"stamp-star",
+			"bee-buzz",
+			"googly-eyes",
+			"museum-frame",
+			"breeze-flap"
 		],
 		"train": [
 			"bounce-hook",
@@ -71,7 +79,15 @@
 			"tunnel-peek",
 			"rocket-roof",
 			"cargo-wave",
-			"wagon-flip"
+			"wagon-flip",
+			"giraffe-peek",
+			"hiccup",
+			"popcorn",
+			"accordion",
+			"rain-umbrella",
+			"jack-in-box",
+			"cat-nap",
+			"hand-wave"
 		],
 		"tower": [
 			"drop-land",
@@ -81,9 +97,43 @@
 			"bounce-land",
 			"rocket-crane",
 			"slide-in",
-			"magnet-snap"
+			"magnet-snap",
+			"spatula-flip",
+			"parachute-land",
+			"jelly-land",
+			"balloon-drop",
+			"hat-bow",
+			"bird-visit",
+			"boomerang",
+			"wand-poof"
 		],
-		"dialogue": ["bounce", "spin", "flower", "antenna-whirl", "hearts", "flip"],
-		"river": ["splash", "fish-leap", "bubbles", "frog-hop", "rainbow", "dragonfly"]
+		"dialogue": [
+			"bounce",
+			"spin",
+			"flower",
+			"antenna-whirl",
+			"hearts",
+			"flip",
+			"stretch",
+			"moustache",
+			"space-helmet",
+			"sneeze",
+			"juggle",
+			"bird-song"
+		],
+		"river": [
+			"splash",
+			"fish-leap",
+			"bubbles",
+			"frog-hop",
+			"rainbow",
+			"dragonfly",
+			"duck-parade",
+			"stone-skip",
+			"dino-nessie",
+			"whale-spout",
+			"paper-boat",
+			"turtle-surf"
+		]
 	}
 }

@@ -680,6 +680,12 @@
 			},
 			"rubber": {
 				"$value": "{color.pink.300}"
+			},
+			"blob": {
+				"$value": "{color.indigo.600}"
+			},
+			"print": {
+				"$value": "{color.brown.450}"
 			}
 		},
 		"sky": {
@@ -1115,6 +1121,30 @@
 			"steam": {
 				"$value": "{color.cream.50}"
 			},
+			"giraffe": {
+				"$value": "{color.sunflower.300}"
+			},
+			"giraffe-spot": {
+				"$value": "{color.amber.700}"
+			},
+			"popcorn": {
+				"$value": "{color.lemon.50}"
+			},
+			"umbrella": {
+				"$value": "{color.violet.400}"
+			},
+			"rain": {
+				"$value": "{color.azure.500}"
+			},
+			"cheek": {
+				"$value": "{color.pink.300}"
+			},
+			"cat": {
+				"$value": "{color.orange.300}"
+			},
+			"snore": {
+				"$value": "{color.brown.900}"
+			},
 			"empty": {
 				"$value": "{color.cream.100}"
 			},
@@ -1454,6 +1484,42 @@
 			"rocket-fin": {
 				"$value": "{color.tomato.300}"
 			},
+			"handle": {
+				"$value": "{color.tomato.500}"
+			},
+			"canopy": {
+				"$value": "{color.tomato.300}"
+			},
+			"canopy-stripe": {
+				"$value": "{color.cream.50}"
+			},
+			"balloon-a": {
+				"$value": "{color.tomato.300}"
+			},
+			"balloon-b": {
+				"$value": "{color.lagoon.300}"
+			},
+			"balloon-c": {
+				"$value": "{color.lemon.300}"
+			},
+			"hat": {
+				"$value": "{color.violet.400}"
+			},
+			"hat-band": {
+				"$value": "{color.lemon.300}"
+			},
+			"bird": {
+				"$value": "{color.azure.300}"
+			},
+			"bird-wing": {
+				"$value": "{color.azure.500}"
+			},
+			"beak": {
+				"$value": "{color.orange.500}"
+			},
+			"wand": {
+				"$value": "{color.plum.900}"
+			},
 			"cone": {
 				"$value": "{color.orange.500}"
 			}
@@ -1512,6 +1578,33 @@
 			},
 			"host-flower": {
 				"$value": "{color.lemon.300}"
+			},
+			"prop-moustache": {
+				"$value": "{color.brown.800}"
+			},
+			"prop-puff": {
+				"$value": "{color.cream.50}"
+			},
+			"prop-ball-a": {
+				"$value": "{color.tomato.300}"
+			},
+			"prop-ball-b": {
+				"$value": "{color.lagoon.300}"
+			},
+			"prop-ball-c": {
+				"$value": "{color.lemon.300}"
+			},
+			"prop-bird": {
+				"$value": "{color.orange.300}"
+			},
+			"prop-bird-wing": {
+				"$value": "{color.orange.500}"
+			},
+			"prop-beak": {
+				"$value": "{color.lemon.500}"
+			},
+			"prop-note": {
+				"$value": "{color.brown.900}"
 			},
 			"sky": {
 				"$value": "{color.azure.50}"
@@ -1724,6 +1817,39 @@
 			},
 			"wing": {
 				"$value": "{color.cream.50}"
+			},
+			"pebble": {
+				"$value": "{color.slate.400}"
+			},
+			"nessie": {
+				"$value": "{color.sunflower.300}"
+			},
+			"nessie-spot": {
+				"$value": "{color.orange.500}"
+			},
+			"whale": {
+				"$value": "{color.azure.500}"
+			},
+			"whale-belly": {
+				"$value": "{color.azure.50}"
+			},
+			"flag": {
+				"$value": "{color.tomato.500}"
+			},
+			"turtle-skin": {
+				"$value": "{color.mint.200}"
+			},
+			"turtle-shell": {
+				"$value": "{color.jade.700}"
+			},
+			"turtle-plate": {
+				"$value": "{color.jade.300}"
+			},
+			"board": {
+				"$value": "{color.tomato.300}"
+			},
+			"board-stripe": {
+				"$value": "{color.lemon.300}"
 			},
 			"sunset-water": {
 				"$value": "{color.plum.300}"
@@ -2396,6 +2522,10 @@
 		},
 		"dialogue-character": {
 			"$value": "6.5rem"
+		},
+		"world-guest": {
+			"$description": "The guest of the world that comes by in a corner of a game's scene, once a play (2026-12-14).",
+			"$value": "6rem"
 		},
 		"dialogue-question-max": {
 			"$description": "Floup's bubble stops short of the right edge, where the sky shows.",

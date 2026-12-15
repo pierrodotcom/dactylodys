@@ -18,8 +18,14 @@ export type SceneChoice =
 	| { readonly kind: 'scene'; readonly id: string }
 	| { readonly kind: 'variant'; readonly index: number };
 
-/** The common entrances every game has, from the start: `data-reward-variant` 0 to 3. */
-export const COMMON_VARIANTS = 4;
+/**
+ * The common entrances every game has, from the start: `data-reward-variant` 0 to 7. The first
+ * four are drawn by the whole site and fade in calm motion; the four others move only.
+ */
+export const COMMON_VARIANTS = 8;
+
+/** The common entrances of calm motion: the first four, which fade in without moving. */
+export const CALM_VARIANTS = 4;
 
 const SCENE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -85,11 +91,32 @@ export function unlockedScenes(
  * What the group `groupIndex` shows: the unlocked scenes first, then the common entrances, and
  * round again, so that the newest surprises come early in every exercise. Nothing at random.
  */
-export function sceneForGroup(unlocked: readonly string[], groupIndex: number): SceneChoice {
-	const cycle = unlocked.length + COMMON_VARIANTS;
+export function sceneForGroup(
+	unlocked: readonly string[],
+	groupIndex: number,
+	commons: number = COMMON_VARIANTS
+): SceneChoice {
+	const entrances = Number.isSafeInteger(commons) && commons > 0 ? commons : COMMON_VARIANTS;
+	const cycle = unlocked.length + entrances;
 	const place = ((groupIndex % cycle) + cycle) % cycle;
 	const id = unlocked[place];
 	return id !== undefined
 		? { kind: 'scene', id }
 		: { kind: 'variant', index: place - unlocked.length };
+}
+
+/**
+ * How far the rewards of a lesson are turned in their cycle, so that a lesson does not look like
+ * the one before (2026-12-14): `rank` times a step of about half the cycle. The step is never a
+ * whole turn, and neither is the step plus one play of `groupCount` groups: the lesson after,
+ * played at the same count of plays or right after this one, starts elsewhere in the cycle.
+ * Rank 0 (or no lesson known) keeps the order of the list. Nothing at random.
+ */
+export function lessonShift(rank: number, cycle: number, groupCount: number): number {
+	if (!Number.isSafeInteger(rank) || rank <= 0) return 0;
+	if (!Number.isSafeInteger(cycle) || cycle < 3) return rank;
+	const groups = Number.isSafeInteger(groupCount) && groupCount > 0 ? groupCount : 0;
+	let step = Math.floor(cycle / 2);
+	while (step % cycle === 0 || (step + groups) % cycle === 0) step += 1;
+	return rank * step;
 }

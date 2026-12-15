@@ -378,3 +378,73 @@ export const SPEED_LINES = [
 
 /** The companion that comes to stamp the block down: side of its square. */
 export const STOMPER = { size: 60, feet: 113.8 / 120 } as const;
+
+/* ------------------------------------------------------------------ Scenes of 2026-12-14 */
+
+/** A kitchen spatula of the cooking world, the end of its handle on the origin, blade up right. */
+export const SPATULA = {
+	handle: capsule([0, 0], [22, -14], 2.8),
+	neck: 'M22 -14L30 -19',
+	blade: rect(29, -22, 30, 5, 1.6),
+	slots: 'M36 -20.6L43 -20.6M46 -20.6L53 -20.6'
+} as const;
+
+/** A parachute over the top of a block `width` wide, the top of the block on the origin. */
+export function parachute(width: number): { canopy: string; stripes: string; strings: string } {
+	const r = round(width * 0.62);
+	const top = -34;
+	const hold = round(width * 0.32);
+	return {
+		canopy: `M${-r} ${top}A${r} ${round(r * 0.72)} 0 0 1 ${r} ${top}Q${round(r / 2)} ${top - 5} 0 ${top}Q${round(-r / 2)} ${top - 5} ${-r} ${top}Z`,
+		stripes: `M0 ${top}L0 ${round(top - r * 0.72)}M${round(-r / 2)} ${top - 2}Q${round(-r / 3)} ${round(top - r * 0.6)} 0 ${round(top - r * 0.72)}M${round(r / 2)} ${top - 2}Q${round(r / 3)} ${round(top - r * 0.6)} 0 ${round(top - r * 0.72)}`,
+		strings: `M${-r} ${top}L${-hold} 0M0 ${top}L0 0M${r} ${top}L${hold} 0`
+	};
+}
+
+/** Three balloons tied to the top of a block, the knot of their strings on the origin. */
+export const BALLOONS = [
+	{ tone: 'a', x: -15, y: -46 },
+	{ tone: 'b', x: 0, y: -56 },
+	{ tone: 'c', x: 15, y: -44 }
+].map((balloon) => ({
+	tone: balloon.tone,
+	body: oval(balloon.x, balloon.y, 8, 10),
+	knot: `M${balloon.x - 2} ${balloon.y + 12}L${balloon.x} ${balloon.y + 9.6}L${balloon.x + 2} ${balloon.y + 12}Z`,
+	light: oval(balloon.x - 3, balloon.y - 4, 2, 3),
+	string: `M${balloon.x} ${balloon.y + 12}Q${balloon.x * 0.4 + 3} ${round(balloon.y / 2 + 6)} 0 0`
+}));
+
+/** A top hat, the middle of its brim on the origin. */
+export const TOP_HAT = {
+	crown: 'M-9 -1L-8 -21C-8 -22.4 8 -22.4 8 -21L9 -1Z',
+	band: 'M-8.8 -4L-8.6 -8L8.6 -8L8.8 -4Z',
+	brim: oval(0, -1, 15, 3.4),
+	light: capsule([-5, -18], [-5.6, -10], 1.2)
+} as const;
+
+/** A little bird standing on the origin, looking left. */
+export const BIRD = {
+	tail: 'M6 -8L14 -13L12 -4Z',
+	body: oval(1, -7, 8, 6),
+	head: oval(-6, -14, 5, 5),
+	beak: 'M-10.6 -15L-16 -13L-10.6 -11.6Z',
+	eye: oval(-7.4, -15.2, 1.1, 1.1),
+	wing: 'M-1 -9C3 -13 9 -11 9 -7C5 -5 1 -5 -1 -9Z',
+	legs: 'M-1 -1.4L-1 0M3 -1.4L3 0'
+} as const;
+
+/** A magic wand held over the block, its tip on the origin, the handle up right. */
+export const WAND = {
+	stick: 'M3 -3L26 -26',
+	tip: 'M0 0L5 -5',
+	star: twinkle(0, 0, 6)
+} as const;
+
+/** Where the stars of the magic go around a block: shares of its width and height. */
+export const POOF = [
+	{ x: -0.62, y: 0.5, size: 7 },
+	{ x: -0.36, y: 1.25, size: 5.6 },
+	{ x: 0.1, y: 1.45, size: 8 },
+	{ x: 0.5, y: 1.15, size: 6 },
+	{ x: 0.7, y: 0.4, size: 7 }
+] as const;
