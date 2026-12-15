@@ -491,6 +491,17 @@ describe('grounds of the worlds', () => {
 		const missing = WORLD_GROUNDS.filter((name) => !semantic.tokens.has(name));
 		expect(missing).toEqual([]);
 	});
+
+	it('paints every theme of the worlds on the map, with its ground', () => {
+		const map = readFileSync('src/routes/jouer/WorldMap.svelte', 'utf8');
+		const unpainted = WORLD_THEMES.filter(
+			(theme) =>
+				!map.includes(
+					`.world[data-world-theme='${theme}'] {\n\t\tbackground-color: var(--dd-color-world-${theme});`
+				)
+		);
+		expect(unpainted).toEqual([]);
+	});
 });
 
 const LINE = 'color.companion.line';
