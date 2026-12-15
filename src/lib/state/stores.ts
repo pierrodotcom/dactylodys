@@ -107,12 +107,9 @@ function changed(current: Profile, change: (current: Profile) => Profile, day: S
 	return next;
 }
 
+/** What `work` throws rejects the promise as it was thrown. */
 function attempt<T>(work: () => T): Promise<T> {
-	try {
-		return Promise.resolve(work());
-	} catch (error) {
-		return Promise.reject(error);
-	}
+	return new Promise((resolve) => resolve(work()));
 }
 
 /**
@@ -168,18 +165,26 @@ export function createMemoryProfileStore(
 	};
 }
 
+/**
+ * The error of a failed request or transaction. A transaction has none yet while the error of one
+ * of its requests reaches it, nor when it was aborted on purpose: an Error says so.
+ */
+function failure(error: DOMException | null, what: string): Error {
+	return error ?? new Error(`IndexedDB ${what} failed without an error`);
+}
+
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 	return new Promise((resolve, reject) => {
 		request.onsuccess = () => resolve(request.result);
-		request.onerror = () => reject(request.error);
+		request.onerror = () => reject(failure(request.error, 'request'));
 	});
 }
 
 function transactionDone(transaction: IDBTransaction): Promise<void> {
 	return new Promise((resolve, reject) => {
 		transaction.oncomplete = () => resolve();
-		transaction.onerror = () => reject(transaction.error);
-		transaction.onabort = () => reject(transaction.error);
+		transaction.onerror = () => reject(failure(transaction.error, 'transaction'));
+		transaction.onabort = () => reject(failure(transaction.error, 'transaction'));
 	});
 }
 
@@ -193,7 +198,7 @@ function openDatabase(name: string): Promise<IDBDatabase> {
 			}
 		};
 		request.onsuccess = () => resolve(request.result);
-		request.onerror = () => reject(request.error);
+		request.onerror = () => reject(failure(request.error, 'open request'));
 		request.onblocked = () => reject(new Error('IndexedDB open request is blocked'));
 	});
 }
@@ -266,7 +271,7 @@ export function createIndexedDbProfileStore(
 		},
 		update: (id, apply) =>
 			run('readwrite', async (store) => {
-				const existing = await requestResult(store.get(id));
+				const existing: unknown = await requestResult(store.get(id));
 				assertNotUnreadable(existing, id);
 				const current = readOne(existing);
 				if (current === null) return null;
