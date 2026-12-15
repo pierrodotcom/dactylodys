@@ -26,7 +26,7 @@
 		/** Calm motion: the stars fade in, no confetti. */
 		still: boolean;
 		sounds: SoundPlayer;
-		/** Says the sentences of the result, on demand, once they are recorded. */
+		/** Says the sentences of the result as it appears, and on demand, once they are recorded. */
 		voice: VoicePlayer;
 		/** What was just earned, in the order of the catalogue: one step each. */
 		rewards: readonly RewardDefinition[];

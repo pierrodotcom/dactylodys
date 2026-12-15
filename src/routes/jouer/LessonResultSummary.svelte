@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { SoundPlayer } from '$lib/audio';
 	import { sayInTurn } from '$lib/audio/voice-sequence';
 	import type { VoicePlayer } from '$lib/audio/voice-types';
@@ -41,7 +42,7 @@
 		/** Calm motion: the stars fade in, no confetti. */
 		still: boolean;
 		sounds: SoundPlayer;
-		/** Says what the result says, on demand, once it is recorded (audit P-12). */
+		/** Says what the result says as it appears, and on demand, once it is recorded (audit P-12). */
 		voice: VoicePlayer;
 		onnext: () => void;
 		onreplay: () => void;
@@ -132,6 +133,15 @@
 			sentences: [headline, sentenceText, ...(tourOpened ? [m.play_result_tour_open()] : [])]
 		})
 	);
+	// A screen without typing (answer 1 of « Consignes courtes »): its title and its sentence are said
+	// once as it appears, as the story is, never its lines with a number or a key; « Écouter » says
+	// them again. What changes on screen while they are said never says them again.
+	$effect(() => {
+		const saying = resultVoice;
+		const said = sentenceText;
+		untrack(() => void saying.speak(said));
+		return () => saying.stop();
+	});
 	const breakText = m.play_break_suggest();
 	const breakVoice = $derived(
 		sayInTurn(voice, { text: breakText, sentences: [breakText, m.play_break_suggest_detail()] })
