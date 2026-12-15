@@ -21,6 +21,8 @@ const expect = baseExpect.configure({ timeout: 15_000 });
 const PLAY_URL = '/jouer';
 const MAIN = 'primary';
 const SECONDARY = 'secondary';
+/** A colour of the companion that every player may choose. */
+const SKY = 'sky';
 
 const { message } = loadMessages();
 
@@ -128,9 +130,32 @@ test.describe('coming back to the game', () => {
 });
 
 test.describe('player screens', CHROMIUM_ONLY, () => {
+	test('shows each player with their own companion, in its colour, named by the nickname alone', async ({
+		page
+	}) => {
+		const blue = { ...lou, companion: { ...lou.companion, colorId: SKY } };
+		await install(page, [blue, ali]);
+
+		const companionOf = (name: string) => button(page, name).locator('svg.companion');
+		await expect(companionOf(lou.name)).toBeVisible();
+		await expect(companionOf(lou.name)).toHaveAttribute('data-color', SKY);
+		await expect(companionOf(ali.name)).toBeVisible();
+		await expect(companionOf(ali.name)).not.toHaveAttribute('data-color');
+		// The companion is decoration: the button is read out as the nickname, nothing more.
+		for (const name of [lou.name, ali.name]) {
+			await expect(button(page, name)).toHaveAccessibleName(name);
+			await expect(button(page, name).locator('[data-player-companion]')).toHaveAttribute(
+				'aria-hidden',
+				'true'
+			);
+		}
+	});
+
 	test('makes "New player" the main button only while nobody has played here', async ({ page }) => {
 		await openPage(page, PLAY_URL);
 		await expect(page.getByText(message('play_players_empty'))).toBeVisible();
+		// The companion waits beside the sentence, for a player to be created.
+		await expect(page.locator('[data-greeter] svg.companion')).toBeVisible();
 		await expect(button(page, message('play_new_player'))).toHaveAttribute('data-variant', MAIN);
 
 		await installProfile(page, lou);
@@ -198,6 +223,15 @@ test('has no axe violation on the player screen with a last player set apart, li
 	await expectOnMapOf(page, ali);
 	await reloadPage(page);
 	await expect(page.locator('[data-last-player]')).toBeVisible();
+
+	await expectNoAxeViolation(page);
+});
+
+test('has no axe violation on the player screen of an empty device, light and dark', async ({
+	page
+}) => {
+	await openPage(page, PLAY_URL);
+	await expect(page.locator('[data-greeter] svg.companion')).toBeVisible();
 
 	await expectNoAxeViolation(page);
 });

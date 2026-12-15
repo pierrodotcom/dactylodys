@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateStory } from '$lib/engine/story';
 import { STORY_ART_IDS } from '$lib/ui/story/art-ids';
 import { progressionFor } from './content';
-import { STORY, notYetTold, storyFor, wholeStory } from './story';
+import { STORY, notYetTold, openingArts, storyFor, wholeStory } from './story';
 
 const progression = progressionFor('fr-fr-azerty-pc');
 
@@ -22,6 +22,21 @@ describe('the shipped story', () => {
 		const named = wholeStory(STORY).map((moment) => moment.art);
 		expect(new Set(named).size).toBe(named.length);
 		expect([...named].sort()).toEqual([...STORY_ART_IDS].sort());
+	});
+});
+
+describe('openingArts', () => {
+	it('gives each world of the progression the picture that opens it, in the order of the worlds', () => {
+		const arts = openingArts(STORY);
+		expect([...arts.keys()]).toEqual(progression?.worlds.map((world) => world.id));
+		for (const world of STORY.worlds) {
+			expect(arts.get(world.worldId)).toBe(world.openingArt);
+			expect(STORY_ART_IDS).toContain(world.openingArt);
+		}
+	});
+
+	it('gives no picture without a story', () => {
+		expect(openingArts(undefined).size).toBe(0);
 	});
 });
 

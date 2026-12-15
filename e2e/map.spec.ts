@@ -423,3 +423,34 @@ test.describe('the detours of the rare accents on the map', () => {
 		await expectNoAxeViolation(page);
 	});
 });
+
+test.describe('each world known at a glance', CHROMIUM_ONLY, () => {
+	const pictures = new Map(
+		readJson<{ worlds: { worldId: string; openingArt: string }[] }>(
+			'content/fr/story/azerty-decouverte.json'
+		).worlds.map((world) => [world.worldId, world.openingArt])
+	);
+
+	test('shows each world with the picture that opens it, on a ground of its own', async ({
+		page
+	}) => {
+		await reachMapAs(page, profileOf('Iris'));
+
+		const grounds: string[] = [];
+		for (const world of worlds) {
+			const region = page.getByRole('region', { name: world.title });
+			const picture = region.locator(`[data-world-picture="${pictures.get(world.id)}"]`);
+			await expect(picture.locator('svg.story-picture')).toHaveCount(1);
+			// Decoration: the title says which world it is.
+			await expect(picture).toHaveAttribute('aria-hidden', 'true');
+			grounds.push(await region.evaluate((element) => getComputedStyle(element).backgroundColor));
+		}
+		expect(new Set(grounds).size).toBe(worlds.length);
+		// A finished world, folded, keeps its picture small at the start of its line.
+		await expect(
+			worldFold(page, FIRST_WORLD.id).locator(
+				`[data-world-picture="${pictures.get(FIRST_WORLD.id)}"]`
+			)
+		).toBeVisible();
+	});
+});

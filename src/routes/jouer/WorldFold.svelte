@@ -3,6 +3,7 @@
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import TrophyArt from '$lib/ui/companion/TrophyArt.svelte';
 	import { STAR_PATH } from '$lib/ui/components/Stars.svelte';
+	import StoryPicture from '$lib/ui/story/StoryPicture.svelte';
 	import type { TourPrize } from './companion';
 
 	interface Props {
@@ -15,13 +16,15 @@
 		stars: number;
 		/** The stamp of the grand tour of the world, as the map shows it; none without a tour. */
 		stamp?: TourPrize | undefined;
+		/** The picture that opens the world in the story, small at the start of the line; none without. */
+		art?: string | undefined;
 		open: boolean;
 		/** What the line shows and hides, named while it is shown. */
 		controls: string;
 		ontoggle: () => void;
 	}
 
-	let { worldId, title, titleId, stars, stamp, open, controls, ontoggle }: Props = $props();
+	let { worldId, title, titleId, stars, stamp, art, open, controls, ontoggle }: Props = $props();
 
 	const starsText = $derived(
 		new Intl.PluralRules(getLocale()).select(stars) === 'one'
@@ -43,6 +46,11 @@
 		data-world-fold={worldId}
 		onclick={ontoggle}
 	>
+		{#if art}
+			<span class="picture" aria-hidden="true" data-world-picture={art}>
+				<StoryPicture {art} size="small" phase="after" />
+			</span>
+		{/if}
 		<span class="title" id={titleId}>{title}</span>
 		<span class="summary">
 			<span class="stars" data-world-stars>
@@ -110,6 +118,13 @@
 
 	.fold:hover {
 		background-color: var(--dd-color-surface-sunken);
+	}
+
+	.picture {
+		flex: none;
+		inline-size: var(--dd-size-map-fold-picture);
+		border-radius: var(--dd-radius-sm);
+		box-shadow: var(--dd-shadow-sm);
 	}
 
 	.title {

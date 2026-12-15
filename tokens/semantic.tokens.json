@@ -1042,6 +1042,27 @@
 				"$value": "{color.amber.700}"
 			}
 		},
+		"world": {
+			"$description": "The ground of each world on the map, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each.",
+			"dinos": {
+				"$value": "{color.jade.50}"
+			},
+			"cuisine": {
+				"$value": "{color.tomato.50}"
+			},
+			"espace": {
+				"$value": "{color.plum.50}"
+			},
+			"animaux": {
+				"$value": "{color.orange.50}"
+			},
+			"vehicules": {
+				"$value": "{color.azure.50}"
+			},
+			"general": {
+				"$value": "{color.pink.50}"
+			}
+		},
 		"train": {
 			"line": {
 				"$value": "{color.brown.900}"
@@ -2478,6 +2499,16 @@
 		"companion-preview": {
 			"$value": "11rem"
 		},
+		"home-companion-min": {
+			"$value": "5rem"
+		},
+		"home-companion-max": {
+			"$value": "10rem"
+		},
+		"home-companion": {
+			"$description": "The companion that welcomes the child on the home page: smaller on a phone, beside its words.",
+			"$value": "clamp({size.home-companion-min}, 24vw, {size.home-companion-max})"
+		},
 		"reward-picture": {
 			"$value": "7rem"
 		},
@@ -2562,6 +2593,16 @@
 		},
 		"story-picture-small": {
 			"$value": "14rem"
+		},
+		"home-world-min": {
+			"$value": "5.5rem"
+		},
+		"home-world-max": {
+			"$value": "8.5rem"
+		},
+		"home-world": {
+			"$description": "A world of the game drawn as a postcard on the home page: three on a row of a phone, six on a laptop.",
+			"$value": "clamp({size.home-world-min}, 26vw, {size.home-world-max})"
 		},
 		"text-zone-min": {
 			"$value": "28rem"
@@ -2668,6 +2709,18 @@
 		},
 		"map-world-padding": {
 			"$value": "min({space.lg}, 5%)"
+		},
+		"map-world-picture": {
+			"$description": "The picture that opens a world, beside its title on the map.",
+			"$value": "7rem"
+		},
+		"map-fold-picture": {
+			"$description": "The picture of a finished world, at the start of its folded line.",
+			"$value": "4.5rem"
+		},
+		"player-companion": {
+			"$description": "The companion of a player beside their nickname, in « Qui joue ? ».",
+			"$value": "3.5rem"
 		},
 		"key-hint": {
 			"$value": "2rem"
@@ -3089,6 +3142,10 @@
 		},
 		"trick-orbit": {
 			"$value": "{duration.1000}"
+		},
+		"blink-cycle": {
+			"$description": "A companion that welcomes blinks once in this time.",
+			"$value": "{duration.5000}"
 		},
 		"walk": {
 			"$value": "{duration.400}"

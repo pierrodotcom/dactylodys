@@ -31,6 +31,8 @@
 		itemArtIds?: readonly string[];
 		/** A learned trick (skill `artId`) played once; re-key the component to play it again. */
 		trick?: string | null;
+		/** Blinks now and then while it waits (the home page); calm motion keeps its eyes still. */
+		lively?: boolean;
 	}
 
 	interface Face {
@@ -374,7 +376,7 @@
 	const ROAR_CURLS = both(ROAR_CURLS_LEFT);
 	const ROAR_WAVE = both(ROAR_WAVE_LEFT);
 
-	let { mood, dance = 0, colorId, itemArtIds, trick = null }: Props = $props();
+	let { mood, dance = 0, colorId, itemArtIds, trick = null, lively = false }: Props = $props();
 
 	const uid = $props.id();
 	const appearance = companionAppearance();
@@ -572,6 +574,7 @@
 	data-color={color ?? undefined}
 	data-items={items.join(' ') || undefined}
 	data-trick={trick ?? undefined}
+	data-lively={lively || undefined}
 >
 	{#if trick === 'float'}
 		<g class="trick appear">
@@ -934,6 +937,14 @@
 		animation-timing-function: var(--dd-easing-standard);
 	}
 
+	/* A companion that waits blinks now and then, at the end of each cycle, its eyes open between. */
+	.companion[data-lively][data-mood='idle'] .eyes {
+		animation-name: blink-now-and-then;
+		animation-duration: var(--dd-duration-blink-cycle);
+		animation-timing-function: var(--dd-easing-steady);
+		animation-iteration-count: infinite;
+	}
+
 	/*
 	 * A trick goes to its pose and comes back: two runs, the second one reversed. When motion is
 	 * reduced (app.css keeps one run of a millisecond) or under `data-still`, it stops on the pose.
@@ -1094,6 +1105,18 @@
 		}
 	}
 
+	@keyframes blink-now-and-then {
+		0%,
+		94%,
+		100% {
+			scale: 1 1;
+		}
+
+		97% {
+			scale: 1 0.1;
+		}
+	}
+
 	@keyframes appear {
 		0%,
 		20% {
@@ -1209,7 +1232,8 @@
 	/* A picture of a trick (`data-still` on an ancestor) shows its pose at once, without moving. */
 	:global([data-still]) .companion .trick,
 	:global([data-still]) .companion .juggle-orbit,
-	:global([data-still]) .companion .eyes {
+	:global([data-still]) .companion .eyes,
+	:global([data-still]) .companion[data-lively][data-mood='idle'] .eyes {
 		animation-duration: var(--dd-duration-instant);
 		animation-delay: var(--dd-duration-instant);
 		animation-iteration-count: 1;

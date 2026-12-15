@@ -165,7 +165,7 @@
 	import SettingsPanel from './SettingsPanel.svelte';
 	import { createProfileSounds } from './sounds';
 	import { isAmbienceScreen } from './ambience';
-	import { notYetTold, storyFor } from './story';
+	import { notYetTold, openingArts, storyFor } from './story';
 	import StoryScreen from './StoryScreen.svelte';
 	import StorySoFar from './StorySoFar.svelte';
 	import { summarizeMetrics, type ResultSummary } from './summary';
@@ -1355,6 +1355,7 @@
 			onfree={freeWords.length > 0 && freeWorld ? openFree : undefined}
 			onchangeplayer={changePlayer}
 			tourPrizes={tourPrizes(catalogue, owned)}
+			pictures={openingArts(story)}
 		/>
 	{:else if screen.name === 'settings'}
 		<SettingsPanel

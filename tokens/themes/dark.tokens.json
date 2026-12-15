@@ -586,6 +586,26 @@
 			"mark": {
 				"$value": "{color.focus.ring}"
 			}
+		},
+		"world": {
+			"dinos": {
+				"$value": "{color.jade.950}"
+			},
+			"cuisine": {
+				"$value": "{color.tomato.950}"
+			},
+			"espace": {
+				"$value": "{color.plum.950}"
+			},
+			"animaux": {
+				"$value": "{color.amber.950}"
+			},
+			"vehicules": {
+				"$value": "{color.azure.950}"
+			},
+			"general": {
+				"$value": "{color.pink.950}"
+			}
 		}
 	},
 	"opacity": {

@@ -15,7 +15,7 @@ paths:
 3. Catégories obligatoirement tokenisées : couleur, typographie (famille, taille, graisse, interligne, espacement des lettres et des mots), espacement, taille, rayon, bordure, ombre, opacité, durée, courbe d'animation, z-index, point de rupture.
 4. Un thème (clair, sombre, calme, contraste élevé, un monde du jeu) est un jeu de valeurs pour les tokens sémantiques. Aucun composant ne teste le thème courant.
 5. Le canvas lit les mêmes tokens via le module TS généré.
-6. Valeur manquante → **ajouter un token**, jamais contourner. Aucun `stylelint-disable` pour une valeur en dur.
+6. Valeur manquante → **ajouter un token**, jamais contourner. Aucun `stylelint-disable` pour une valeur en dur. Style Dictionary refuse un `min()` ou un `clamp()` littéral dans un jeton : n'y mettre que des renvois à d'autres jetons, `min({size.x}, 100%)` (L-200, L-201).
 7. Seule exception admise : une **position calculée** à l'exécution à partir de mesures (ex. la bulle de « Décollage », `greetingPlace`) est passée à la feuille de style par une propriété personnalisée posée par une attache (`{@attach}`) ; c'est une donnée de géométrie, comme une coordonnée SVG, jamais une couleur, une taille de design ou une durée.
 
 ## Accessibilité (enfants dys / TDAH)
