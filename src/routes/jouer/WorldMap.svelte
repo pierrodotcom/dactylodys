@@ -12,6 +12,7 @@
 	import Stars from '$lib/ui/components/Stars.svelte';
 	import TrophyArt from '$lib/ui/companion/TrophyArt.svelte';
 	import { isInView, revealInView } from '$lib/ui/focus';
+	import StoryPicture from '$lib/ui/story/StoryPicture.svelte';
 	import type { TourPrize } from './companion';
 	import { isMotionReduced } from './game-settings';
 	import {
@@ -49,6 +50,8 @@
 		onchangeplayer: () => void;
 		/** The stamp each grand tour gives, by lesson: announced beside the tour (`tourPrizes`). */
 		tourPrizes?: ReadonlyMap<string, TourPrize>;
+		/** The picture that opens each world in the story, by world (`openingArts`): seen at a glance. */
+		pictures?: ReadonlyMap<string, string>;
 	}
 
 	let {
@@ -61,8 +64,12 @@
 		onstory,
 		onfree,
 		onchangeplayer,
-		tourPrizes = new Map()
+		tourPrizes = new Map(),
+		pictures = new Map()
 	}: Props = $props();
+
+	/** The theme of each world gives it its ground on the map (`color.world.<theme>`). */
+	const themes = $derived(new Map(progression.worlds.map((world) => [world.id, world.themeId])));
 
 	/** "Later" hides the bubble until the map is shown again. */
 	let helpLater = $state(false);
@@ -245,10 +252,12 @@
 		<div class="trail">
 			{#each layout.worlds as world (world.id)}
 				{@const folded = isFolded(world.id)}
+				{@const art = pictures.get(world.id)}
 				<section
 					class="world"
 					data-current={world.current || undefined}
 					data-folded={folded || undefined}
+					data-world-theme={themes.get(world.id)}
 					aria-labelledby="world-{world.id}"
 				>
 					{#if foldable.has(world.id)}
@@ -258,15 +267,26 @@
 							titleId="world-{world.id}"
 							stars={worldStars(world)}
 							stamp={stampOf(world)}
+							{art}
 							open={!folded}
 							controls="world-path-{world.id}"
 							ontoggle={() => toggleWorld(world.id)}
 						/>
 					{:else}
-						<h2 id="world-{world.id}">{world.title}</h2>
-					{/if}
-					{#if world.current}
-						<p class="current-badge">{m.play_world_current()}</p>
+						<!-- The picture that opens the world in the story, beside its title: decorative. -->
+						<div class="world-head">
+							{#if art}
+								<span class="world-picture" aria-hidden="true" data-world-picture={art}>
+									<StoryPicture {art} size="small" phase="after" />
+								</span>
+							{/if}
+							<div class="world-name">
+								<h2 id="world-{world.id}">{world.title}</h2>
+								{#if world.current}
+									<p class="current-badge">{m.play_world_current()}</p>
+								{/if}
+							</div>
+						</div>
 					{/if}
 
 					{#if !folded}
@@ -559,6 +579,57 @@
 		border-width: var(--dd-border-width-target);
 		background-color: var(--dd-color-surface-raised);
 		box-shadow: var(--dd-shadow-md);
+	}
+
+	/*
+	 * Each world on its own ground, by its theme: with its picture, it is known at a glance. A theme
+	 * without a ground keeps the page's. The world to play keeps its frame, its shadow and its badge.
+	 */
+	.world[data-world-theme='dinos'] {
+		background-color: var(--dd-color-world-dinos);
+	}
+
+	.world[data-world-theme='cuisine'] {
+		background-color: var(--dd-color-world-cuisine);
+	}
+
+	.world[data-world-theme='espace'] {
+		background-color: var(--dd-color-world-espace);
+	}
+
+	.world[data-world-theme='animaux'] {
+		background-color: var(--dd-color-world-animaux);
+	}
+
+	.world[data-world-theme='vehicules'] {
+		background-color: var(--dd-color-world-vehicules);
+	}
+
+	.world[data-world-theme='general'] {
+		background-color: var(--dd-color-world-general);
+	}
+
+	/* The picture at the left of the title; on a narrow page, above it. */
+	.world-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--dd-space-sm) var(--dd-space-lg);
+	}
+
+	.world-picture {
+		flex: none;
+		inline-size: var(--dd-size-map-world-picture);
+		border-radius: var(--dd-radius-sm);
+		box-shadow: var(--dd-shadow-sm);
+		rotate: -2deg;
+	}
+
+	.world-name {
+		display: grid;
+		gap: var(--dd-space-sm);
+		justify-items: center;
 	}
 
 	.world h2 {

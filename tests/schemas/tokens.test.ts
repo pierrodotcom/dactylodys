@@ -28,6 +28,23 @@ const FINGERS = [
 	'right-pinky'
 ];
 const FINGER_COLORS = FINGERS.map((finger) => `color.finger.${finger}`);
+
+/** The theme of every world of every progression: each one has its ground on the map. */
+const WORLD_THEMES = [
+	...new Set(
+		readdirSync(CONTENT_DIR, { recursive: true, encoding: 'utf8' })
+			.map((path) => path.replaceAll('\\', '/'))
+			.filter((path) => /^[^/]+\/progression\/[^/]+\.json$/.test(path))
+			.flatMap((path) =>
+				(
+					JSON.parse(readFileSync(`${CONTENT_DIR}/${path}`, 'utf8')) as {
+						worlds: { themeId: string }[];
+					}
+				).worlds.map((world) => world.themeId)
+			)
+	)
+];
+const WORLD_GROUNDS = WORLD_THEMES.map((theme) => `color.world.${theme}`);
 /** Smallest CIELAB distance between two finger colors, for normal vision and each color blindness. */
 const FINGER_MIN_DISTANCE = 12;
 
@@ -139,7 +156,16 @@ const CONTRAST_PAIRS: ContrastPair[] = [
 		foreground: 'color.dialogue.answer-border',
 		background: 'color.dialogue.answer-surface',
 		min: NON_TEXT_MIN
-	}
+	},
+	// The ground of each world on the map: its title, the words of its folded line, « Ouvrir ce
+	// monde » in the accent, the focus and the frames of its lessons.
+	...WORLD_GROUNDS.flatMap((background) => [
+		{ foreground: 'color.text.primary', background, min: TEXT_MIN },
+		{ foreground: 'color.text.secondary', background, min: TEXT_MIN },
+		{ foreground: 'color.accent.base', background, min: TEXT_MIN },
+		{ foreground: 'color.focus.ring', background, min: NON_TEXT_MIN },
+		{ foreground: 'color.border.strong', background, min: NON_TEXT_MIN }
+	])
 ];
 
 /** Every colour the companion can take, in every reward catalogue: each needs its own tokens. */
@@ -452,6 +478,17 @@ describe('companion colours', () => {
 		const missing = COMPANION_PARTS.map((part) => `color.companion.${id}.${part}`).filter(
 			(name) => !semantic.tokens.has(name)
 		);
+		expect(missing).toEqual([]);
+	});
+});
+
+describe('grounds of the worlds', () => {
+	it('finds the themes of the worlds of the progressions', () => {
+		expect(WORLD_THEMES.length).toBeGreaterThan(0);
+	});
+
+	it('gives every theme of the worlds its ground', () => {
+		const missing = WORLD_GROUNDS.filter((name) => !semantic.tokens.has(name));
 		expect(missing).toEqual([]);
 	});
 });

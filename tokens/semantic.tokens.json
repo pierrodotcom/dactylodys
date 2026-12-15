@@ -1042,6 +1042,27 @@
 				"$value": "{color.amber.700}"
 			}
 		},
+		"world": {
+			"$description": "The ground of each world on the map, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each.",
+			"dinos": {
+				"$value": "{color.jade.50}"
+			},
+			"cuisine": {
+				"$value": "{color.tomato.50}"
+			},
+			"espace": {
+				"$value": "{color.plum.50}"
+			},
+			"animaux": {
+				"$value": "{color.orange.50}"
+			},
+			"vehicules": {
+				"$value": "{color.azure.50}"
+			},
+			"general": {
+				"$value": "{color.pink.50}"
+			}
+		},
 		"train": {
 			"line": {
 				"$value": "{color.brown.900}"
@@ -2688,6 +2709,14 @@
 		},
 		"map-world-padding": {
 			"$value": "min({space.lg}, 5%)"
+		},
+		"map-world-picture": {
+			"$description": "The picture that opens a world, beside its title on the map.",
+			"$value": "7rem"
+		},
+		"map-fold-picture": {
+			"$description": "The picture of a finished world, at the start of its folded line.",
+			"$value": "4.5rem"
 		},
 		"key-hint": {
 			"$value": "2rem"
