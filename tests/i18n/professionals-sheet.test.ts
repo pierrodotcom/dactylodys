@@ -114,6 +114,14 @@ describe('the sheet for professionals', () => {
 		);
 	});
 
+	it('asks first whether the two reduced fingerings suit, then for which children four fingers', () => {
+		const question = message('pro_review_q_fingering').replace(/\s/g, ' ');
+
+		expect(question).toBe(
+			'Les doigtés six doigts et deux index vous conviennent-ils ? Faut-il proposer quatre doigts, et pour quels enfants ?'
+		);
+	});
+
 	it('never writes the name of the app in the page itself', () => {
 		const appName = messages['app_name'] ?? '';
 

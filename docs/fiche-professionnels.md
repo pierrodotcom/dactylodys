@@ -66,7 +66,7 @@ Il ne dit pas si un enfant doit passer au clavier : cette décision reste celle
 Vous êtes ergothérapeute ? Essayez le jeu une vingtaine de minutes, comme un enfant, puis répondez aux questions qui vous parlent :
 
 1. L'ordre des touches (F et J, puis les voyelles tôt, les accents fréquents au milieu du parcours) vous paraît-il adapté ?
-2. Le doigté : faut-il proposer un doigté à quatre ou six doigts ? Pour quels enfants, avec quelle répartition des touches ?
+2. Les doigtés six doigts et deux index vous conviennent-ils ? Faut-il proposer quatre doigts, et pour quels enfants ?
 3. La durée : une pause proposée après 4 parties au début, puis après environ 8 minutes de frappe, convient-elle aux enfants que vous suivez ?
 4. Les seuils : une leçon se réussit à 80 % de frappes justes. Est-ce trop exigeant, ou pas assez ?
 5. Le clavier dessiné : la lettre d'une touche s'efface après 20 frappes récentes avec au plus 10 % d'erreurs. Est-ce trop tôt, ou trop tard ?

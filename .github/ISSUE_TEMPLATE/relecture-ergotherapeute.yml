@@ -20,7 +20,7 @@ body:
   - type: textarea
     id: fingering
     attributes:
-      label: 'Le doigté : faut-il proposer un doigté à quatre ou six doigts ? Pour quels enfants, avec quelle répartition des touches ?'
+      label: 'Les doigtés six doigts et deux index vous conviennent-ils ? Faut-il proposer quatre doigts, et pour quels enfants ?'
   - type: textarea
     id: duration
     attributes:

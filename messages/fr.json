@@ -1265,7 +1265,7 @@
 	"pro_review_title": "Appel à relecture : ergothérapeutes",
 	"pro_review_intro": "Vous êtes ergothérapeute ? Essayez le jeu une vingtaine de minutes, comme un enfant, puis répondez aux questions qui vous parlent :",
 	"pro_review_q_order": "L'ordre des touches (F et J, puis les voyelles tôt, les accents fréquents au milieu du parcours) vous paraît-il adapté ?",
-	"pro_review_q_fingering": "Le doigté : faut-il proposer un doigté à quatre ou six doigts ? Pour quels enfants, avec quelle répartition des touches ?",
+	"pro_review_q_fingering": "Les doigtés six doigts et deux index vous conviennent-ils ? Faut-il proposer quatre doigts, et pour quels enfants ?",
 	"pro_review_q_duration": "La durée : une pause proposée après {exercises} parties au début, puis après environ {typing} minutes de frappe, convient-elle aux enfants que vous suivez ?",
 	"pro_review_q_threshold": "Les seuils : une leçon se réussit à {accuracy} % de frappes justes. Est-ce trop exigeant, ou pas assez ?",
 	"pro_review_q_fade": "Le clavier dessiné : la lettre d'une touche s'efface après {attempts} frappes récentes avec au plus {errors} % d'erreurs. Est-ce trop tôt, ou trop tard ?",
