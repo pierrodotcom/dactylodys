@@ -27,7 +27,7 @@ const PHONE = { width: 390, height: 844 };
 const NARROW = { width: 320, height: 640 };
 
 /** The companion that welcomes; the postcards draw it too, in its worlds. */
-const GREETER = '[data-home-companion] svg.companion';
+const GREETER = '[data-greeter] svg.companion';
 
 function worlds(page: Page): Locator {
 	return page.locator('[data-home-worlds] svg.story-picture');

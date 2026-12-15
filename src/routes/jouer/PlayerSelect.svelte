@@ -3,9 +3,12 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import type { Profile, UnreadableProfile } from '$lib/state/types';
 	import Button from '$lib/ui/components/Button.svelte';
+	import Companion from '$lib/ui/components/Companion.svelte';
+	import CompanionSays from '$lib/ui/components/CompanionSays.svelte';
 	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
 	import { focusOnMount } from '$lib/ui/focus';
 	import { lastPlayerFirst } from './last-player';
+	import { playerAppearance } from './player-look';
 
 	interface Props {
 		profiles: readonly Profile[];
@@ -60,11 +63,15 @@
 	{/if}
 
 	{#if profiles.length === 0}
-		<p class="empty">{m.play_players_empty()}</p>
+		<!-- On an empty device, the companion waits to be given a player. -->
+		<CompanionSays trick="wave">
+			<p class="empty">{m.play_players_empty()}</p>
+		</CompanionSays>
 	{:else}
 		<ul class="list" aria-label={m.play_players_list_label()}>
 			{#each ordered as profile (profile.id)}
 				{@const last = lastKnown && profile.id === lastPlayerId}
+				{@const look = playerAppearance(profile)}
 				<li>
 					<Button
 						size="lg"
@@ -72,7 +79,11 @@
 						data-last-player={last || undefined}
 						onclick={() => onchoose(profile)}
 					>
-						{profile.name}
+						<!-- Each player knows their own companion, in its colour, with what it wears. -->
+						<span class="player-companion" aria-hidden="true" data-player-companion>
+							<Companion mood="idle" colorId={look.colorId} itemArtIds={look.itemArtIds} />
+						</span>
+						<span class="player-name">{profile.name}</span>
 					</Button>
 				</li>
 			{/each}
@@ -148,6 +159,21 @@
 		overflow-wrap: anywhere;
 	}
 
+	.player-companion {
+		flex: none;
+		inline-size: var(--dd-size-player-companion);
+		block-size: var(--dd-size-player-companion);
+	}
+
+	.player-companion :global(svg.companion) {
+		inline-size: 100%;
+		block-size: 100%;
+	}
+
+	.player-name {
+		min-inline-size: 0;
+	}
+
 	.unreadable {
 		display: grid;
 		gap: var(--dd-space-sm);
@@ -177,11 +203,6 @@
 
 	.question:focus {
 		outline: none;
-	}
-
-	.empty {
-		font-size: var(--dd-font-size-lg);
-		color: var(--dd-color-text-secondary);
 	}
 
 	.notice {

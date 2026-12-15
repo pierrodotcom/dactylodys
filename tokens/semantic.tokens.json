@@ -2718,6 +2718,10 @@
 			"$description": "The picture of a finished world, at the start of its folded line.",
 			"$value": "4.5rem"
 		},
+		"player-companion": {
+			"$description": "The companion of a player beside their nickname, in « Qui joue ? ».",
+			"$value": "3.5rem"
+		},
 		"key-hint": {
 			"$value": "2rem"
 		},
