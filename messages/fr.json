@@ -4,6 +4,7 @@
 	"app_description": "Jeux pour apprendre à taper au clavier, gratuits, sans compte ni publicité.",
 	"home_tagline": "Apprends à taper au clavier en t'amusant.",
 	"home_play": "Jouer",
+	"home_about": "{appName} est un jeu libre et gratuit pour apprendre à taper au clavier, pensé pour les enfants de 8 à 12 ans, en particulier ceux qui ont un TDAH ou une dysgraphie.",
 	"traces_title": "Enregistrer des traces de clavier",
 	"traces_intro": "Outil pour les testeurs. Tape chaque consigne sur ton clavier habituel : l'outil garde la suite des touches pour vérifier que le jeu comprend bien ton clavier.",
 	"traces_privacy_note": "Rien n'est envoyé sur Internet. Tu télécharges un fichier et tu le partages toi-même.",
