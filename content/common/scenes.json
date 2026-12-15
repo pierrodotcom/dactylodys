@@ -97,6 +97,19 @@
 			"juggle",
 			"bird-song"
 		],
-		"river": ["splash", "fish-leap", "bubbles", "frog-hop", "rainbow", "dragonfly"]
+		"river": [
+			"splash",
+			"fish-leap",
+			"bubbles",
+			"frog-hop",
+			"rainbow",
+			"dragonfly",
+			"duck-parade",
+			"stone-skip",
+			"dino-nessie",
+			"whale-spout",
+			"paper-boat",
+			"turtle-surf"
+		]
 	}
 }

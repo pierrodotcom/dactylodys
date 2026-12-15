@@ -1752,6 +1752,39 @@
 			"wing": {
 				"$value": "{color.cream.50}"
 			},
+			"pebble": {
+				"$value": "{color.slate.400}"
+			},
+			"nessie": {
+				"$value": "{color.sunflower.300}"
+			},
+			"nessie-spot": {
+				"$value": "{color.orange.500}"
+			},
+			"whale": {
+				"$value": "{color.azure.500}"
+			},
+			"whale-belly": {
+				"$value": "{color.azure.50}"
+			},
+			"flag": {
+				"$value": "{color.tomato.500}"
+			},
+			"turtle-skin": {
+				"$value": "{color.mint.200}"
+			},
+			"turtle-shell": {
+				"$value": "{color.jade.700}"
+			},
+			"turtle-plate": {
+				"$value": "{color.jade.300}"
+			},
+			"board": {
+				"$value": "{color.tomato.300}"
+			},
+			"board-stripe": {
+				"$value": "{color.lemon.300}"
+			},
 			"sunset-water": {
 				"$value": "{color.plum.300}"
 			},
