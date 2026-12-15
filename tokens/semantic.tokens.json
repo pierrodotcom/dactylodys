@@ -680,6 +680,12 @@
 			},
 			"rubber": {
 				"$value": "{color.pink.300}"
+			},
+			"blob": {
+				"$value": "{color.indigo.600}"
+			},
+			"print": {
+				"$value": "{color.brown.450}"
 			}
 		},
 		"sky": {
