@@ -3,8 +3,9 @@ import type { VoiceReminder } from './voice-texts';
 /*
  * The messages of the interface the voice says (audit P-12), in the order of their use to a child
  * who reads little: the questions of Floup and his answers, the result of a play, the request of the
- * companion, the break, the check of the keyboard, the help about Caps Lock, and the sentence of the
- * world where a mistake is erased, said before its lessons after their instruction. A message is
+ * companion, the break, the check of the keyboard, the help about Caps Lock, the sentence of the
+ * world where a mistake is erased, said before its lessons after their instruction, and the sentence
+ * of the hideout, said only when the child asks for it. A message is
  * said only as it is written: one with a parameter cannot be recorded once for all, so the voice
  * says a sentence of its own beside it, without the parameter (`*_spoken`).
  *
@@ -20,7 +21,8 @@ export type SpokenMessageGroupId =
 	| 'play.break'
 	| 'play.check'
 	| 'game.caps-lock'
-	| 'play.intro';
+	| 'play.intro'
+	| 'play.hideout';
 
 export interface SpokenMessageGroup {
 	readonly id: SpokenMessageGroupId;
@@ -67,7 +69,8 @@ export const SPOKEN_MESSAGE_GROUPS: readonly SpokenMessageGroup[] = [
 		]
 	},
 	{ id: 'game.caps-lock', keys: ['game_shared_caps_lock'] },
-	{ id: 'play.intro', keys: ['play_intro_erasing'] }
+	{ id: 'play.intro', keys: ['play_intro_erasing'] },
+	{ id: 'play.hideout', keys: ['play_hideout_hint'] }
 ];
 
 const PARAMETER = /\{\w+\}/;

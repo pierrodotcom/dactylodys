@@ -1386,6 +1386,7 @@
 				layout={profile.hideout}
 				{wornIds}
 				{sounds}
+				{voice}
 				saveFailed={hideoutSaveFailed}
 				onmove={(move) => void moveInHideout(move)}
 				onback={() => go({ type: 'close-hideout' })}
