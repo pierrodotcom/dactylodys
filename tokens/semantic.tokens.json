@@ -1454,6 +1454,42 @@
 			"rocket-fin": {
 				"$value": "{color.tomato.300}"
 			},
+			"handle": {
+				"$value": "{color.tomato.500}"
+			},
+			"canopy": {
+				"$value": "{color.tomato.300}"
+			},
+			"canopy-stripe": {
+				"$value": "{color.cream.50}"
+			},
+			"balloon-a": {
+				"$value": "{color.tomato.300}"
+			},
+			"balloon-b": {
+				"$value": "{color.lagoon.300}"
+			},
+			"balloon-c": {
+				"$value": "{color.lemon.300}"
+			},
+			"hat": {
+				"$value": "{color.violet.400}"
+			},
+			"hat-band": {
+				"$value": "{color.lemon.300}"
+			},
+			"bird": {
+				"$value": "{color.azure.300}"
+			},
+			"bird-wing": {
+				"$value": "{color.azure.500}"
+			},
+			"beak": {
+				"$value": "{color.orange.500}"
+			},
+			"wand": {
+				"$value": "{color.plum.900}"
+			},
 			"cone": {
 				"$value": "{color.orange.500}"
 			}

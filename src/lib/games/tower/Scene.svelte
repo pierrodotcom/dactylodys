@@ -8,6 +8,7 @@
 	import {
 		DROP_STAGES,
 		GROUND_Y,
+		HOVER_GAP,
 		SCENE,
 		TOWER_X,
 		blockLook,
@@ -20,6 +21,8 @@
 		APEX,
 		APEX_ALL_HOLES,
 		APEX_OUTLINE,
+		BALLOONS,
+		BIRD,
 		BUSHES,
 		CAB,
 		CAB_GLINT,
@@ -59,11 +62,13 @@
 		NIGHT_STARS,
 		PEBBLES,
 		PENDANTS,
+		POOF,
 		PUFF,
 		ROCKET,
 		SLING,
 		SOIL,
 		SPARKS,
+		SPATULA,
 		SPEED_LINES,
 		STOMPER,
 		STRATA,
@@ -74,13 +79,16 @@
 		TAIL,
 		TAIL_ALL_HOLES,
 		TAIL_OUTLINE,
+		TOP_HAT,
 		TREES,
 		TRUNK,
 		TRUNK_SHADE,
 		TUFTS,
+		WAND,
 		cablePath,
 		hookBlockPath,
 		hookPath,
+		parachute,
 		trolleyPath,
 		tuftPath,
 		twinkle
@@ -134,6 +142,9 @@
 	const slingSpread = $derived(size.width * 0.3);
 	const ropeTop = ROCKET.belly * ROCKET.scale;
 	const ropeDrop = ropeTop + 8;
+	/** The top of the block that lands, halfway back, in its own place: where visitors stand. */
+	const top = $derived({ x: depth.x / 2, y: -size.height - depth.y / 2 });
+	const chute = $derived(parachute(size.width));
 
 	function placed(x: number, y: number, scale = 1): string {
 		return scale === 1 ? `translate(${x} ${y})` : `translate(${x} ${y}) scale(${scale})`;
@@ -323,6 +334,20 @@
 				{/each}
 			{/if}
 
+			{#if sceneId === 'spatula-flip'}
+				<g transform={placed(-size.width / 2 - 31, 22 - HOVER_GAP)}>
+					<g class="spatula">
+						<path class="handle" d={SPATULA.handle} />
+						<path class="line" d={SPATULA.handle} />
+						<path class="line" d={SPATULA.neck} />
+						<path class="metal" d={SPATULA.blade} />
+						<path class="shine" d={SPATULA.slots} />
+						<path class="fine" d={SPATULA.slots} />
+						<path class="line" d={SPATULA.blade} />
+					</g>
+				</g>
+			{/if}
+
 			{#if sceneId === 'magnet-snap'}
 				{#each SPARKS as spark (`${spark.side}${spark.rise}`)}
 					{@const x = spark.side * (size.width / 2 + 4) + (spark.side > 0 ? depth.x : 0)}
@@ -340,6 +365,31 @@
 				data-reward-variant={entrance ?? undefined}
 			>
 				<BlockShape {size} look={blockLook(view.rewardIndex)} />
+
+				{#if sceneId === 'parachute-land'}
+					<g transform={placed(top.x, top.y)}>
+						<g class="chute">
+							<path class="fine" d={chute.strings} />
+							<path class="canopy" d={chute.canopy} />
+							<path class="canopy-stripe" d={chute.stripes} />
+							<path class="line" d={chute.canopy} />
+						</g>
+					</g>
+				{/if}
+
+				{#if sceneId === 'balloon-drop'}
+					<g transform={placed(top.x, top.y)}>
+						<g class="balloons">
+							{#each BALLOONS as balloon (balloon.tone)}
+								<path class="fine" d={balloon.string} />
+								<path class="balloon" data-tone={balloon.tone} d={balloon.body} />
+								<path class="balloon" data-tone={balloon.tone} d={balloon.knot} />
+								<path class="shine" d={balloon.light} />
+								<path class="line" d={balloon.body} />
+							{/each}
+						</g>
+					</g>
+				{/if}
 
 				{#if sceneId === 'slide-in'}
 					<g class="speed">
@@ -395,6 +445,58 @@
 							size={STOMPER.size}
 							mood="happy"
 						/>
+					</g>
+				</g>
+			{/if}
+
+			{#if sceneId === 'hat-bow'}
+				<g transform={placed(top.x, top.y)}>
+					<g class="hat">
+						<path class="hat-felt" d={TOP_HAT.crown} />
+						<path class="hat-band" d={TOP_HAT.band} />
+						<path class="shine" d={TOP_HAT.light} />
+						<path class="line" d={TOP_HAT.crown} />
+						<path class="hat-felt" d={TOP_HAT.brim} />
+						<path class="line" d={TOP_HAT.brim} />
+					</g>
+				</g>
+			{/if}
+
+			{#if sceneId === 'bird-visit'}
+				<g transform={placed(top.x, top.y, 1.5)}>
+					<g class="visitor">
+						<path class="thin-line" d={BIRD.legs} />
+						<path class="bird-wing" d={BIRD.tail} />
+						<path class="line" d={BIRD.tail} />
+						<path class="bird-body" d={BIRD.body} />
+						<path class="line" d={BIRD.body} />
+						<path class="bird-body" d={BIRD.head} />
+						<path class="line" d={BIRD.head} />
+						<path class="beak" d={BIRD.beak} />
+						<path class="thin-line" d={BIRD.beak} />
+						<path class="bird-wing" d={BIRD.wing} />
+						<path class="line" d={BIRD.wing} />
+						<path class="eye" d={BIRD.eye} />
+					</g>
+				</g>
+			{/if}
+
+			{#if sceneId === 'wand-poof'}
+				{#each POOF as star (star.x)}
+					<path
+						class="poof"
+						d={twinkle(
+							top.x + star.x * size.width,
+							-star.y * size.height - HOVER_GAP / 2,
+							star.size
+						)}
+					/>
+				{/each}
+				<g transform={placed(size.width / 2 + 6, top.y - HOVER_GAP - 6, 1.6)}>
+					<g class="wand">
+						<path class="wand-stick" d={WAND.stick} />
+						<path class="wand-tip" d={WAND.tip} />
+						<path class="poof" d={WAND.star} />
 					</g>
 				</g>
 			{/if}
@@ -854,6 +956,596 @@
 	[data-scene='magnet-snap'] .spark {
 		transform-origin: 50% 50%;
 		animation-name: spark;
+	}
+
+	/* The scenes of 2026-12-14: their props, then their movements. */
+	.handle {
+		fill: var(--dd-color-tower-handle);
+	}
+
+	.canopy {
+		fill: var(--dd-color-tower-canopy);
+	}
+
+	.canopy-stripe {
+		fill: transparent;
+		stroke: var(--dd-color-tower-canopy-stripe);
+		stroke-width: var(--dd-border-width-target);
+	}
+
+	.balloon {
+		fill: var(--dd-color-tower-balloon-a);
+	}
+
+	.balloon[data-tone='b'] {
+		fill: var(--dd-color-tower-balloon-b);
+	}
+
+	.balloon[data-tone='c'] {
+		fill: var(--dd-color-tower-balloon-c);
+	}
+
+	.hat-felt {
+		fill: var(--dd-color-tower-hat);
+	}
+
+	.hat-band {
+		fill: var(--dd-color-tower-hat-band);
+	}
+
+	.bird-body {
+		fill: var(--dd-color-tower-bird);
+	}
+
+	.bird-wing {
+		fill: var(--dd-color-tower-bird-wing);
+	}
+
+	.beak {
+		fill: var(--dd-color-tower-beak);
+	}
+
+	.eye {
+		fill: var(--dd-color-tower-line);
+	}
+
+	.wand-stick,
+	.wand-tip {
+		fill: transparent;
+		stroke-width: calc(var(--dd-border-width-thick) * 2);
+	}
+
+	.wand-stick {
+		stroke: var(--dd-color-tower-wand);
+	}
+
+	.wand-tip {
+		stroke: var(--dd-color-tower-light);
+	}
+
+	.poof {
+		fill: var(--dd-color-tower-gold);
+		stroke: var(--dd-color-tower-line);
+		stroke-width: var(--dd-border-width-thin);
+	}
+
+	[data-scene] .spatula,
+	[data-scene] .chute,
+	[data-scene] .balloons,
+	[data-scene] .hat,
+	[data-scene] .visitor,
+	[data-scene] .wand,
+	[data-scene] .poof {
+		transform-box: fill-box;
+		transform-origin: 50% 100%;
+		animation-duration: var(--dd-duration-scene);
+		animation-delay: var(--dd-duration-reward-delay);
+		animation-timing-function: var(--dd-easing-standard);
+		animation-fill-mode: both;
+	}
+
+	/* A visit from the cooking world: a spatula flips the block like a pancake. */
+	[data-scene='spatula-flip'] .landing {
+		transform-origin: 50% 50%;
+		animation-name: flipped;
+	}
+
+	[data-scene='spatula-flip'] .spatula {
+		transform-origin: 0 100%;
+		animation-name: flip-up;
+	}
+
+	/* The block floats down under a parachute, which folds away once it is down. */
+	[data-scene='parachute-land'] .landing {
+		animation-name: float-down;
+	}
+
+	[data-scene='parachute-land'] .chute {
+		animation-name: chute-folds;
+	}
+
+	/* The block lands like a jelly and wobbles before it sets. */
+	[data-scene='jelly-land'] .landing {
+		animation-name: jelly;
+	}
+
+	/* Three balloons lower the block gently, then fly off once it is down. */
+	[data-scene='balloon-drop'] .landing {
+		animation-name: lowered;
+	}
+
+	[data-scene='balloon-drop'] .balloons {
+		animation-name: balloons-off;
+	}
+
+	/* A top hat lands on the new block; the whole tower bows, the hat is raised. */
+	[data-scene='hat-bow'] .landing {
+		animation-name: quick-land;
+	}
+
+	[data-scene='hat-bow'] .hat {
+		animation-name: hat-tip;
+	}
+
+	[data-scene='hat-bow'] .stack {
+		transform-origin: 30% 100%;
+		animation-name: bow;
+	}
+
+	/* A bird lands on the new block, hops twice and flies off. */
+	[data-scene='bird-visit'] .landing {
+		animation-name: quick-land;
+	}
+
+	[data-scene='bird-visit'] .visitor {
+		animation-name: bird-stop;
+	}
+
+	/* The block goes off to the left and comes back like a boomerang. */
+	[data-scene='boomerang'] .landing {
+		transform-origin: 50% 50%;
+		animation-name: boomerang;
+	}
+
+	/* A wand taps the air: the block vanishes in stars and appears in its place. */
+	[data-scene='wand-poof'] .landing {
+		transform-origin: 50% 50%;
+		animation-name: poof;
+	}
+
+	[data-scene='wand-poof'] .wand {
+		transform-origin: 100% 0;
+		animation-name: wand-taps;
+	}
+
+	[data-scene='wand-poof'] .poof {
+		transform-origin: 50% 50%;
+		animation-name: twinkle-out;
+	}
+
+	@keyframes flipped {
+		0%,
+		22% {
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			rotate: 0deg;
+			scale: 1;
+		}
+
+		46% {
+			translate: 0 calc(var(--dd-tower-gap) * -4.5);
+			rotate: 180deg;
+		}
+
+		66% {
+			translate: 0 0;
+			rotate: 360deg;
+			scale: 1;
+		}
+
+		72% {
+			scale: 1.08 0.9;
+		}
+
+		82%,
+		100% {
+			translate: 0 0;
+			rotate: 360deg;
+			scale: 1;
+		}
+	}
+
+	@keyframes flip-up {
+		0% {
+			opacity: 0;
+			translate: calc(var(--dd-space-xl) * -1) 0;
+			rotate: 0deg;
+		}
+
+		12%,
+		22% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: 0deg;
+		}
+
+		28% {
+			rotate: -32deg;
+		}
+
+		40%,
+		60% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: 0deg;
+		}
+
+		80%,
+		100% {
+			opacity: 0;
+			translate: calc(var(--dd-space-xl) * -1) 0;
+		}
+	}
+
+	@keyframes float-down {
+		0% {
+			translate: 0 calc(var(--dd-tower-gap) * -4);
+			rotate: 0deg;
+		}
+
+		20% {
+			translate: calc(var(--dd-space-md) * -1) calc(var(--dd-tower-gap) * -3);
+			rotate: -6deg;
+		}
+
+		40% {
+			translate: var(--dd-space-md) calc(var(--dd-tower-gap) * -2);
+			rotate: 5deg;
+		}
+
+		58% {
+			translate: calc(var(--dd-space-sm) * -1) calc(var(--dd-tower-gap) * -0.8);
+			rotate: -3deg;
+		}
+
+		70%,
+		100% {
+			translate: 0 0;
+			rotate: 0deg;
+		}
+	}
+
+	@keyframes chute-folds {
+		0%,
+		70% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: 0deg;
+			scale: 1;
+		}
+
+		85% {
+			opacity: 100%;
+			scale: 1 0.5;
+			rotate: 30deg;
+		}
+
+		100% {
+			opacity: 0;
+			translate: var(--dd-space-lg) 0;
+			scale: 1 0.2;
+			rotate: 70deg;
+		}
+	}
+
+	@keyframes jelly {
+		0% {
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			scale: 1;
+		}
+
+		18% {
+			translate: 0 0;
+			scale: 1;
+		}
+
+		28% {
+			scale: 1.3 0.7;
+		}
+
+		38% {
+			scale: 0.82 1.25;
+		}
+
+		48% {
+			scale: 1.15 0.88;
+		}
+
+		58% {
+			scale: 0.93 1.08;
+		}
+
+		68% {
+			scale: 1.04 0.97;
+		}
+
+		78%,
+		100% {
+			translate: 0 0;
+			scale: 1;
+		}
+	}
+
+	@keyframes lowered {
+		0% {
+			translate: 0 calc(var(--dd-tower-gap) * -5);
+			rotate: 0deg;
+		}
+
+		25% {
+			rotate: -3deg;
+		}
+
+		45% {
+			rotate: 3deg;
+		}
+
+		60%,
+		100% {
+			translate: 0 0;
+			rotate: 0deg;
+		}
+	}
+
+	@keyframes balloons-off {
+		0%,
+		62% {
+			opacity: 100%;
+			translate: 0 0;
+		}
+
+		90% {
+			opacity: 100%;
+		}
+
+		100% {
+			opacity: 0;
+			translate: var(--dd-space-lg) calc(var(--dd-space-3xl) * -2);
+		}
+	}
+
+	@keyframes quick-land {
+		0% {
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			scale: 1;
+		}
+
+		14% {
+			translate: 0 0;
+			scale: 1;
+		}
+
+		20% {
+			scale: 1.05 0.92;
+		}
+
+		28%,
+		100% {
+			translate: 0 0;
+			scale: 1;
+		}
+	}
+
+	@keyframes hat-tip {
+		0%,
+		22% {
+			opacity: 0;
+			translate: 0 calc(var(--dd-tower-gap) * -3);
+		}
+
+		34% {
+			opacity: 100%;
+			translate: 0 0;
+		}
+
+		56% {
+			translate: 0 0;
+			rotate: 0deg;
+		}
+
+		64%,
+		74% {
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			rotate: -14deg;
+		}
+
+		84%,
+		100% {
+			opacity: 100%;
+			translate: 0 0;
+			rotate: 0deg;
+		}
+	}
+
+	@keyframes bow {
+		0%,
+		40%,
+		92%,
+		100% {
+			rotate: 0deg;
+		}
+
+		58%,
+		76% {
+			rotate: -5deg;
+		}
+	}
+
+	@keyframes bird-stop {
+		0%,
+		18% {
+			opacity: 0;
+			translate: calc(var(--dd-space-3xl) * -1.5) calc(var(--dd-space-2xl) * -1);
+		}
+
+		24% {
+			opacity: 100%;
+		}
+
+		38% {
+			translate: 0 0;
+		}
+
+		46% {
+			translate: 0 calc(var(--dd-tower-gap) * -0.6);
+		}
+
+		52% {
+			translate: 0 0;
+		}
+
+		58% {
+			translate: 0 calc(var(--dd-tower-gap) * -0.6);
+		}
+
+		64%,
+		76% {
+			opacity: 100%;
+			translate: 0 0;
+		}
+
+		100% {
+			opacity: 0;
+			translate: calc(var(--dd-space-3xl) * 1.5) calc(var(--dd-space-2xl) * -1.5);
+		}
+	}
+
+	@keyframes boomerang {
+		0% {
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			rotate: 0deg;
+		}
+
+		25% {
+			translate: calc(var(--dd-space-3xl) * -2) calc(var(--dd-space-2xl) * -1);
+			rotate: -360deg;
+		}
+
+		45% {
+			translate: calc(var(--dd-space-3xl) * -3) calc(var(--dd-space-lg) * -1);
+			rotate: -540deg;
+		}
+
+		68% {
+			translate: var(--dd-space-xl) calc(var(--dd-tower-gap) * -1.5);
+			rotate: -900deg;
+		}
+
+		80% {
+			translate: 0 0;
+			rotate: -1080deg;
+			scale: 1;
+		}
+
+		86% {
+			scale: 1.05 0.93;
+		}
+
+		94%,
+		100% {
+			translate: 0 0;
+			rotate: -1080deg;
+			scale: 1;
+		}
+	}
+
+	@keyframes poof {
+		0%,
+		24% {
+			opacity: 100%;
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			scale: 1;
+		}
+
+		32% {
+			opacity: 0;
+			translate: 0 calc(var(--dd-tower-gap) * -1);
+			scale: 0;
+		}
+
+		40% {
+			opacity: 0;
+			translate: 0 0;
+			scale: 0;
+		}
+
+		52% {
+			opacity: 100%;
+			scale: 1.2;
+		}
+
+		62%,
+		100% {
+			opacity: 100%;
+			translate: 0 0;
+			scale: 1;
+		}
+	}
+
+	@keyframes wand-taps {
+		0% {
+			opacity: 0;
+			translate: var(--dd-space-lg) calc(var(--dd-space-lg) * -1);
+			rotate: 0deg;
+		}
+
+		10% {
+			opacity: 100%;
+			translate: 0 0;
+		}
+
+		16%,
+		28% {
+			rotate: 0deg;
+		}
+
+		22% {
+			rotate: 18deg;
+		}
+
+		70% {
+			opacity: 100%;
+			translate: 0 0;
+		}
+
+		85%,
+		100% {
+			opacity: 0;
+			translate: var(--dd-space-lg) calc(var(--dd-space-lg) * -1);
+		}
+	}
+
+	@keyframes twinkle-out {
+		0%,
+		24% {
+			opacity: 0;
+			scale: 0;
+		}
+
+		34% {
+			opacity: 100%;
+			scale: 1.3;
+		}
+
+		56% {
+			opacity: 100%;
+			scale: 1;
+		}
+
+		72%,
+		100% {
+			opacity: 0;
+			scale: 0.4;
+		}
 	}
 
 	@keyframes drop-land {

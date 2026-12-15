@@ -82,6 +82,9 @@
 			},
 			"dust": {
 				"$value": "{color.slate.300}"
+			},
+			"wand": {
+				"$value": "{color.lavender.300}"
 			}
 		},
 		"dialogue": {

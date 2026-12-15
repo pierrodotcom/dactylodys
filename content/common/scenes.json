@@ -81,7 +81,15 @@
 			"bounce-land",
 			"rocket-crane",
 			"slide-in",
-			"magnet-snap"
+			"magnet-snap",
+			"spatula-flip",
+			"parachute-land",
+			"jelly-land",
+			"balloon-drop",
+			"hat-bow",
+			"bird-visit",
+			"boomerang",
+			"wand-poof"
 		],
 		"dialogue": [
 			"bounce",
