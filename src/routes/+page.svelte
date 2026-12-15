@@ -35,7 +35,7 @@
 		<h1>{m.app_name()}</h1>
 		<!-- The companion says the tagline; it waves once, then blinks now and then (motion allowing). -->
 		<div class="welcome">
-			<div class="greeter" aria-hidden="true">
+			<div class="greeter" aria-hidden="true" data-home-companion>
 				<Companion mood={eager ? 'happy' : 'idle'} trick="wave" lively />
 			</div>
 			<div class="bubble">
@@ -99,7 +99,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--dd-space-lg);
+		gap: var(--dd-space-md);
 		max-inline-size: 100%;
 	}
 
@@ -118,7 +118,7 @@
 		position: relative;
 		min-inline-size: 0;
 		max-inline-size: var(--dd-size-content-max);
-		padding: var(--dd-space-md) var(--dd-space-lg);
+		padding: var(--dd-space-sm) var(--dd-space-md);
 		border-width: var(--dd-border-width-thick);
 		border-style: solid;
 		border-color: var(--dd-color-bubble-border);
