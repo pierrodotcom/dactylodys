@@ -1,4 +1,5 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
+import { voiceKey } from '../src/lib/audio/voice-key';
 import { toGraphemes } from '../src/lib/engine/graphemes';
 import {
 	parsePhraseBank,
@@ -25,6 +26,7 @@ import {
 import type { Profile } from '../src/lib/state/types';
 import { LAST_PLAYER_KEY } from '../src/routes/jouer/last-player';
 import { CHROMIUM_ONLY } from './engines';
+import { noteVoice, playedOf, recordOnly } from './voice-support';
 import {
 	advancedProfile,
 	answerCheckKey,
@@ -806,6 +808,37 @@ test.describe('play route', () => {
 			);
 		});
 		await expect(help).toHaveCount(0);
+	});
+
+	test('says the help about Caps Lock once it appears, once it is recorded, and not again', async ({
+		page
+	}) => {
+		const help = message('game_shared_caps_lock');
+		await noteVoice(page);
+		await recordOnly(page, [help]);
+		await reachMap(page);
+		await startLesson(page, FIRST);
+		await currentGroup(page);
+		const field = page.locator('#game-input');
+		const capsDown = () =>
+			field.evaluate((element) => {
+				element.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: 'A',
+						code: 'KeyA',
+						modifierCapsLock: true,
+						bubbles: true
+					})
+				);
+			});
+
+		await capsDown();
+		// The recorded voice says it once, as the help appears; « Écouter » stays beside it.
+		await expect(page.getByRole('paragraph').filter({ hasText: help })).toBeVisible();
+		await expect.poll(() => playedOf(page, [help])).toEqual([voiceKey(help)]);
+		await capsDown();
+		await expect.poll(() => playedOf(page, [help])).toEqual([voiceKey(help)]);
+		await expect(page.locator('[data-game-announcement]')).not.toContainText(help);
 	});
 
 	test('keeps the profile and its stars after a reload, without checking the keyboard again', async ({

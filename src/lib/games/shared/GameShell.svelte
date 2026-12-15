@@ -195,14 +195,14 @@
 	const capsLockText = m.game_shared_caps_lock();
 	// The one live region of the game: its reward, else the text to type or the key expected after a
 	// mistake, then the reminder to look at the screen when the recorded voice does not say it, then
-	// the help about Caps Lock: each thing is heard once. Empty until the game is on screen: a live
-	// region only speaks what changes after it appeared.
+	// the help about Caps Lock when the recorded voice does not say it: each thing is heard once. Empty
+	// until the game is on screen: a live region only speaks what changes after it appeared.
 	const announcement = $derived(
 		speaking
 			? shellAnnouncement(announce(view) || typingAnnouncement(view, TYPING_WORDS), {
 					away: away ? m.game_shared_keep_typing() : null,
 					reminder: lookReminder && !voice?.has(lookReminderText) ? lookReminderText : null,
-					capsLock: capsHelp ? m.game_shared_caps_lock() : null
+					capsLock: capsHelp && !voice?.has(capsLockText) ? capsLockText : null
 				})
 			: ''
 	);
@@ -370,6 +370,15 @@
 		if (!lookReminder || !voice) return;
 		const speaker = voice;
 		void speaker.speak(lookReminderText);
+		return () => speaker.stop();
+	});
+
+	// The typing is held while Caps Lock is on (answer 1 of « Consignes courtes », ADR-103): its help
+	// is said once as it appears, once recorded, like the reminder; « Écouter » says it again.
+	$effect(() => {
+		if (!capsHelp || !voice) return;
+		const speaker = voice;
+		void speaker.speak(capsLockText);
 		return () => speaker.stop();
 	});
 
