@@ -1,4 +1,5 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
+import { voiceKey } from '../src/lib/audio/voice-key';
 import { parseRewardCatalogue, type RewardDefinition } from '../src/lib/engine/rewards';
 import type { StarCount } from '../src/lib/engine/progression/types';
 import type { Profile } from '../src/lib/state/types';
@@ -15,6 +16,7 @@ import {
 	storedRecord,
 	throughStory
 } from './support';
+import { endVoice, noteVoice, playedOf, recordOnly } from './voice-support';
 
 /** WebKit is slow when two workers run at once: give the page time to react. */
 const expect = baseExpect.configure({ timeout: 15_000 });
@@ -529,6 +531,56 @@ test.describe('the hideout', () => {
 		await throughStory(page, heading(page, lesson.title));
 		await expect(button(page, message('play_companion_open'))).toBeVisible();
 		await expect(button(page, message('play_hideout_open'))).toHaveCount(0);
+	});
+});
+
+test.describe('the sentence of the hideout, said when the child asks for it (answer C4)', () => {
+	const HINT = message('play_hideout_hint');
+	const listen = (page: Page) =>
+		page
+			.locator('[data-hideout-said]')
+			.getByRole('button', { name: message('ui_listen_start'), exact: true });
+
+	function hearingChild(name: string): Profile {
+		const profile = firstWorldDone(name);
+		return { ...profile, settings: { ...profile.settings, voiceEnabled: true } };
+	}
+
+	test('offers to hear it once it is recorded, and never says it by itself', async ({ page }) => {
+		await noteVoice(page);
+		await recordOnly(page, [HINT]);
+		await reachMapAs(page, hearingChild('Yaël'));
+		await openHideout(page);
+		await expect(status(page)).toHaveText(HINT);
+		await expect(listen(page)).toBeVisible();
+		expect(await playedOf(page, [HINT])).toEqual([]);
+
+		await listen(page).click();
+		await expect.poll(() => playedOf(page, [HINT])).toEqual([voiceKey(HINT)]);
+		await endVoice(page);
+		// An object taken replaces the sentence: its Listen goes with it, and comes back after.
+		await tile(page, NECKLACE).click();
+		await expect(listen(page)).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(status(page)).toHaveText(HINT);
+		await expect(listen(page)).toBeVisible();
+	});
+
+	test('shows no Listen beside it while it is not recorded', CHROMIUM_ONLY, async ({ page }) => {
+		await recordOnly(page, []);
+		await reachMapAs(page, hearingChild('Yanis'));
+		await openHideout(page);
+		await expect(status(page)).toHaveText(HINT);
+		await expect(page.locator('[data-hideout-said]').getByRole('button')).toHaveCount(0);
+	});
+
+	test('has no axe violation with the Listen beside the sentence', async ({ page }) => {
+		await recordOnly(page, [HINT]);
+		await reachMapAs(page, hearingChild('Yuna'));
+		await openHideout(page);
+		await expect(listen(page)).toBeVisible();
+
+		await expectNoAxeViolation(page);
 	});
 });
 

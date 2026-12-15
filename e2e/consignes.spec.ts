@@ -1,5 +1,8 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { voiceKey } from '../src/lib/audio/voice-key';
+import { spokenMessages } from '../src/lib/audio/voice-messages';
+import { parseRewardCatalogue } from '../src/lib/engine/rewards';
+import { withCompanion, withEarnedRewards } from '../src/lib/state/profile';
 import type { Profile } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
 import {
@@ -14,19 +17,20 @@ import {
 	setRewards,
 	throughStory
 } from './support';
+import { endVoice, noteVoice, playedOf, recordAlso, recordOnly } from './voice-support';
 
 /*
  * The instruction said one short sentence at a time, each while the hand shows its key (audit
- * P-13), and the questions of Floup said on demand (P-12). No sentence is recorded yet: the tests
- * serve a manifest that names them, and note what an audio element is asked to play, as the test of
- * the story does (Q-06). The voice depends on the engine: these run on the three of them.
+ * P-13), the questions of Floup said on demand (P-12), and the result said as it appears (answer 1
+ * of « Consignes courtes »). No sentence is recorded yet: the tests serve a manifest that names
+ * them, and note what an audio element is asked to play, as the test of the story does (Q-06). The
+ * voice depends on the engine: these run on the three of them.
  */
 
 /** WebKit is slow when two workers run at once: give the page time to react. */
 const expect = baseExpect.configure({ timeout: 15_000 });
 
-const { message, numbered } = loadMessages();
-const MANIFEST_URL = '**/voice/fr/manifest.json';
+const { message, numbered, templateRegex } = loadMessages();
 
 interface Lesson {
 	id: string;
@@ -44,83 +48,6 @@ const FIRST = lessons[0]!;
 const ERASING_LESSON = worlds.at(-1)!.lessons[0]!;
 const ERASING = message('play_intro_erasing');
 const STEPS = FIRST.steps ?? [];
-const manifest = readJson<{ clips: Record<string, { file: string; durationMs: number }> }>(
-	'static/voice/fr/manifest.json'
-);
-
-/** A clip for each of these sentences. */
-function clipsOf(texts: readonly string[]) {
-	return Object.fromEntries(
-		texts.map((text) => {
-			const key = voiceKey(text);
-			return [key, { file: `${key}.mp3`, durationMs: 1000 }] as const;
-		})
-	);
-}
-
-/** The published voice, and a clip for each of these sentences besides. */
-function voiceWith(texts: readonly string[]) {
-	return { ...manifest, clips: { ...manifest.clips, ...clipsOf(texts) } };
-}
-
-async function recordAlso(page: Page, texts: readonly string[]) {
-	const served = voiceWith(texts);
-	await page.route(MANIFEST_URL, (route) => route.fulfill({ json: served }));
-}
-
-/**
- * A voice that has these sentences and no other: what the site publishes never changes what the
- * test hears (L-195).
- */
-async function recordOnly(page: Page, texts: readonly string[]) {
-	const served = { ...manifest, clips: clipsOf(texts) };
-	await page.route(MANIFEST_URL, (route) => route.fulfill({ json: served }));
-}
-
-/**
- * An audio element that notes the file it is asked to play, and plays until the test ends it
- * (`endVoice`): the sentence being said stays on screen as long as the test looks at it.
- */
-async function noteVoice(page: Page) {
-	await page.addInitScript(() => {
-		const played: string[] = [];
-		const playing: EventTarget[] = [];
-		class NotedAudio extends EventTarget {
-			src: string;
-			constructor(src = '') {
-				super();
-				this.src = src;
-			}
-			play() {
-				played.push(this.src);
-				playing.push(this);
-				return Promise.resolve();
-			}
-			pause() {}
-		}
-		Object.assign(window, {
-			Audio: NotedAudio,
-			playedSounds: played,
-			endVoice: () => playing.at(-1)?.dispatchEvent(new Event('ended'))
-		});
-	});
-}
-
-function played(page: Page): Promise<string[]> {
-	return page.evaluate(() => (window as unknown as { playedSounds: string[] }).playedSounds);
-}
-
-/** The files played for these sentences, in the order they were played. */
-async function playedOf(page: Page, texts: readonly string[]): Promise<string[]> {
-	const keys = texts.map(voiceKey);
-	return (await played(page))
-		.map((url) => keys.find((key) => url.includes(key)) ?? '')
-		.filter((key) => key !== '');
-}
-
-async function endVoice(page: Page) {
-	await page.evaluate(() => (window as unknown as { endVoice: () => void }).endVoice());
-}
 
 function heading(page: Page, name: string) {
 	return page.getByRole('heading', { level: 1, name });
@@ -314,5 +241,99 @@ test.describe('the questions of Floup said on demand (audit P-12)', () => {
 		await expect(page.locator('[data-floup-listen]').getByRole('button')).toBeVisible();
 
 		await expectNoAxeViolation(page);
+	});
+});
+
+test.describe('the result said as it appears (answer 1 of « Consignes courtes »)', () => {
+	/** Every title and sentence a result can show: whatever this play gets, it is recorded. */
+	const RESULT_TEXTS = spokenMessages(readJson<Record<string, string>>('messages/fr.json'))
+		.filter((said) => said.id === 'play.result')
+		.map((said) => said.text);
+	const GROUP_LABEL = templateRegex('ui_target_text_label');
+	const STEP_TIMEOUT = 15_000;
+	const catalogue = parseRewardCatalogue(readJson('content/fr/rewards/azerty-decouverte.json'));
+	const result = (page: Page) => page.locator('[data-result-step="result"]');
+
+	/** A child who passed the first lesson and holds what it earned: a replay ends on the result alone. */
+	function veteran(name: string, voiceEnabled: boolean): Profile {
+		const passed = advancedProfile({ name, passed: { [FIRST.id]: 3 } });
+		const earned = catalogue.rewards.filter(
+			(reward) =>
+				reward.condition.kind === 'lesson-passed' && reward.condition.lessonId === FIRST.id
+		);
+		const named = withCompanion(
+			withEarnedRewards(
+				passed,
+				earned.map((reward) => reward.id)
+			),
+			{ name: 'Pistache', colorId: null, wornItemIds: [] }
+		);
+		return { ...named, settings: { ...named.settings, voiceEnabled } };
+	}
+
+	/** Plays the first lesson again without a mistake, up to its result. */
+	async function playToResult(page: Page, profile: Profile) {
+		await setRewards(page, 'instant');
+		await reachMapAs(page, profile);
+		await openIntro(page, FIRST);
+		await page.locator('button[data-proposed]').click();
+		const label = page.locator('.target-text > .dd-visually-hidden').first();
+		const finale = page.getByRole('button', {
+			name: message('game_shared_finale_continue'),
+			exact: true
+		});
+		for (;;) {
+			await expect(label).toHaveText(GROUP_LABEL);
+			await page.keyboard.type(
+				GROUP_LABEL.exec((await label.textContent()) ?? '')?.groups?.['text'] ?? ''
+			);
+			const found: { over?: boolean } = {};
+			await expect(async () => {
+				if ((await result(page).isVisible()) || (await finale.isVisible())) found.over = true;
+				else if ((await label.allTextContents()).some((text) => GROUP_LABEL.test(text)))
+					found.over = false;
+				expect(found.over).toBeDefined();
+			}).toPass({ timeout: STEP_TIMEOUT });
+			if (found.over) break;
+		}
+		if (await finale.isVisible()) await finale.click();
+		await expect(result(page)).toBeVisible();
+	}
+
+	test('says its title then its sentence once, and again with Listen, never its lines', async ({
+		page
+	}) => {
+		test.slow();
+		await noteVoice(page);
+		await recordOnly(page, RESULT_TEXTS);
+		await playToResult(page, veteran('Rémi', true));
+
+		const title = ((await page.locator('main h1').textContent()) ?? '').trim();
+		const said = ((await result(page).locator('.sentence').textContent()) ?? '').trim();
+		expect(RESULT_TEXTS).toContain(title);
+		expect(RESULT_TEXTS).toContain(said);
+		await expect.poll(() => playedOf(page, RESULT_TEXTS)).toEqual([voiceKey(title)]);
+		await endVoice(page);
+		await expect.poll(() => playedOf(page, RESULT_TEXTS)).toEqual([title, said].map(voiceKey));
+		await endVoice(page);
+
+		// « Écouter » stays, and says them again from the title.
+		await result(page)
+			.getByRole('button', { name: message('ui_listen_start'), exact: true })
+			.click();
+		await expect
+			.poll(() => playedOf(page, RESULT_TEXTS))
+			.toEqual([title, said, title].map(voiceKey));
+	});
+
+	test('says nothing of it when the voice is turned off', CHROMIUM_ONLY, async ({ page }) => {
+		test.slow();
+		await noteVoice(page);
+		await recordOnly(page, RESULT_TEXTS);
+		await playToResult(page, veteran('Rose', false));
+
+		// The voice would have started as the step appeared: nothing was asked of the audio.
+		await expect(page.locator('main h1')).toBeFocused();
+		expect(await playedOf(page, RESULT_TEXTS)).toEqual([]);
 	});
 });

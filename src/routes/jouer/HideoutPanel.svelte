@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import type { SoundPlayer } from '$lib/audio';
+	import type { VoicePlayer } from '$lib/audio/voice-types';
 	import type { RewardCatalogue, RewardDefinition } from '$lib/engine/rewards';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
@@ -10,6 +11,7 @@
 	import { trophyKeys } from '$lib/ui/companion/items';
 	import RewardPicture from '$lib/ui/companion/RewardPicture.svelte';
 	import Button from '$lib/ui/components/Button.svelte';
+	import ListenButton from '$lib/ui/components/ListenButton.svelte';
 	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
 	import { draggable, type DragCallbacks, type DragPoint } from '$lib/ui/hideout/drag';
 	import {
@@ -54,9 +56,12 @@
 		onback: () => void;
 		/** Heard, softly, when an object lands (it follows the sound setting of the profile). */
 		sounds?: SoundPlayer;
+		/** Says the sentence of the cabin when the child asks for it, once it is recorded; never by itself. */
+		voice: VoicePlayer;
 	}
 
-	let { catalogue, owned, layout, wornIds, saveFailed, onmove, onback, sounds }: Props = $props();
+	let { catalogue, owned, layout, wornIds, saveFailed, onmove, onback, sounds, voice }: Props =
+		$props();
 
 	const PLACE_LABELS: Readonly<Record<string, () => string>> = {
 		ceiling: m.play_hideout_place_ceiling,
@@ -116,6 +121,9 @@
 	const stored = $derived(storedObjects(arranged, rules, catalogue, owned));
 	const worn = $derived(new Set(wornIds));
 	const ownsAnything = $derived(arranged.size > 0 || stored.length > 0);
+	const hint = m.play_hideout_hint();
+	/** The sentence that tells what to do is on screen: nothing held or just done replaces it. */
+	const hinting = $derived(status === '' && ownsAnything);
 	const targets = $derived(held === null ? [] : targetsOf(held));
 	/** The object held can go back to « Mes objets »: it is in the cabin, or on the companion. */
 	const canStore = $derived(
@@ -462,9 +470,15 @@
 		</div>
 
 		<div class="side" data-hideout-side>
-			<p class="status" role="status" data-hideout-status>
-				{status || (ownsAnything ? m.play_hideout_hint() : m.play_hideout_welcome())}
-			</p>
+			<!-- « Écouter » beside the sentence that tells what to do, once it is recorded (answer C4). -->
+			<div class="said" data-hideout-said>
+				{#if hinting}
+					<ListenButton text={hint} player={voice} />
+				{/if}
+				<p class="status" role="status" data-hideout-status>
+					{status || (ownsAnything ? hint : m.play_hideout_welcome())}
+				</p>
+			</div>
 			{#if ownsAnything}
 				<section
 					class="storage"
@@ -667,7 +681,15 @@
 		text-align: start;
 	}
 
+	.said {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--dd-space-sm) var(--dd-space-md);
+	}
+
 	.status {
+		flex: 1 1 auto;
 		min-block-size: calc(var(--dd-font-size-base) * 1.6);
 		font-weight: var(--dd-font-weight-bold);
 	}

@@ -212,8 +212,14 @@ test.describe('the folds at the keyboard alone', () => {
 	});
 
 	test('walks the arrows into a folded world, which opens on the lesson reached', async ({
-		page
+		page,
+		browserName
 	}) => {
+		// The Firefox of Playwright (157, headless) ends on a breakpoint exception, half the time, when
+		// this map scrolls again after a smooth scroll: a fault of that browser, never seen in the
+		// installed Firefox (162) driven the same way. Without the motion, the walk and the folds are
+		// the same.
+		if (browserName === 'firefox') await page.emulateMedia({ reducedMotion: 'reduce' });
 		await reachMapAs(page, thirdWorldChild('Ilo'));
 		const proposed = page.locator('li[data-companion] button');
 		await expect(proposed).toBeFocused();

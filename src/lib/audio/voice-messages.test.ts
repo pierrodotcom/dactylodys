@@ -30,7 +30,8 @@ describe('spokenMessages', () => {
 			'play.break',
 			'play.check',
 			'game.caps-lock',
-			'play.intro'
+			'play.intro',
+			'play.hideout'
 		]);
 		expect(textsOf('play.result')).toContain(messages['play_result_headline_0']);
 		expect(textsOf('play.result')).toContain(messages['play_result_retry']);
@@ -39,6 +40,10 @@ describe('spokenMessages', () => {
 
 	it('says the sentence of the world where a mistake is erased, shown before its lessons', () => {
 		expect(textsOf('play.intro')).toEqual([messages['play_intro_erasing']]);
+	});
+
+	it('says the sentence of the hideout that tells how to set an object down', () => {
+		expect(textsOf('play.hideout')).toEqual([messages['play_hideout_hint']]);
 	});
 
 	it('takes every series in the order of its numbers, not of the file', () => {
