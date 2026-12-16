@@ -637,9 +637,6 @@
 		"hideout-stars": {
 			"$value": 1
 		},
-		"hideout-sun": {
-			"$value": 0
-		},
 		"hideout-beam": {
 			"$value": 0.1
 		},

@@ -388,9 +388,6 @@
 			"key-side": {
 				"$value": "{color.cream.300}"
 			},
-			"key-dim": {
-				"$value": "{color.cream.300}"
-			},
 			"key-lit": {
 				"$value": "{color.tomato.500}"
 			},
@@ -901,17 +898,8 @@
 			}
 		},
 		"pot": {
-			"body": {
-				"$value": "{color.slate.600}"
-			},
 			"inside": {
 				"$value": "{color.brown.900}"
-			},
-			"soup": {
-				"$value": "{color.clay.400}"
-			},
-			"bubble": {
-				"$value": "{color.cream.50}"
 			},
 			"steam": {
 				"$value": "{color.slate.300}"
@@ -1201,9 +1189,6 @@
 			}
 		},
 		"race": {
-			"ground": {
-				"$value": "{color.brown.400}"
-			},
 			"lane": {
 				"$value": "{color.brown.400}"
 			},
@@ -1270,9 +1255,6 @@
 				"$value": "{color.lemon.300}"
 			},
 			"cloud": {
-				"$value": "{color.cream.50}"
-			},
-			"frame": {
 				"$value": "{color.cream.50}"
 			},
 			"wood": {
@@ -1355,12 +1337,6 @@
 			},
 			"balloon": {
 				"$value": "{color.azure.500}"
-			},
-			"rocket": {
-				"$value": "{color.cream.50}"
-			},
-			"rocket-trim": {
-				"$value": "{color.tomato.500}"
 			},
 			"rocket-glass": {
 				"$value": "{color.azure.300}"
@@ -1692,9 +1668,6 @@
 			"light": {
 				"$value": "{color.cream.50}"
 			},
-			"shade": {
-				"$value": "{color.brown.900}"
-			},
 			"sky": {
 				"$value": "{color.azure.50}"
 			},
@@ -1709,9 +1682,6 @@
 			},
 			"tree": {
 				"$value": "{color.sage.400}"
-			},
-			"trunk": {
-				"$value": "{color.leather.400}"
 			},
 			"water": {
 				"$value": "{color.lagoon.300}"
@@ -2150,9 +2120,6 @@
 			"furniture-dark": {
 				"$value": "{color.honey.700}"
 			},
-			"furniture-light": {
-				"$value": "{color.honey.300}"
-			},
 			"bark": {
 				"$value": "{color.brown.500}"
 			},
@@ -2203,9 +2170,6 @@
 			},
 			"metal": {
 				"$value": "{color.gold.500}"
-			},
-			"metal-dark": {
-				"$value": "{color.amber.700}"
 			},
 			"iron": {
 				"$value": "{color.brown.600}"
@@ -2303,7 +2267,7 @@
 				"$value": "{font.size.80}"
 			},
 			"current": {
-				"$value": "{font.size.48}"
+				"$value": "{typing.size.md}"
 			}
 		},
 		"letter-spacing": {
@@ -2318,7 +2282,7 @@
 				"$value": "0.2em"
 			},
 			"current": {
-				"$value": "0.05em"
+				"$value": "{typing.letter-spacing.normal}"
 			}
 		},
 		"word-spacing": {
@@ -2333,7 +2297,7 @@
 				"$value": "0.6em"
 			},
 			"current": {
-				"$value": "0.15em"
+				"$value": "{typing.word-spacing.normal}"
 			}
 		}
 	},
@@ -2998,9 +2962,6 @@
 		"dialogue-light": {
 			"$value": 0.55
 		},
-		"river-shade": {
-			"$value": 0.18
-		},
 		"river-light": {
 			"$value": 0.55
 		},
@@ -3025,9 +2986,6 @@
 		"decor-dust": {
 			"$value": 0.75
 		},
-		"hideout-shade": {
-			"$value": 0.16
-		},
 		"hideout-plank": {
 			"$value": 0.07
 		},
@@ -3042,9 +3000,6 @@
 		},
 		"hideout-stars": {
 			"$value": 0
-		},
-		"hideout-sun": {
-			"$value": 1
 		},
 		"hideout-beam": {
 			"$value": 0.22
@@ -3231,24 +3186,6 @@
 		},
 		"modal": {
 			"$value": 1100
-		},
-		"toast": {
-			"$value": 1200
-		}
-	},
-	"breakpoint": {
-		"$type": "dimension",
-		"sm": {
-			"$value": "30rem"
-		},
-		"md": {
-			"$value": "48rem"
-		},
-		"lg": {
-			"$value": "64rem"
-		},
-		"xl": {
-			"$value": "80rem"
 		}
 	},
 	"system-color": {
