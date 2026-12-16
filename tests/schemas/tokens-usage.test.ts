@@ -33,16 +33,45 @@ const SET_BY_SCRIPT = [
 	'--dd-map-companion-y'
 ];
 
+/*
+ * Tokens nothing reads, kept on purpose (Q-16): a step of a scale whose other steps are read. Any
+ * other token must be read by a style or a script, by a tool, or be part of another token.
+ */
+const KEPT_UNREAD = [
+	// The layer every other one is counted from: the floor of the scale of the z-indexes.
+	'--dd-z-index-base',
+	// The wide step of the spacing of the interface text, beside `base`: a scale of two steps.
+	'--dd-letter-spacing-wide',
+	'--dd-word-spacing-wide'
+];
+/** The tools that cannot read CSS read the resolved tokens by name (`token-values.json`). */
+const TOOLS_DIR = 'tools';
+const TOOL_SOURCE = /\.(js|json)$/;
+const TOKEN_FILES = [
+	'tokens/primitives.tokens.json',
+	'tokens/semantic.tokens.json',
+	'tokens/themes/dark.tokens.json'
+];
+const PREFIX = '--dd-';
+
 const READ = /var\(\s*(--dd-[a-z0-9-]+)/g;
 const DECLARED = /(?<![\w(-])(--dd-[a-z0-9-]+)\s*:/g;
 const QUOTED = /['"`](--dd-[a-z0-9-]+)['"`]/g;
+/** `{size.scene-min}` in the value of another token. */
+const REFERENCE = /\{([a-z0-9.-]+)\}/g;
+/** `'color-surface-base'`, or `"dark.color-surface-base"` in the configuration of the icons. */
+const TOOL_NAME = /['"](?:light\.|dark\.)?([a-z][a-z0-9-]*)['"]/g;
 
-function sourceFiles(dir: string): string[] {
+function filesIn(dir: string, kept: RegExp): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const path = join(dir, entry.name);
-		if (entry.isDirectory()) return SKIPPED_DIRS.has(entry.name) ? [] : sourceFiles(path);
-		return STYLE_SOURCE.test(entry.name) && !TEST_FILE.test(entry.name) ? [path] : [];
+		if (entry.isDirectory()) return SKIPPED_DIRS.has(entry.name) ? [] : filesIn(path, kept);
+		return kept.test(entry.name) && !TEST_FILE.test(entry.name) ? [path] : [];
 	});
+}
+
+function sourceFiles(dir: string): string[] {
+	return filesIn(dir, STYLE_SOURCE);
 }
 
 function namesIn(text: string, pattern: RegExp): string[] {
@@ -79,5 +108,39 @@ describe('the custom properties read by the styles', () => {
 			expect(writtenByScripts.has(name), name).toBe(true);
 			expect(tokens.has(name), name).toBe(false);
 		}
+	});
+});
+
+const readBySources = new Set(sources.flatMap(({ text }) => namesIn(text, READ)));
+const composing = new Set(
+	TOKEN_FILES.flatMap((file) =>
+		namesIn(readFileSync(file, 'utf8'), REFERENCE).map(
+			(path) => `${PREFIX}${path.replaceAll('.', '-')}`
+		)
+	)
+);
+const readByTools = new Set(
+	filesIn(TOOLS_DIR, TOOL_SOURCE).flatMap((file) =>
+		namesIn(readFileSync(file, 'utf8'), TOOL_NAME).map((name) => `${PREFIX}${name}`)
+	)
+);
+const read = new Set([...readBySources, ...writtenByScripts, ...composing, ...readByTools]);
+
+describe('the design tokens, light and dark', () => {
+	it('are each read by a style, a script or a tool, or part of another token', () => {
+		const unread = [...tokens].filter((name) => !read.has(name) && !KEPT_UNREAD.includes(name));
+		expect(unread).toEqual([]);
+	});
+
+	it('keep unread on purpose only tokens that exist and that nothing reads', () => {
+		for (const name of KEPT_UNREAD) {
+			expect(tokens.has(name), name).toBe(true);
+			expect(read.has(name), name).toBe(false);
+		}
+	});
+
+	it('see the tokens a tool reads by name', () => {
+		expect(readByTools.has('--dd-color-surface-base')).toBe(true);
+		expect(readByTools.has('--dd-color-companion-line')).toBe(true);
 	});
 });

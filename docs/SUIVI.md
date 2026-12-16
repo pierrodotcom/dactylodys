@@ -27,7 +27,7 @@ Mis à jour à la fin de chaque lot. Garder court : ce qui est terminé depuis p
 | Tests e2e fiables | Q-06, Q-13 | Fait (ADR-087) : 51 min au calme au lieu de 119 ; restent des échecs WebKit sous la charge d'un autre projet (poste : Avast, ports), et un défaut de l'espace adulte (bouton Retour du navigateur, lot « espace adulte ») |
 | Le jeu ne lâche pas l'enfant | E-01, E-02, E-03 d, E-12, E-23 | Fait (ADR-079) |
 | Données de l'enfant | Q-01, Q-02, Q-08, Q-14, Q-22, E-16 | Fait (ADR-080) |
-| Tout tient à l'écran | E-03, E-05, E-08, E-10, E-20 | Fait (ADR-085) ; restent « Réparer un message » au texte le plus grand avec un mot long, et un champ de leçon qui nomme les touches travaillées (leçons 26 à 30) |
+| Tout tient à l'écran | E-03, E-05, E-08, E-10, E-20 | Fait (ADR-085) ; « Réparer un message » au texte le plus grand : mot entier vérifié, mise en page à choisir par le porteur (texte au-dessus de l'image ?) ; reste un champ de leçon qui nomme les touches travaillées (leçons 26 à 30) |
 | Bilan en étapes | E-04, P-03 (correction 2), P-11, P-21 | Fait (ADR-086) ; E-19 (trois écrans très longs) : fait (ADR-098, mondes terminés repliés sur la carte et dans « L'histoire jusqu'ici », liens de « Mon compagnon ») |
 | Clavier dessiné lisible | E-06, E-07, E-11 (capture au porteur), E-21, E-22, E-24 | Fait (ADR-089, profil version 17) |
 | L'aide qui s'efface, le Mac | P-07 (corrections 1 et 2), P-09, phrase « pas encore vérifié sur un vrai Mac » | Fait (ADR-090) ; reste le dessin du clavier Mac, après une trace sur un vrai Mac |
@@ -35,7 +35,7 @@ Mis à jour à la fin de chaque lot. Garder court : ce qui est terminé depuis p
 | Réglages rangés | Demande du porteur du 2026-11-14 (boutons alignés, familles), E-16, E-17, E-18, pseudo unique (demande du 2026-11-15) | Fait (ADR-083) |
 | Ordre des leçons, révision, durée | P-10, P-18, P-14, P-03, P-02, P-15, P-11, P-24 | Ordre des leçons : fait (ADR-081, profil version 15). Durée des parties, phrase entière, Retour arrière selon le monde : fait (ADR-084, profil version 16). Bilan qui propose de consolider et partie aidée : fait (ADR-086). Grand tour de fin de monde et son tampon : fait (ADR-088). Restent : P-18 et P-14 avec la campagne de voix ; « Mes touches apprivoisées » (I-8) et « Le carnet à recopier » (I-1) à décider |
 | Textes et typographie | C-01 à C-07, C-09, C-10, C-11, C-13, C-15, C-16, C-17, P-20 (rappel compté en caractères), F4 et F8 de la relecture de l'ordre des leçons | Fait (ADR-094) ; restent la relecture des 30 textes du monde 6 par le porteur et la typographie des textes du contenu |
-| Crédits, hors-ligne, outillage | C-08, C-12, Q-07, Q-11, Q-10, Q-16, Q-19 à Q-21, Q-27, E-13, E-14 | Fait (ADR-078) ; Q-07 a-b-c fait (ADR-099 : une mise à jour ne retélécharge que ce qui a changé) ; restent trois règles typées dans `state/`, jetons inutilisés |
+| Crédits, hors-ligne, outillage | C-08, C-12, Q-07, Q-11, Q-10, Q-16, Q-19 à Q-21, Q-27, E-13, E-14 | Fait (ADR-078) ; Q-07 a-b-c fait (ADR-099 : une mise à jour ne retélécharge que ce qui a changé)  ; règles typées dans `state/` et jetons inutilisés faits (2026-12-16) |
 | Espace adulte | E-09, E-13, E-14, E-15, P-17, P-23 | Fait (ADR-091, profil version 18) |
 | Consignes courtes et textes dits | P-12, P-13, P-19, C-07 (consignes) | Fait (ADR-092) ; reste la campagne de voix du porteur |
 | Doigtés réduits | § 5 de l'audit de pédagogie (deux index, six doigts) | Fait (ADR-093, profil version 19) ; relecture par un ergothérapeute à demander |

@@ -63,7 +63,7 @@ function toVersion3(record: StoredRecord): StoredRecord {
 	const progress = record['progress'];
 	const chars = isRecord(progress) ? progress['chars'] : undefined;
 	if (!isRecord(progress) || !isRecord(chars)) return { ...record, schemaVersion: 3 };
-	const withRecentPlays = Object.entries(chars).map(([char, totals]) => [
+	const withRecentPlays = Object.entries(chars).map(([char, totals]): [string, unknown] => [
 		char,
 		isRecord(totals) ? { recent: firstRecentPlays(totals), ...totals } : totals
 	]);
@@ -130,7 +130,7 @@ function toVersion8(record: StoredRecord): StoredRecord {
 	const progress = record['progress'];
 	const chars = isRecord(progress) ? progress['chars'] : undefined;
 	if (!isRecord(progress) || !isRecord(chars)) return { ...record, schemaVersion: 8 };
-	const withLatency = Object.entries(chars).map(([char, totals]) => [
+	const withLatency = Object.entries(chars).map(([char, totals]): [string, unknown] => [
 		char,
 		withUnknownLatency(totals)
 	]);

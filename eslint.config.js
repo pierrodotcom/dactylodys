@@ -133,13 +133,6 @@ export default defineConfig(
 		extends: [ts.configs.recommendedTypeChecked],
 		languageOptions: {
 			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }
-		},
-		rules: {
-			// Not met yet by `state/` (journal.ts, migrations.ts, stores.ts: ten places): to turn on
-			// with the lot that corrects them, then delete these three lines.
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/prefer-promise-reject-errors': 'off',
-			'@typescript-eslint/restrict-template-expressions': 'off'
 		}
 	}
 );

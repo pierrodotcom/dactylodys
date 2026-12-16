@@ -2,8 +2,9 @@ import { expect as baseExpect, test, type Locator, type Page } from '@playwright
 import type { StarCount } from '../src/lib/engine/progression/types';
 import { seededRng } from '../src/lib/engine/progression/test-support';
 import { GAMES } from '../src/lib/games/registry';
-import { withAdultWords, withGhost } from '../src/lib/state/profile';
+import { updateSettings, withAdultWords, withGhost } from '../src/lib/state/profile';
 import type { Profile, SessionRecord } from '../src/lib/state/types';
+import { toTargetUnits } from '../src/lib/ui/components/target-text';
 import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
@@ -364,8 +365,10 @@ for (const worldIndex of [1, 2]) {
 	);
 }
 
-// The fifth lesson of the kitchen proposes the tower, whose text zone is the narrowest, and its
-// game always has more characters than the reminder waits for (it never shows after the last group).
+// The fifth lesson of the kitchen proposes the tower, whose text zone is the narrowest. The reminder
+// never shows after the last group: the exercise of this seed has enough characters before it (a
+// random one may have only 19 of the 20 the reminder waits for, L-204).
+const REMINDER_SEED = 1;
 test(
 	'does not move the keyboard when the reminder to look at the screen shows',
 	CHROMIUM_ONLY,
@@ -385,6 +388,7 @@ test(
 		await openPage(page, '/jouer');
 		await installProfile(page, child);
 		await reloadPage(page);
+		await seedExercises(page, REMINDER_SEED);
 		await page.getByRole('button', { name: child.name }).click();
 		await page.getByRole('button', { name: kitchen.title }).click();
 		await throughStory(page, page.locator('button[data-proposed]'));
@@ -700,6 +704,104 @@ async function startLongestPlay(
 	);
 }
 
+interface RepairLesson extends Lesson {
+	repair: { maxPending: number };
+}
+
+/** The games of the world of « Réparer un message »: each one shows a group begun with a mistake. */
+const REPAIRS_GAMES =
+	readJson<{ worlds: { gameIds: string[]; lessons: Lesson[] }[] }>(
+		'content/fr/progression/azerty-decouverte.json'
+	).worlds.find((world) => world.lessons.some((lesson) => lesson.id === REPAIRS.id))?.gameIds ?? [];
+/** The most characters written by mistake at the end of a line of « Réparer un message ». */
+const MAX_PENDING = (REPAIRS as RepairLesson).repair.maxPending;
+const graphemeSegmenter = new Intl.Segmenter('fr', { granularity: 'grapheme' });
+
+function graphemesOf(text: string): string[] {
+	return [...graphemeSegmenter.segment(text)].map((part) => part.segment);
+}
+
+/** Characters of the widest unit of a text as it is shown: a word, with the signs kept beside it. */
+function widestUnit(text: string): number {
+	return Math.max(
+		...toTargetUnits(graphemesOf(text)).map((unit) =>
+			unit.reduce((sum, group) => sum + group.cells.length, 0)
+		)
+	);
+}
+
+/**
+ * A play of « Réparer un message » is one of its texts, in turn (ADR-073): the number of plays
+ * that brings the text whose first line, always to repair, holds the longest word.
+ */
+const LONGEST_WORD_PLAYS = (() => {
+	const texts = readJson<{ texts: { lessonId: string; lines: string[] }[] }>(
+		'content/fr/texts/base.json'
+	).texts.filter((entry) => entry.lessonId === REPAIRS.id);
+	const widths = texts.map((entry) =>
+		widestUnit(entry.lines.length > 1 ? `${entry.lines[0]}\n` : (entry.lines[0] ?? ''))
+	);
+	return widths.indexOf(Math.max(...widths));
+})();
+
+/** A child who has played « Réparer un message » that many times, with the largest text. */
+function childWithLargestText(plays: number): Profile {
+	const before = childBefore(REPAIRS);
+	const lessons = {
+		...before.progress.lessons,
+		[REPAIRS.id]: { bestAccuracy: 0, stars: 0, attempts: plays, lastPlayedAt: 1 } as const
+	};
+	return updateSettings(
+		{ ...before, progress: { ...before.progress, lessons } },
+		{ textScale: 'xl' }
+	);
+}
+
+/** Characters of the widest unit on screen, the wrong ones to erase included. */
+function widestUnitShown(page: Page): Promise<number> {
+	return page
+		.locator('.target-text .text')
+		.evaluate((text) =>
+			Math.max(
+				...[...text.querySelectorAll('.unit')].map((unit) => unit.querySelectorAll('.cell').length)
+			)
+		);
+}
+
+/**
+ * Opens the game of « Réparer un message » on a first line whose longest word ends with the most
+ * characters to erase: the seeds are tried in turn, the game left for the map between two.
+ */
+async function startRepairOfLongestWord(page: Page, gameId: string) {
+	for (const seed of SEEDS) {
+		await openIntro(page, REPAIRS);
+		await seedExercises(page, seed);
+		await page.locator(`button[data-game="${gameId}"]`).click();
+		await expectGroup(page);
+		const label = (await groupLabel(page).textContent()) ?? '';
+		const text = (ERASE_LABEL.exec(label) ?? GROUP_LABEL.exec(label))?.groups?.['text'] ?? '';
+		if ((await widestUnitShown(page)) === widestUnit(text) + MAX_PENDING) return;
+		await page.keyboard.press('Escape');
+		await button(page, message('game_shared_quit')).click();
+		await expect(heading(page, message('play_map_title'))).toBeVisible();
+	}
+	throw new Error(`No first line of « ${REPAIRS.title} » ends its longest word with a mistake`);
+}
+
+/** Every unit of the text to type whole in its window: no word cut at a side. */
+async function expectWordsWhole(page: Page, what: string) {
+	const cut = await page.locator('.target-text .text').evaluate((text, subpixel) => {
+		const window = text.getBoundingClientRect();
+		return [...text.querySelectorAll('.unit')]
+			.filter((unit) => {
+				const box = unit.getBoundingClientRect();
+				return box.left < window.left - subpixel || box.right > window.right + subpixel;
+			})
+			.map((unit) => unit.textContent ?? '');
+	}, SUBPIXEL);
+	expect(cut, `${what}: words cut`).toEqual([]);
+}
+
 /** Groups of the longest play of the train in the lesson of the digits (ADR-094). */
 const TRAIN_LONGEST_PLAY = 10;
 
@@ -773,6 +875,29 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 					await page.locator('button[data-proposed]').click();
 					await expectGroup(page);
 					await expectGameInSight(page, lesson.title);
+				});
+			}
+
+			// The largest text (80 pixels) and the longest word of the lesson, with what to erase at its
+			// end (ADR-085): too wide beside the picture, the text goes under it, whole.
+			for (const gameId of REPAIRS_GAMES) {
+				test(`keeps the longest word of « ${REPAIRS.title} » whole in ${gameId} at the largest text, the text and Pause in view`, async ({
+					page
+				}) => {
+					await reachMapAs(page, childWithLargestText(LONGEST_WORD_PLAYS));
+					await startRepairOfLongestWord(page, gameId);
+					const what = `${gameId}, largest text, longest word`;
+					await settle(page);
+					expect(await page.evaluate(() => Math.round(scrollY)), `${what}: opened at its top`).toBe(
+						0
+					);
+					const sideways = await page.evaluate(
+						() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+					);
+					expect(sideways, `${what}: nothing scrolls sideways`).toBeLessThanOrEqual(SUBPIXEL);
+					await expectInSight(page, button(page, message('game_shared_pause')), `${what}: Pause`);
+					await expectInSight(page, page.locator('.target-text .text'), `${what}: text`);
+					await expectWordsWhole(page, what);
 				});
 			}
 

@@ -61,7 +61,7 @@ export function sessionPaces(sessions: readonly SessionRecord[]): number[] {
 
 /** The days with this one added in its place; the same list when it is already there. */
 export function addPracticeDay(days: readonly string[], day: string): readonly string[] {
-	if (!isLocalDay(day)) throw new RangeError(`not a day written YYYY-MM-DD: ${day}`);
+	if (!isLocalDay(day)) throw new RangeError(`not a day written YYYY-MM-DD: ${String(day)}`);
 	if (days.includes(day)) return days;
 	return [...days, day].sort();
 }
