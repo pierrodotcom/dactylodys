@@ -365,8 +365,10 @@ for (const worldIndex of [1, 2]) {
 	);
 }
 
-// The fifth lesson of the kitchen proposes the tower, whose text zone is the narrowest, and its
-// game always has more characters than the reminder waits for (it never shows after the last group).
+// The fifth lesson of the kitchen proposes the tower, whose text zone is the narrowest. The reminder
+// never shows after the last group: the exercise of this seed has enough characters before it (a
+// random one may have only 19 of the 20 the reminder waits for, L-204).
+const REMINDER_SEED = 1;
 test(
 	'does not move the keyboard when the reminder to look at the screen shows',
 	CHROMIUM_ONLY,
@@ -386,6 +388,7 @@ test(
 		await openPage(page, '/jouer');
 		await installProfile(page, child);
 		await reloadPage(page);
+		await seedExercises(page, REMINDER_SEED);
 		await page.getByRole('button', { name: child.name }).click();
 		await page.getByRole('button', { name: kitchen.title }).click();
 		await throughStory(page, page.locator('button[data-proposed]'));
