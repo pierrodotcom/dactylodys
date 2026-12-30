@@ -46,6 +46,8 @@
 		voice: VoicePlayer;
 		/** The chosen game could not be loaded. */
 		loadFailed: boolean;
+		/** A game is on its way: its button, busy, asks for nothing more. */
+		busy?: boolean;
 		/** What passing the lesson earns, when the child does not own it yet. */
 		prize: RewardDefinition | null;
 		/** A passed lesson whose pace was kept: the child may race the ghost (ADR-022). */
@@ -90,6 +92,7 @@
 		still,
 		voice,
 		loadFailed,
+		busy = false,
 		prize,
 		canRace,
 		erasingNew = false,
@@ -332,6 +335,7 @@
 				proposed={gameId}
 				reveal={null}
 				tiles
+				{busy}
 				onplay={(id) => onplay(id, canRace && race)}
 			/>
 

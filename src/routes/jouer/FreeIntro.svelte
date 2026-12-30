@@ -11,11 +11,13 @@
 		gameId: string;
 		/** The chosen game could not be loaded. */
 		loadFailed: boolean;
+		/** A game is on its way: its button, busy, asks for nothing more. */
+		busy?: boolean;
 		onplay: (gameId: string) => void;
 		onback: () => void;
 	}
 
-	let { games, gameId, loadFailed, onplay, onback }: Props = $props();
+	let { games, gameId, loadFailed, busy = false, onplay, onback }: Props = $props();
 </script>
 
 <!-- The free practice: no lesson, no keys to learn, only a game to choose. -->
@@ -29,7 +31,7 @@
 	{#if loadFailed}
 		<p class="warning" role="alert">{m.play_game_load_error()}</p>
 	{/if}
-	<GamePicker {games} proposed={gameId} {onplay} />
+	<GamePicker {games} proposed={gameId} {busy} {onplay} />
 </ScreenFrame>
 
 <style>

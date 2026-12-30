@@ -155,9 +155,11 @@
 	} from './lesson-outcome';
 	import { ghostGreetingFor, raceGhostFor } from './race';
 	import LessonResult from './LessonResult.svelte';
+	import LoadingNotice from './LoadingNotice.svelte';
 	import { focusLessonId, followingLessonId, layoutMap, worldOfLesson } from './map';
 	import NewPlayer from './NewPlayer.svelte';
 	import { platformFromUserAgent } from './player';
+	import { createPlayRequests } from './play-requests';
 	import PlayerSelect from './PlayerSelect.svelte';
 	import { PLAY_RULES } from './play-rules';
 	import RewardNews from './RewardNews.svelte';
@@ -260,6 +262,9 @@
 	let ActiveGame = $state.raw<Component<GameProps> | null>(null);
 	let activeGameId = $state('');
 	let gameLoadFailed = $state(false);
+	/** The files of a game asked for are on their way: the buttons that start one are busy. */
+	let gameLoading = $state(false);
+	const playRequests = createPlayRequests((waiting) => (gameLoading = waiting));
 	/** The help quest being played. */
 	let helpRun = $state.raw<HelpQuest | null>(null);
 	let helpDone = $state.raw<HelpDoneView | null>(null);
@@ -332,6 +337,8 @@
 	function go(event: FlowEvent) {
 		const next = transition(screen, event);
 		if (next === screen) return;
+		// A game still on its way was asked for on the screen the child leaves.
+		playRequests.giveUp();
 		screen = next;
 		// Each screen opens at its top, whatever the one before was scrolled to; the map and the
 		// lesson screen then bring the lesson to play and its games into view themselves.
@@ -834,6 +841,7 @@
 
 	/** A picture of a game was chosen on the lesson screen: it is kept, and the lesson starts with it. */
 	function playLesson(worldId: string, lessonId: string, gameId: string, race: boolean) {
+		if (playRequests.isWaiting()) return;
 		chooseGame(worldId, lessonId, gameId);
 		void beginGame(lessonId, { type: 'start' }, gameId, race);
 	}
@@ -899,29 +907,47 @@
 		};
 	}
 
-	/** Loads the game and the banks; `null` when the game could not be loaded. */
+	/**
+	 * Loads the game and the banks, while the child is told to wait. `given-up`: the child went to
+	 * another screen meanwhile, or a game is already on its way; nothing must happen then.
+	 */
 	async function loadGame(
 		definition: GameDefinition,
 		source: ProgressionDefinition
-	): Promise<LoadedBanks | null> {
+	): Promise<LoadedBanks | 'failed' | 'given-up'> {
+		const request = playRequests.ask();
+		if (request === null) return 'given-up';
 		try {
 			const [module, loaded] = await Promise.all([
 				definition.load(),
 				settleWithin(requestBanks(source), PLAY_RULES.bankLoadTimeoutMs, {})
 			]);
+			if (!request.isWanted()) return 'given-up';
 			ActiveGame = module.default;
 			activeGameId = definition.id;
 			gameLoadFailed = false;
 			return loaded;
 		} catch {
+			if (!request.isWanted()) return 'given-up';
 			gameLoadFailed = true;
-			return null;
+			return 'failed';
+		} finally {
+			request.close();
 		}
 	}
 
-	/** `gameId`: the picture the child took; without it (a replay) the game proposed for the lesson. */
-	async function beginGame(lessonId: string, event: FlowEvent, gameId?: string, race = false) {
-		if (!profile || !progression) return;
+	/**
+	 * `gameId`: the picture the child took; without it (a replay) the game proposed for the lesson.
+	 * `putOff`: what the play before won of the story, kept for after this one.
+	 */
+	async function beginGame(
+		lessonId: string,
+		event: FlowEvent,
+		gameId?: string,
+		race = false,
+		putOff: readonly StoryMoment[] = []
+	) {
+		if (!profile || !progression || playRequests.isWaiting()) return;
 		const world = worldOfLesson(progression, lessonId);
 		const definition = world
 			? ((gameId === undefined ? undefined : findGame(gameId)) ?? gameFor(world, lessonId, profile))
@@ -936,7 +962,8 @@
 			void commit((current) => withGames(current, worldId, lessonId, gameChosen));
 		}
 		const banks = await loadGame(definition, progression);
-		if (banks === null) {
+		if (banks === 'given-up') return;
+		if (banks === 'failed') {
 			if (event.type === 'replay') go({ type: 'back-to-map' });
 			return;
 		}
@@ -971,7 +998,7 @@
 			: null;
 		raceGreeting = ghostGreetingFor(profile, lessonId);
 		gameSupport = support;
-		if (storyPutOff?.lessonId !== lessonId) storyPutOff = null;
+		storyPutOff = putOff.length > 0 ? { lessonId, moments: putOff } : null;
 		gamePaused = false;
 		playClock = startPlaying(playClock, now());
 		go(event);
@@ -989,10 +1016,8 @@
 	 * proposed first, and the story must not be lost to it.
 	 */
 	function replayLesson(lessonId: string) {
-		if (result?.lessonId === lessonId && result.story.length > 0) {
-			storyPutOff = { lessonId, moments: result.story };
-		}
-		void beginGame(lessonId, { type: 'replay' });
+		const putOff = result?.lessonId === lessonId ? result.story : [];
+		void beginGame(lessonId, { type: 'replay' }, undefined, false, putOff);
 	}
 
 	async function finishGame(lessonId: string, outcome: GameOutcome) {
@@ -1134,7 +1159,7 @@
 		const definition = world ? gameFor(world, quest.lessonId, profile) : undefined;
 		if (!world || !definition) return;
 		const banks = await loadGame(definition, progression);
-		if (banks === null) return;
+		if (banks === 'given-up' || banks === 'failed') return;
 		try {
 			exercise = generateHelpExercise(progression, quest, HELP_QUEST_RULES, Math.random, {
 				...banks,
@@ -1185,7 +1210,8 @@
 		const definition = findGame(gameId);
 		if (!definition) return;
 		const words = freeWords;
-		if ((await loadGame(definition, progression)) === null) return;
+		const loaded = await loadGame(definition, progression);
+		if (loaded === 'given-up' || loaded === 'failed') return;
 		exercise = generateFreeExercise(words, FREE_PRACTICE_RULES, Math.random);
 		raceGhost = null;
 		gamePaused = false;
@@ -1351,6 +1377,7 @@
 			{voice}
 			onopen={openLesson}
 			onhelp={startHelp}
+			busy={gameLoading}
 			onstory={story ? () => go({ type: 'open-story-so-far' }) : undefined}
 			onfree={freeWords.length > 0 && freeWorld ? openFree : undefined}
 			onchangeplayer={changePlayer}
@@ -1409,6 +1436,7 @@
 				still={isMotionReduced(profile.settings, systemPrefersReduced)}
 				{voice}
 				loadFailed={gameLoadFailed}
+				busy={gameLoading}
 				prize={prizeOfLesson(catalogue, lessonId, owned)}
 				erasingNew={isErasingNew(
 					profile.settings.errorPolicy,
@@ -1459,6 +1487,7 @@
 			onlater={() => (nameLater = true)}
 			onnext={playNext}
 			onreplay={() => replayLesson(lessonId)}
+			busy={gameLoading}
 			onmap={() => go({ type: 'back-to-map' })}
 			onbreak={takeBreak}
 		/>
@@ -1506,6 +1535,7 @@
 			games={gameOptions(freeWorld)}
 			gameId={selectedGame(freeWorld, profile.lastGameByWorld)?.id ?? ''}
 			loadFailed={gameLoadFailed}
+			busy={gameLoading}
 			onplay={startFree}
 			onback={() => go({ type: 'back-to-map' })}
 		/>
@@ -1568,6 +1598,7 @@
 		{/if}
 	{/if}
 </main>
+<LoadingNotice loading={gameLoading} />
 
 <style>
 	main {

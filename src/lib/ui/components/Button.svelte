@@ -84,4 +84,10 @@
 		opacity: var(--dd-opacity-disabled);
 		cursor: not-allowed;
 	}
+
+	/* Busy: it keeps the focus it has, so that a child at the keyboard is not sent elsewhere. */
+	button[aria-disabled='true'] {
+		opacity: var(--dd-opacity-disabled);
+		cursor: progress;
+	}
 </style>

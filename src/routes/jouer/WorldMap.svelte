@@ -43,6 +43,8 @@
 		voice: VoicePlayer;
 		onopen: (lessonId: string) => void;
 		onhelp: () => void;
+		/** A game is on its way: its button, busy, asks for nothing more. */
+		busy?: boolean;
 		/** Opens the travel notebook; absent when the progression has no story. */
 		onstory?: () => void;
 		/** Opens the free practice of the words of the adult; absent without any word. */
@@ -61,6 +63,7 @@
 		voice,
 		onopen,
 		onhelp,
+		busy = false,
 		onstory,
 		onfree,
 		onchangeplayer,
@@ -228,7 +231,7 @@
 						<kbd id="help-key" class="key lost-key" data-help-key>{helpKey}</kbd>
 					</div>
 					<div class="help-actions">
-						<Button onclick={onhelp}>{m.play_help_yes()}</Button>
+						<Button onclick={onhelp} aria-disabled={busy || undefined}>{m.play_help_yes()}</Button>
 						<Button variant="secondary" onclick={postponeHelp}>{m.play_help_later()}</Button>
 					</div>
 				</section>

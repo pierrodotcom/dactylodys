@@ -18,9 +18,18 @@
 		reveal?: Attachment<HTMLElement> | null;
 		/** Wide tiles that share the width of the row, each picture beside its title. */
 		tiles?: boolean;
+		/** The game taken is on its way: the pictures, busy, ask for nothing more. */
+		busy?: boolean;
 	}
 
-	let { games, proposed, onplay, reveal = revealInView, tiles = false }: Props = $props();
+	let {
+		games,
+		proposed,
+		onplay,
+		reveal = revealInView,
+		tiles = false,
+		busy = false
+	}: Props = $props();
 
 	const ordered = $derived([
 		...games.filter((game) => game.value === proposed),
@@ -44,8 +53,9 @@
 				class="game"
 				data-proposed={isProposed || undefined}
 				data-game={game.value}
+				aria-disabled={busy || undefined}
 				{@attach isProposed ? focusOnMountInPlace : undefined}
-				onclick={() => onplay(game.value)}
+				onclick={() => !busy && onplay(game.value)}
 			>
 				<span class="picture" aria-hidden="true">
 					<GamePicture gameId={game.value} />
@@ -98,6 +108,11 @@
 		outline-width: var(--dd-border-width-target);
 		outline-color: var(--dd-color-focus-ring);
 		outline-offset: var(--dd-border-width-thick);
+	}
+
+	.game[aria-disabled='true'] {
+		opacity: var(--dd-opacity-disabled);
+		cursor: progress;
 	}
 
 	.picture {
