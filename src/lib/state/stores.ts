@@ -203,6 +203,11 @@ function openDatabase(name: string): Promise<IDBDatabase> {
 	});
 }
 
+/** What a browser answers to a transaction asked of a closed connection. */
+function isClosedConnection(error: unknown): boolean {
+	return error instanceof Error && error.name === 'InvalidStateError';
+}
+
 export function createIndexedDbProfileStore(
 	options: IndexedDbProfileStoreOptions = {}
 ): IndexedDbProfileStore {
@@ -216,26 +221,41 @@ export function createIndexedDbProfileStore(
 		current?.then((database) => database.close()).catch(() => undefined);
 	}
 
+	function forget(closed: Promise<IDBDatabase>) {
+		if (connection === closed) connection = undefined;
+	}
+
 	function connect(): Promise<IDBDatabase> {
 		if (connection === undefined) {
 			const opening = openDatabase(databaseName).then((database) => {
 				database.onversionchange = release;
+				// The browser may cut the connection by itself: the next call opens another one.
+				database.onclose = () => forget(opening);
 				return database;
 			});
-			opening.catch(() => {
-				if (connection === opening) connection = undefined;
-			});
+			opening.catch(() => forget(opening));
 			connection = opening;
 		}
 		return connection;
+	}
+
+	/** A transaction on a live connection: one found closed, without a word, is opened again once. */
+	async function begin(mode: IDBTransactionMode): Promise<IDBTransaction> {
+		const opened = connect();
+		try {
+			return (await opened).transaction(PROFILES_STORE, mode);
+		} catch (error) {
+			if (!isClosedConnection(error)) throw error;
+			forget(opened);
+			return (await connect()).transaction(PROFILES_STORE, mode);
+		}
 	}
 
 	async function run<T>(
 		mode: IDBTransactionMode,
 		work: (store: IDBObjectStore) => Promise<T>
 	): Promise<T> {
-		const database = await connect();
-		const transaction = database.transaction(PROFILES_STORE, mode);
+		const transaction = await begin(mode);
 		const done = transactionDone(transaction);
 		done.catch(() => undefined);
 		let result: T;
