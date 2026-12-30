@@ -137,6 +137,8 @@
 	let field: KeyboardCaptureField | undefined = $state();
 	let pauseButton: HTMLElement | undefined;
 	let reported = false;
+	/** The last time the child was there: a key, or a group to type that appears or comes back. */
+	let lastSign = now();
 	const offerPause = pauseRequests();
 
 	// The race against the ghost: its clock runs only while a group is typed (`followGame`).
@@ -231,7 +233,12 @@
 
 	function dispatch(action: GameAction) {
 		// Read once: the time of a group, its pauses and the race are counted from the same moment.
-		const at = action.type === 'keystroke' ? action.keystroke.timestamp : now();
+		const at =
+			action.type === 'keystroke'
+				? action.keystroke.timestamp
+				: action.type === 'pause'
+					? (action.at ?? now())
+					: now();
 		const timed =
 			action.type === 'advance' || action.type === 'pause' || action.type === 'resume'
 				? { ...action, at }
@@ -264,6 +271,7 @@
 	}
 
 	function onRawEvent(event: RawInputEvent) {
+		lastSign = now();
 		if (event.capsLock !== undefined) capsLock = event.capsLock;
 		for (const keystroke of normalizer.push(event)) dispatch({ type: 'keystroke', keystroke });
 	}
@@ -279,6 +287,7 @@
 	}
 
 	function onWindowKeydown(event: KeyboardEvent) {
+		lastSign = now();
 		if (suspended) return;
 		if (event.key === 'Escape') {
 			if (event.repeat) return;
@@ -367,6 +376,20 @@
 		const waits = guide.mode === 'new-keys' || (guide.mode === 'none' && fadedTarget);
 		if (!typing || paused || !waits || guide.hesitationMs <= 0) return;
 		const timer = setTimeout(() => (hesitated = true), guide.hesitationMs);
+		return () => clearTimeout(timer);
+	});
+
+	// Nobody types any more: the game pauses, from the last sign of the child on. The time away counts
+	// neither as typing nor as a hesitation, and the pause waits for the child, without a word on it.
+	$effect(() => {
+		const idleMs = settings.idlePauseMs;
+		if (!typing || paused || idleMs === undefined) return;
+		lastSign = now();
+		let timer = setTimeout(function check() {
+			const left = idleMs - (now() - lastSign);
+			if (left > 0) timer = setTimeout(check, left);
+			else dispatch({ type: 'pause', at: lastSign });
+		}, idleMs);
 		return () => clearTimeout(timer);
 	});
 

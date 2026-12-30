@@ -43,6 +43,8 @@ export interface GameSettings {
 	readonly guide: GameGuide;
 	/** When the child is reminded to look at the screen; absent: never. */
 	readonly lookReminder?: LookReminderRule;
+	/** Milliseconds without a key after which the game pauses by itself; absent: never. */
+	readonly idlePauseMs?: number;
 	/** The surprise scenes of this game the child has unlocked, in order (ADR-032). */
 	readonly scenes: readonly string[];
 	/**

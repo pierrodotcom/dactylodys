@@ -1165,19 +1165,22 @@
 			charIndex={assets.charIndex}
 			geometry={assets.geometry}
 			fingering={assets.fingering}
-			settings={toGameSettings(
-				current.settings,
-				systemPrefersReduced,
-				guide,
-				PLAY_RULES.lookReminder,
-				unlockedScenes(
-					SCENE_SCHEDULE,
-					activeGameId,
-					passedLessonCount(progression, current.progress)
+			settings={{
+				...toGameSettings(
+					current.settings,
+					systemPrefersReduced,
+					guide,
+					PLAY_RULES.lookReminder,
+					unlockedScenes(
+						SCENE_SCHEDULE,
+						activeGameId,
+						passedLessonCount(progression, current.progress)
+					),
+					faded,
+					errorPolicy
 				),
-				faded,
-				errorPolicy
-			)}
+				idlePauseMs: PLAY_RULES.idlePauseMs
+			}}
 			{sounds}
 			playCount={Object.hasOwn(current.gamePlays, activeGameId)
 				? current.gamePlays[activeGameId]

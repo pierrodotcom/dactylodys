@@ -23,6 +23,7 @@ const VALID = {
 	earlyWorlds: 2,
 	maxWordLevel: 3,
 	bankLoadTimeoutMs: 3000,
+	idlePauseMs: 60000,
 	ghostPaceFactor: 0.9,
 	lookReminder: { firstAfterChars: 20, everyChars: 40 },
 	keyboardCheckCodes: ['KeyQ', 'KeyW']
@@ -42,6 +43,7 @@ describe('parsePlayRules', () => {
 			earlyWorlds: 2,
 			maxWordLevel: 3,
 			bankLoadTimeoutMs: 3000,
+			idlePauseMs: 60000,
 			ghostPaceFactor: 0.9,
 			lookReminder: { firstAfterChars: 20, everyChars: 40 },
 			keyboardCheckCodes: ['KeyQ', 'KeyW']
@@ -110,6 +112,7 @@ describe('parsePlayRules', () => {
 		['levels that go down', { ...VALID, wordLevels: { '8-9': [2, 1] } }],
 		['short words of no length', { ...VALID, shortWords: { beforeLesson: 12, maxLength: 0 } }],
 		['no wait for the banks', { ...VALID, bankLoadTimeoutMs: 0 }],
+		['a pause at once', { ...VALID, idlePauseMs: 0 }],
 		['a wait that is not a number', { ...VALID, bankLoadTimeoutMs: '3000' }],
 		['a ghost that does not move', { ...VALID, ghostPaceFactor: 0 }],
 		['a ghost faster than the child was', { ...VALID, ghostPaceFactor: 1.1 }],

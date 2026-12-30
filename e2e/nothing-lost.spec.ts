@@ -223,14 +223,18 @@ test.describe('a play typed to its end', () => {
 	});
 });
 
-/** With instant rewards: types every group, until the stars of the result. */
-async function typeToResult(page: Page) {
+/**
+ * With instant rewards: types every group, until the stars of the result; `typed`: how many
+ * characters of the group on screen are typed already.
+ */
+async function typeToResult(page: Page, typed = 0) {
 	const over = page.locator('[data-result-step]');
-	for (let group = 0; group < MOST_GROUPS; group++) {
+	for (let index = 0; index < MOST_GROUPS; index++) {
 		await expect(over.or(groupLabel(page).filter({ hasText: GROUP_LABEL })).first()).toBeVisible();
 		if (await over.isVisible()) break;
 		const text = (await groupLabel(page).textContent()) ?? '';
-		await page.keyboard.type(GROUP_LABEL.exec(text)?.groups?.['text'] ?? '');
+		const group = GROUP_LABEL.exec(text)?.groups?.['text'] ?? '';
+		await page.keyboard.type(group.slice(index === 0 ? typed : 0));
 	}
 	await throughResult(page);
 }
@@ -300,4 +304,27 @@ test.describe('a device that does not keep a play at once', () => {
 		await expect(page.getByText(message('play_result_save_error'))).toHaveCount(0);
 		await expect.poll(() => keptPlays(page, child)).toEqual([FIFTH.id]);
 	});
+});
+
+test('a child who goes away finds the game paused, and the time away is not counted', async ({
+	page
+}) => {
+	test.slow();
+	const AWAY_MS = 180_000;
+	await page.clock.install();
+	await setRewards(page, 'instant');
+	const child = await reachMap(page);
+	await startLesson(page, FIFTH);
+	const text = (await groupLabel(page).textContent()) ?? '';
+	await page.keyboard.type((GROUP_LABEL.exec(text)?.groups?.['text'] ?? '').charAt(0));
+
+	await page.clock.fastForward(AWAY_MS);
+
+	await expect(page.getByRole('dialog')).toContainText(message('game_shared_pause_title'));
+	await expect(button(page, message('game_shared_resume'))).toBeFocused();
+	await page.keyboard.press('Enter');
+	await typeToResult(page, 1);
+	await expect.poll(() => keptPlays(page, child)).toEqual([FIFTH.id]);
+	const [session] = (await storedRecord(page, child))?.['sessions'] as { durationMs: number }[];
+	expect(session?.durationMs).toBeLessThan(AWAY_MS / 2);
 });
