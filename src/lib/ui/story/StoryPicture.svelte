@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { onMount, type Component } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { STORY_ART_HEIGHT, STORY_ART_WIDTH, storyArtGroup, type StoryArtGroup } from './art-ids';
-	import { isMotionReduced, storyPhases, type StoryPhase, type StoryPictureSize } from './phase';
+	import {
+		isMotionReduced,
+		storyPhases,
+		type MotionRoot,
+		type StoryPhase,
+		type StoryPictureSize
+	} from './phase';
 	import CircuitArt from './art/CircuitArt.svelte';
 	import DinosaursArt from './art/DinosaursArt.svelte';
 	import KitchenArt from './art/KitchenArt.svelte';
@@ -30,15 +37,14 @@
 
 	let { art, size = 'large', phase }: Props = $props();
 
-	// Read once mounted, as prerendered pages know nothing of it. In calm motion the style sheet
-	// already shows `after` at once (app.css); this only spares drawing `before` under it.
-	let still = $state(false);
+	// The root is read once mounted, as prerendered pages know nothing of it; the setting of the
+	// system is followed. In calm motion the style sheet already shows `after` at once (app.css);
+	// this only spares drawing `before` under it.
+	let root = $state.raw<MotionRoot | null>(null);
 	onMount(() => {
-		still = isMotionReduced(
-			document.documentElement,
-			matchMedia('(prefers-reduced-motion: reduce)').matches
-		);
+		root = document.documentElement;
 	});
+	const still = $derived(root !== null && isMotionReduced(root, prefersReducedMotion.current));
 
 	const uid = $props.id();
 	const clipId = `story-page-${uid}`;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import type { VoicePlayer } from '$lib/audio/voice-types';
 	import type { ProgressionDefinition } from '$lib/engine/progression/types';
 	import type { Profile } from '$lib/state/types';
@@ -136,11 +137,9 @@
 
 	/** Shown, and allowed to walk, once it stands somewhere: it never walks in from a corner. */
 	let placed = $state(false);
-	let systemPrefersReduced = $state(false);
-	const still = $derived(isMotionReduced(profile.settings, systemPrefersReduced));
+	const still = $derived(isMotionReduced(profile.settings, prefersReducedMotion.current));
 
 	onMount(() => {
-		systemPrefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		// The bubble of a help quest keeps the focus it has; otherwise the proposed lesson takes it.
 		if (!asking && companionId !== null) lessonButtons[companionId]?.focus({ preventScroll: true });
 	});

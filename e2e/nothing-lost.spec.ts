@@ -328,3 +328,17 @@ test('a child who goes away finds the game paused, and the time away is not coun
 	const [session] = (await storedRecord(page, child))?.['sessions'] as { durationMs: number }[];
 	expect(session?.durationMs).toBeLessThan(AWAY_MS / 2);
 });
+
+test('the game turns calm when the system asks for less motion during the visit', async ({
+	page
+}) => {
+	await setRewards(page, 'instant');
+	await reachMap(page);
+	await startLesson(page, FIFTH);
+	const game = page.locator('.game[data-arrangement]');
+	await expect(game).not.toHaveAttribute('data-reduced-motion');
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(game).toHaveAttribute('data-reduced-motion', 'true');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await expect(game).not.toHaveAttribute('data-reduced-motion');
+});

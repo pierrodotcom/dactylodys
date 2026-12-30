@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack, type Component } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate, pushState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -211,7 +212,8 @@
 	let forgetFailed = $state(false);
 	let loadFailed = $state(false);
 	let saveState = $state<'idle' | 'saved' | 'error'>('idle');
-	let systemPrefersReduced = $state(false);
+	/** Followed while the page is open: a child may turn it on during the visit (audit N-08). */
+	const systemPrefersReduced = $derived(prefersReducedMotion.current);
 	let ActiveGame = $state.raw<Component<GameProps> | null>(null);
 	let activeGameId = $state('');
 	let gameLoadFailed = $state(false);
@@ -397,7 +399,6 @@
 	}
 
 	onMount(async () => {
-		systemPrefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		notices = createProfileNotices();
 		notices.listen(() => void readAgain());
 		useStore(withNotices(createIndexedDbProfileStore(), notices));
