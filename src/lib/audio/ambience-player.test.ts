@@ -129,8 +129,8 @@ describe('createAmbiencePlayer', () => {
 		]);
 	});
 
-	it('wakes a suspended audio context', () => {
-		const { context, player } = setup('suspended');
+	it.each(['suspended', 'interrupted'])('wakes an audio context that is %s', (state) => {
+		const { context, player } = setup(state);
 		player.update(PLAYING);
 		expect(context.resume).toHaveBeenCalledOnce();
 	});

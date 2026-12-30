@@ -1,3 +1,4 @@
+import { wake } from './context-state';
 import { SOUNDS, type SoundDefinition, type SoundId } from './sounds';
 
 export interface AudioParamLike {
@@ -40,8 +41,6 @@ export interface SoundPlayer {
 	dispose(): void;
 }
 
-const SUSPENDED_STATE = 'suspended';
-
 function createBrowserContext(): AudioContextLike {
 	return new AudioContext();
 }
@@ -79,9 +78,7 @@ export function createSoundPlayer(options: SoundPlayerOptions): SoundPlayer {
 			try {
 				if (!options.isEnabled()) return;
 				context ??= createContext();
-				if (context.state === SUSPENDED_STATE) {
-					Promise.resolve(context.resume()).catch(() => undefined);
-				}
+				wake(context);
 				scheduleSound(context, SOUNDS[sound]);
 			} catch {
 				// A missing or broken audio device must never disturb the game.

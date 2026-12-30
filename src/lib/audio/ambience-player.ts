@@ -1,4 +1,5 @@
 import { AMBIENCES, type AmbienceDefinition, type AmbienceId } from './ambience';
+import { wake } from './context-state';
 
 export interface RampedParamLike {
 	cancelScheduledValues(startTime: number): unknown;
@@ -66,7 +67,6 @@ export interface AmbiencePlayer {
 	dispose(): void;
 }
 
-const SUSPENDED_STATE = 'suspended';
 const MONO = 1;
 const LOWPASS = 'lowpass';
 
@@ -191,9 +191,7 @@ export function createAmbiencePlayer(options: AmbiencePlayerOptions = {}): Ambie
 					return;
 				}
 				context ??= createContext();
-				if (context.state === SUSPENDED_STATE) {
-					Promise.resolve(context.resume()).catch(() => undefined);
-				}
+				wake(context);
 				const definition = definitions[wanted];
 				const level = definition.volume * (state.voiceSpeaking ? definition.duckedShare : 1);
 				if (playing && playing.id !== wanted) fadeOut(context);
