@@ -118,6 +118,8 @@
 	import { answerToBrowser, isPlayGuard, needsEntry, PLAY_GUARD, wayBackOf } from './history';
 	import { fadedKeysFor, hesitationFor, isMotionReduced, toGameSettings } from './game-settings';
 	import { SCENE_SCHEDULE } from './scenes';
+	import { screenTitle } from './screen-title';
+	import { gameTitle } from '$lib/games/labels';
 	import { findGame } from '$lib/games/registry';
 	import KeyboardCheck from './KeyboardCheck.svelte';
 	import {
@@ -272,6 +274,15 @@
 	);
 	const freeWorld = $derived(
 		profile && progression ? freePracticeWorld(progression, profile) : undefined
+	);
+
+	/** Each screen has its own title, for a screen reader and among the tabs (audit N-09). */
+	const pageTitle = $derived(
+		screenTitle(screen, {
+			lesson: (id) => (progression ? findLesson(progression, id)?.title : undefined),
+			world: (id) => progression?.worlds.find((world) => world.id === id)?.title,
+			game: activeGameId === '' ? undefined : gameTitle(activeGameId)
+		})
 	);
 
 	let banksRequest: { progression: ProgressionDefinition; ready: Promise<LoadedBanks> } | null =
@@ -1219,7 +1230,7 @@
 />
 
 <svelte:head>
-	<title>{m.play_page_title({ appName: m.app_name() })}</title>
+	<title>{pageTitle}</title>
 </svelte:head>
 
 {#if profile && TOP_BAR_SCREENS.has(screen.name)}

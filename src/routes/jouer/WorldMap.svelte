@@ -9,7 +9,7 @@
 	import Button from '$lib/ui/components/Button.svelte';
 	import Companion from '$lib/ui/components/Companion.svelte';
 	import ListenButton from '$lib/ui/components/ListenButton.svelte';
-	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
+	import ScreenFrame, { SCREEN_TITLE_ID } from '$lib/ui/components/ScreenFrame.svelte';
 	import Stars from '$lib/ui/components/Stars.svelte';
 	import TrophyArt from '$lib/ui/companion/TrophyArt.svelte';
 	import { isInView, revealInView } from '$lib/ui/focus';
@@ -321,6 +321,7 @@
 											type="button"
 											class="node"
 											tabindex={lesson.id === companionId ? 0 : -1}
+											aria-describedby={lesson.id === layout.focusId ? SCREEN_TITLE_ID : undefined}
 											bind:this={lessonButtons[lesson.id]}
 											onclick={() => onopen(lesson.id)}
 											onfocus={() => (chosenId = lesson.id)}

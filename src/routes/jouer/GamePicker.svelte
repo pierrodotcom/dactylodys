@@ -2,6 +2,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import GamePicture from '$lib/games/GamePicture.svelte';
 	import { m } from '$lib/paraglide/messages.js';
+	import { SCREEN_TITLE_ID } from '$lib/ui/components/ScreenFrame.svelte';
 	import { focusOnMountInPlace, revealInView } from '$lib/ui/focus';
 	import type { GameOption } from './game-choice';
 
@@ -54,6 +55,7 @@
 				data-proposed={isProposed || undefined}
 				data-game={game.value}
 				aria-disabled={busy || undefined}
+				aria-describedby={isProposed ? SCREEN_TITLE_ID : undefined}
 				{@attach isProposed ? focusOnMountInPlace : undefined}
 				onclick={() => !busy && onplay(game.value)}
 			>

@@ -342,3 +342,25 @@ test('the game turns calm when the system asks for less motion during the visit'
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await expect(game).not.toHaveAttribute('data-reduced-motion');
 });
+
+test(
+	'each screen has its title, said with the button it opens on',
+	CHROMIUM_ONLY,
+	async ({ page }) => {
+		const titleOf = (screen: string) =>
+			message('play_screen_page_title', { screen, appName: message('app_name') });
+		await setRewards(page, 'instant');
+		await reachMap(page);
+		await expect(page).toHaveTitle(titleOf(message('play_map_title')));
+		await expect(lessonButton(page, FIFTH)).toBeFocused();
+		await expect(lessonButton(page, FIFTH)).toHaveAccessibleDescription(message('play_map_title'));
+
+		await openIntro(page, FIFTH);
+		await expect(page).toHaveTitle(titleOf(FIFTH.title));
+		await expect(proposedGame(page)).toBeFocused();
+		await expect(proposedGame(page)).toHaveAccessibleDescription(FIFTH.title);
+
+		await page.locator(`button[data-game="${DRAWING}"]`).click();
+		await expect(page).toHaveTitle(titleOf(message('game_drawing_title')));
+	}
+);
