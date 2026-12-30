@@ -364,3 +364,15 @@ test(
 		await expect(page).toHaveTitle(titleOf(message('game_drawing_title')));
 	}
 );
+
+test('a storage that never answers does not keep the child waiting', async ({ page }) => {
+	await page.clock.install();
+	await page.addInitScript(() => {
+		IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
+	});
+	await openPage(page, '/jouer');
+	await expect(page.getByText(message('play_loading'))).toBeVisible();
+	await page.clock.fastForward(10_000);
+	await expect(heading(page, message('play_players_title'))).toBeVisible();
+	await expect(page.getByText(message('play_storage_memory_note'))).toBeVisible();
+});

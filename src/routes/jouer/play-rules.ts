@@ -35,6 +35,8 @@ export interface PlayRules extends WordLimitRules {
 	readonly earlyWorlds: number;
 	/** Longest wait for the banks when a game starts; after that the child plays without them. */
 	readonly bankLoadTimeoutMs: number;
+	/** Longest wait for the profiles kept on the device; after that the child plays without them. */
+	readonly storageTimeoutMs: number;
 	/**
 	 * Time without a key after which the game pauses by itself: the child went away. The time away
 	 * is not counted as typing (audit N-07).
@@ -131,6 +133,7 @@ export function parsePlayRules(data: unknown): PlayRules {
 				'wordLevels',
 				'shortWords',
 				'bankLoadTimeoutMs',
+				'storageTimeoutMs',
 				'idlePauseMs',
 				'ghostPaceFactor',
 				'lookReminder',
@@ -175,6 +178,7 @@ export function parsePlayRules(data: unknown): PlayRules {
 		data['bankLoadTimeoutMs'],
 		'playRules.bankLoadTimeoutMs'
 	);
+	const storageTimeoutMs = expectPositive(data['storageTimeoutMs'], 'playRules.storageTimeoutMs');
 	const idlePauseMs = expectPositive(data['idlePauseMs'], 'playRules.idlePauseMs');
 
 	const ghostPaceFactor = data['ghostPaceFactor'];
@@ -206,6 +210,7 @@ export function parsePlayRules(data: unknown): PlayRules {
 		earlyWorlds,
 		...wordLimitRules,
 		bankLoadTimeoutMs,
+		storageTimeoutMs,
 		idlePauseMs,
 		ghostPaceFactor,
 		lookReminder,

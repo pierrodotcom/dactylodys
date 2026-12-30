@@ -79,6 +79,7 @@
 		Settings,
 		UnreadableProfile
 	} from '$lib/state/types';
+	import { answerWithin } from '$lib/state/storage-wait';
 	import { createWriteQueue } from '$lib/state/write-queue';
 	import { provideCompanionAppearance } from '$lib/ui/companion/appearance';
 	import { loadKeyboardAssets, type KeyboardAssets } from './assets';
@@ -414,9 +415,12 @@
 		notices.listen(() => void readAgain());
 		useStore(withNotices(createIndexedDbProfileStore(), notices));
 		try {
-			profiles = await store.list();
-			unreadable = await store.listUnreadable();
+			[profiles, unreadable] = await answerWithin(
+				Promise.all([store.list(), store.listUnreadable()]),
+				PLAY_RULES.storageTimeoutMs
+			);
 		} catch {
+			// Refused, or silent for too long: the game is played without it, and says so.
 			useStore(createMemoryProfileStore());
 			memoryOnly = true;
 		}

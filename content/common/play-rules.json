@@ -16,6 +16,7 @@
 		"maxLength": 7
 	},
 	"bankLoadTimeoutMs": 3000,
+	"storageTimeoutMs": 8000,
 	"idlePauseMs": 60000,
 	"ghostPaceFactor": 0.9,
 	"lookReminder": { "firstAfterChars": 20, "everyChars": 40 },
