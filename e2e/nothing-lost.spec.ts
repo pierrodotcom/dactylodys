@@ -34,7 +34,7 @@ interface Lesson {
 const LESSONS = readJson<{ worlds: { lessons: Lesson[] }[] }>(
 	'content/fr/progression/azerty-decouverte.json'
 ).worlds.flatMap((world) => world.lessons);
-const [FIRST, , , , FIFTH] = LESSONS as [Lesson, Lesson, Lesson, Lesson, Lesson];
+const [FIRST, , , , FIFTH, SIXTH] = LESSONS as [Lesson, Lesson, Lesson, Lesson, Lesson, Lesson];
 
 function button(page: Page, name: string): Locator {
 	return page.getByRole('button', { name, exact: true });
@@ -220,5 +220,84 @@ test.describe('a play typed to its end', () => {
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 		await expect(lessonButton(page, FIFTH)).toContainText(message('play_lesson_done'));
 		expect(await keptPlays(page, child)).toEqual([FIFTH.id]);
+	});
+});
+
+/** With instant rewards: types every group, until the stars of the result. */
+async function typeToResult(page: Page) {
+	const over = page.locator('[data-result-step]');
+	for (let group = 0; group < MOST_GROUPS; group++) {
+		await expect(over.or(groupLabel(page).filter({ hasText: GROUP_LABEL })).first()).toBeVisible();
+		if (await over.isVisible()) break;
+		const text = (await groupLabel(page).textContent()) ?? '';
+		await page.keyboard.type(GROUP_LABEL.exec(text)?.groups?.['text'] ?? '');
+	}
+	await throughResult(page);
+}
+
+async function resultToMap(page: Page) {
+	await button(page, message('play_result_map')).click();
+	await throughStory(page, heading(page, message('play_map_title')));
+}
+
+test.describe('a device that does not keep a play at once', () => {
+	test.beforeEach(async ({ page }) => {
+		// Two lessons played whole.
+		test.slow();
+		await setRewards(page, 'instant');
+	});
+
+	test('takes it at the next write, once it accepts to write again', async ({ page }) => {
+		await page.addInitScript(() => {
+			const device = window as unknown as { full: boolean };
+			device.full = false;
+			const put = IDBObjectStore.prototype.put;
+			IDBObjectStore.prototype.put = function (...record: Parameters<typeof put>) {
+				if (device.full) throw new DOMException('full', 'QuotaExceededError');
+				return put.apply(this, record);
+			};
+		});
+		const child = await reachMap(page);
+		await startLesson(page, FIFTH);
+		await page.evaluate(() => ((window as unknown as { full: boolean }).full = true));
+		await typeToResult(page);
+		await expect(page.getByText(message('play_result_save_error'))).toBeVisible();
+		expect(await keptPlays(page, child)).toEqual([]);
+
+		await page.evaluate(() => ((window as unknown as { full: boolean }).full = false));
+		await resultToMap(page);
+		await startLesson(page, SIXTH);
+
+		await expect.poll(() => keptPlays(page, child)).toEqual([FIFTH.id]);
+		await page.keyboard.press('Escape');
+		await button(page, message('game_shared_quit')).click();
+		await expect(lessonButton(page, FIFTH)).toContainText(message('play_lesson_done'));
+	});
+
+	test('keeps it all the same when the browser cut the connection to the storage', async ({
+		page
+	}) => {
+		await page.addInitScript(() => {
+			const opened: IDBDatabase[] = [];
+			(window as unknown as { cut: () => void }).cut = () =>
+				opened.splice(0).forEach((database) => {
+					database.close();
+					database.dispatchEvent(new Event('close'));
+				});
+			const open = IDBFactory.prototype.open;
+			IDBFactory.prototype.open = function (...given: Parameters<typeof open>) {
+				const request = open.apply(this, given);
+				request.addEventListener('success', () => opened.push(request.result));
+				return request;
+			};
+		});
+		const child = await reachMap(page);
+		await startLesson(page, FIFTH);
+		await page.evaluate(() => (window as unknown as { cut: () => void }).cut());
+
+		await typeToResult(page);
+
+		await expect(page.getByText(message('play_result_save_error'))).toHaveCount(0);
+		await expect.poll(() => keptPlays(page, child)).toEqual([FIFTH.id]);
 	});
 });

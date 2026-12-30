@@ -78,6 +78,7 @@
 		Settings,
 		UnreadableProfile
 	} from '$lib/state/types';
+	import { createWriteQueue } from '$lib/state/write-queue';
 	import { provideCompanionAppearance } from '$lib/ui/companion/appearance';
 	import { loadKeyboardAssets, type KeyboardAssets } from './assets';
 	import { loadBanks, settleWithin, type LoadedBanks } from './banks';
@@ -170,6 +171,7 @@
 	/** Pictures of the story already told during this visit (ADR-051). */
 	let toldThisVisit: ReadonlySet<string> = new Set();
 	let store: ProfileStore = createMemoryProfileStore();
+	let writes = createWriteQueue(store);
 	/** What the other pages of the app say of the profiles (the adult space in another tab). */
 	let notices: ProfileNotices | null = null;
 	/** Changes on their way to the device, and how many were ever started. */
@@ -389,16 +391,21 @@
 		return performance.now();
 	}
 
+	function useStore(next: ProfileStore) {
+		store = next;
+		writes = createWriteQueue(next);
+	}
+
 	onMount(async () => {
 		systemPrefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		notices = createProfileNotices();
 		notices.listen(() => void readAgain());
-		store = withNotices(createIndexedDbProfileStore(), notices);
+		useStore(withNotices(createIndexedDbProfileStore(), notices));
 		try {
 			profiles = await store.list();
 			unreadable = await store.listUnreadable();
 		} catch {
-			store = createMemoryProfileStore();
+			useStore(createMemoryProfileStore());
 			memoryOnly = true;
 		}
 		if (!(await resumeLastPlayer())) go({ type: 'profiles-loaded' });
@@ -466,7 +473,8 @@
 	/**
 	 * Shows the change at once, so that the game goes on even if the device refuses to store it,
 	 * then stores it from the profile as the device holds it now, never from the copy kept here:
-	 * what another page stored meanwhile (the adult space in another tab) is not written over.
+	 * what another page stored meanwhile (the adult space in another tab) is not written over. A
+	 * change the device refuses is made again before the next one (`createWriteQueue`).
 	 */
 	async function commit(change: (current: Profile) => Profile): Promise<boolean> {
 		if (!profile) return false;
@@ -478,17 +486,11 @@
 		}
 		pendingWrites += 1;
 		startedWrites += 1;
-		let stored: Profile | null;
-		try {
-			stored = await store.update(id, (current) => change(withEarnedSoFar(current)));
-		} catch {
-			return false;
-		} finally {
-			pendingWrites -= 1;
-		}
-		if (stored === null) return false;
+		const outcome = await writes.write(id, (current) => change(withEarnedSoFar(current)));
+		pendingWrites -= 1;
+		if (outcome.kind !== 'stored') return false;
 		// The last change on its way gives the profile as the device holds it, the others included.
-		if (pendingWrites === 0) void showStored(stored);
+		if (pendingWrites === 0) void showStored(outcome.profile);
 		return true;
 	}
 
@@ -523,7 +525,8 @@
 		const writesBefore = startedWrites;
 		let fresh: readonly Profile[];
 		try {
-			fresh = await store.list();
+			// What the device has not taken yet stays on screen.
+			fresh = (await store.list()).map(writes.withWaiting);
 			unreadable = await store.listUnreadable();
 		} catch {
 			return;
