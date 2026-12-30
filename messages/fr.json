@@ -465,6 +465,7 @@
 	"game_shared_resume": "Reprendre",
 	"game_shared_quit": "Quitter",
 	"game_shared_quit_note": "Si tu quittes, cette partie n'est pas gardée.",
+	"game_shared_quit_note_done": "Tu as tout tapé : cette partie compte, même si tu quittes.",
 	"game_shared_finale_continue": "Voir mon bilan",
 	"game_shared_race_label": "La course avec ton fantôme copieur",
 	"game_shared_race_leave": "Continuer sans le fantôme",

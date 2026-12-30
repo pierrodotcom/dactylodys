@@ -11,37 +11,24 @@
 		type VoicePlayer
 	} from '$lib/audio';
 	import { voiceLocale } from '$lib/audio/voice-texts';
-	import { almostNextStar, isLessonUnlocked } from '$lib/engine/progression/progress';
+	import { isLessonUnlocked } from '$lib/engine/progression/progress';
 	import {
 		findLesson,
 		freshChars,
-		isTour,
 		lessonIds,
 		lessonNumber
 	} from '$lib/engine/progression/definition';
-	import { keysToTame } from '$lib/engine/progression/consolidation';
 	import { errorPolicyFor, isErasingNew } from '$lib/engine/progression/error-policy';
 	import { guideMode } from '$lib/engine/progression/guide';
-	import {
-		aidedContext,
-		isCloseToPassing,
-		supportLevel,
-		type SupportLevel
-	} from '$lib/engine/progression/support';
+	import { aidedContext, supportLevel, type SupportLevel } from '$lib/engine/progression/support';
 	import { passedLessonCount, unlockedScenes } from '$lib/engine/rewards/scenes';
 	import { generateExercise } from '$lib/engine/progression/exercise';
 	import { keyNeighbors } from '$lib/engine/progression/repair';
 	import { wordLimits } from '$lib/engine/progression/word-limits';
 	import { generateFreeExercise } from '$lib/engine/free-practice/exercise';
 	import type { ErrorPolicy } from '$lib/engine/types';
-	import type { RaceWinner } from '$lib/engine/ghost/race';
 	import type { GhostRun } from '$lib/engine/ghost/types';
-	import {
-		storyAfterLesson,
-		storyBeforeLesson,
-		storySoFar,
-		type StoryMoment
-	} from '$lib/engine/story';
+	import { storyBeforeLesson, storySoFar, type StoryMoment } from '$lib/engine/story';
 	import {
 		generateHelpExercise,
 		helpQuestFor,
@@ -55,7 +42,6 @@
 		Exercise,
 		ExerciseContext,
 		ProgressionDefinition,
-		StarCount,
 		WorldDefinition
 	} from '$lib/engine/progression/types';
 	import { providePauseRequests } from '$lib/games/shared/pause-request';
@@ -76,14 +62,7 @@
 		withGamePlayed,
 		withLastGame
 	} from '$lib/state/profile';
-	import {
-		sessionPaces,
-		toSessionRecord,
-		utcOffsetAt,
-		withPracticeDay,
-		withSessionRecorded
-	} from '$lib/state/journal';
-	import { JOURNAL_RULES } from '$lib/state/journal-rules';
+	import { sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
 	import {
 		createProfileNotices,
 		withNotices,
@@ -118,7 +97,6 @@
 		keyLabel,
 		prizeOfLesson,
 		recordHelpOutcome,
-		shouldAskName,
 		tourPrizes
 	} from './companion';
 	import CompanionPanel from './CompanionPanel.svelte';
@@ -147,17 +125,13 @@
 		writeLastPlayerId
 	} from './last-player';
 	import LessonIntro from './LessonIntro.svelte';
-	import {
-		asAccurateAsGhost,
-		evaluationOrNone,
-		recordLessonOutcome,
-		RESULT_RULES
-	} from './lesson-outcome';
+	import { RESULT_RULES } from './lesson-outcome';
 	import { ghostGreetingFor, raceGhostFor } from './race';
 	import LessonResult from './LessonResult.svelte';
 	import LoadingNotice from './LoadingNotice.svelte';
 	import { focusLessonId, followingLessonId, layoutMap, worldOfLesson } from './map';
 	import NewPlayer from './NewPlayer.svelte';
+	import { resultOfPlay, unrecordedResult, type ResultView } from './play-result';
 	import { platformFromUserAgent } from './player';
 	import { createPlayRequests } from './play-requests';
 	import PlayerSelect from './PlayerSelect.svelte';
@@ -170,7 +144,6 @@
 	import { notYetTold, openingArts, storyFor } from './story';
 	import StoryScreen from './StoryScreen.svelte';
 	import StorySoFar from './StorySoFar.svelte';
-	import { summarizeMetrics, type ResultSummary } from './summary';
 	import TopBar from './TopBar.svelte';
 	import WorldMap from './WorldMap.svelte';
 
@@ -186,36 +159,6 @@
 	]);
 	const NO_WORDS: readonly string[] = [];
 	const NO_REWARDS: ReadonlySet<string> = new Set();
-
-	interface ResultView {
-		readonly lessonId: string;
-		readonly stars: StarCount;
-		readonly summary: ResultSummary;
-		readonly hasOpenNext: boolean;
-		readonly worldDone: boolean;
-		readonly suggestBreak: boolean;
-		/** Stopped just short of the next star. */
-		readonly almost: boolean;
-		readonly saveFailed: boolean;
-		/** What this play earned, announced one card after the other. */
-		readonly rewards: readonly RewardDefinition[];
-		/** The lesson is passed and the companion has no name yet. */
-		readonly askName: boolean;
-		/** What this play won of the story, told when the child leaves the result (ADR-042). */
-		readonly story: readonly StoryMoment[];
-		/** Who was done first, when the child raced the ghost to the end. */
-		readonly race: RaceWinner | null;
-		/** The play reached the accuracy that opens the next lesson. */
-		readonly passed: boolean;
-		/** Under that accuracy by a few points only. */
-		readonly close: boolean;
-		/** New keys of the lesson still to tame (`keysToTame`). */
-		readonly tame: readonly string[];
-		/** Typed at least as accurately as the play the ghost copies: a race is praised for that. */
-		readonly asAccurateAsGhost: boolean;
-		/** This play opened the grand tour of its world: one sentence says so, nothing more. */
-		readonly tourOpened: boolean;
-	}
 
 	interface HelpDoneView {
 		readonly rewards: readonly RewardDefinition[];
@@ -244,6 +187,14 @@
 	let raceGhost = $state.raw<GhostRun | null>(null);
 	let raceGreeting = $state(0);
 	let result = $state.raw<ResultView | null>(null);
+	/** The play on screen is typed to its end, and already kept: what it typed, else `null`. */
+	let keptPlay: GameOutcome | null = null;
+	/**
+	 * What the child had done when the game started. The play is kept while its last reward still
+	 * shows: nothing of the game may change for it (its decor, its scenes, its faded keys).
+	 */
+	let doneBefore = $state.raw<Pick<Profile, 'progress' | 'gamePlays'> | null>(null);
+	const gameProfile = $derived(profile && doneBefore ? { ...profile, ...doneBefore } : profile);
 	/** The step of the result on screen (E-04), kept while the settings are open over it. */
 	let resultStep = $state(0);
 	/** The game on screen is an aided play of its lesson (P-11): decided when it starts. */
@@ -999,13 +950,31 @@
 		raceGreeting = ghostGreetingFor(profile, lessonId);
 		gameSupport = support;
 		storyPutOff = putOff.length > 0 ? { lessonId, moments: putOff } : null;
-		gamePaused = false;
-		playClock = startPlaying(playClock, now());
+		openGame(profile);
 		go(event);
 	}
 
+	/** What every game starts with, whatever it is played for. */
+	function openGame({ progress, gamePlays }: Profile) {
+		doneBefore = { progress, gamePlays };
+		keptPlay = null;
+		gamePaused = false;
+		playClock = startPlaying(playClock, now());
+	}
+
+	/** The game leaves the screen: its time is counted, and what it typed if it went to its end. */
+	function stopGameClock() {
+		const typedMs = keptPlay?.metrics.elapsedMs ?? 0;
+		playClock =
+			keptPlay !== null && screen.name === 'game'
+				? finishPlaying(playClock, now(), typedMs)
+				: withTyping(stopPlaying(playClock, now()), typedMs);
+		keptPlay = null;
+	}
+
+	/** Left during the last reward, the play is kept already: only its result is not shown. */
 	function quitGame() {
-		playClock = stopPlaying(playClock, now());
+		stopGameClock();
 		storyPutOff = null;
 		go({ type: 'quit' });
 	}
@@ -1020,135 +989,52 @@
 		void beginGame(lessonId, { type: 'replay' }, undefined, false, putOff);
 	}
 
-	async function finishGame(lessonId: string, outcome: GameOutcome) {
+	/** The last group is typed: the play is kept at once, before its last reward (N-04). */
+	async function keepLesson(lessonId: string, outcome: GameOutcome) {
 		if (!profile || !progression) return;
-		playClock = finishPlaying(playClock, now(), outcome.metrics.elapsedMs);
-		const source = progression;
-		const rewards = catalogue;
-		const gameId = activeGameId;
-		let record: ((current: Profile) => Profile) | null = null;
-		try {
-			record = showResult(profile, source, rewards, gameId, lessonId, outcome);
-		} catch {
-			// The child is never left on a finished game: the result is shown, said not to be kept.
-			result = unrecordedResult(source, lessonId, outcome);
-		}
-		resultStep = 0;
-		go({ type: 'completed' });
-		if (record !== null && !(await commit(record)) && result) {
-			result = { ...result, saveFailed: true };
-		}
-		// Asked once, after a first lesson: never on the first screen, and nothing waits for the answer.
-		if (!memoryOnly) void requestStorageProtectionOnce();
-	}
-
-	/** What is shown of a play that could not be recorded: its stars and its numbers, nothing won. */
-	function unrecordedResult(
-		source: ProgressionDefinition,
-		lessonId: string,
-		outcome: GameOutcome
-	): ResultView {
-		const { stars, unlocksNext } = evaluationOrNone(source.rules, outcome.metrics);
-		return {
-			lessonId,
-			stars,
-			summary: summarizeMetrics(outcome.metrics),
-			hasOpenNext: false,
-			worldDone: false,
-			suggestBreak: false,
-			almost: false,
-			saveFailed: true,
-			rewards: [],
-			askName: false,
-			story: [],
-			race: outcome.race ?? null,
-			passed: unlocksNext,
-			close: isCloseToPassing(source.rules, RESULT_RULES.support, outcome.metrics.accuracy),
-			tame: [],
-			asAccurateAsGhost: false,
-			tourOpened: false
-		};
-	}
-
-	/**
-	 * Prepares the result of a finished play and gives how the play changes a profile: the one on
-	 * screen now, then the one the device holds when it is stored.
-	 */
-	function showResult(
-		before: Profile,
-		source: ProgressionDefinition,
-		rewards: typeof catalogue,
-		gameId: string,
-		lessonId: string,
-		outcome: GameOutcome
-	): (current: Profile) => Profile {
-		const finishedAt = Date.now();
-		const played = (current: Profile) => {
-			const recorded = recordLessonOutcome(current, source.rules, lessonId, outcome, finishedAt);
-			const earned = earnRewards(recorded.profile, rewards, source);
-			const session = toSessionRecord({
-				lessonId,
-				gameId,
-				finishedAt,
-				utcOffsetMinutes: utcOffsetAt(finishedAt),
-				metrics: outcome.metrics,
-				evaluation: recorded.evaluation
-			});
-			return {
-				evaluation: recorded.evaluation,
-				announced: earned.announced,
-				profile: withSessionRecorded(withGamePlayed(earned.profile, gameId), session, JOURNAL_RULES)
-			};
-		};
-		const { evaluation, announced, profile: next } = played(before);
-		const progress = next.progress;
+		keptPlay = outcome;
 		const putOff = storyPutOff?.lessonId === lessonId ? storyPutOff.moments : [];
 		storyPutOff = null;
-		const told = [
-			...putOff,
-			...(story ? storyAfterLesson(story, source, before.progress, progress, lessonId) : [])
-		];
-		const followingId = followingFor(next, lessonId);
-		const hasOpenNext = followingId !== null && isOpenFor(next, followingId);
-		const ids = lessonIds(source);
-		// The end of a world opens its grand tour: the result says it once, nothing proposes it.
-		const tour = worldOfLesson(source, lessonId)?.lessons.find(isTour);
-		const tourOpened =
-			tour !== undefined &&
-			tour.id !== lessonId &&
-			!isOpenFor(before, tour.id) &&
-			isOpenFor(next, tour.id);
+		resultStep = 0;
+		let record: (current: Profile) => Profile;
+		try {
+			const played = resultOfPlay(profile, {
+				progression,
+				catalogue,
+				story,
+				lessonId,
+				gameId: activeGameId,
+				outcome,
+				finishedAt: Date.now(),
+				putOff,
+				nameLater
+			});
+			result = played.view;
+			record = played.record;
+		} catch {
+			// The child is never left on a finished game: the result is shown, said not to be kept.
+			result = unrecordedResult(progression, lessonId, outcome);
+			return;
+		}
+		if (!(await commit(record)) && result) result = { ...result, saveFailed: true };
+	}
+
+	/** The last reward is over: the result of the play kept meanwhile opens. */
+	function showLessonResult(lessonId: string) {
+		if (!profile || !progression || !result) return;
+		stopGameClock();
 		result = {
-			lessonId,
-			stars: evaluation.stars,
-			summary: summarizeMetrics(outcome.metrics),
-			hasOpenNext,
-			worldDone: followingId === null && ids.includes(lessonId) && evaluation.unlocksNext,
+			...result,
 			suggestBreak: shouldSuggestBreak(
 				playClock,
 				now(),
-				PLAY_RULES.sessionLengths[before.settings.sessionLength],
-				isEarlyLesson(PLAY_RULES, source, lessonId)
-			),
-			almost: almostNextStar(
-				source.rules,
-				(100 * outcome.metrics.correctKeystrokes) / Math.max(1, outcome.metrics.totalKeystrokes),
-				evaluation.stars
-			),
-			saveFailed: false,
-			rewards: announced,
-			askName: shouldAskName(evaluation.unlocksNext, next.companion.name, nameLater),
-			story: told,
-			race: outcome.race ?? null,
-			passed: evaluation.unlocksNext,
-			close: isCloseToPassing(source.rules, RESULT_RULES.support, outcome.metrics.accuracy),
-			tame: keysToTame(source, progress, lessonId, RESULT_RULES.consolidation),
-			// The ghost raced is the one of the profile before this play: a play passed replaces it.
-			asAccurateAsGhost:
-				outcome.race === 'child' && asAccurateAsGhost(before, lessonId, outcome.metrics.accuracy),
-			tourOpened
+				PLAY_RULES.sessionLengths[profile.settings.sessionLength],
+				isEarlyLesson(PLAY_RULES, progression, lessonId)
+			)
 		};
-		return (current) => played(current).profile;
+		go({ type: 'completed' });
+		// Asked once, after a first lesson: never on the first screen, and nothing waits for the answer.
+		if (!memoryOnly) void requestStorageProtectionOnce();
 	}
 
 	/** "Yes!" to the companion: a short game on the key it lost, in the game of the lesson of that key. */
@@ -1173,16 +1059,15 @@
 		}
 		helpRun = quest;
 		raceGhost = null;
-		gamePaused = false;
-		playClock = startPlaying(playClock, now());
+		openGame(profile);
 		go({ type: 'start-help' });
 	}
 
 	/** Whatever the result, the companion thanks the child: no stars, no lesson, no ghost. */
-	async function finishHelp(outcome: GameOutcome) {
+	async function keepHelp(outcome: GameOutcome) {
 		if (!profile || !progression || !helpRun) return;
 		const quest = helpRun;
-		playClock = withTyping(stopPlaying(playClock, now()), outcome.metrics.elapsedMs);
+		keptPlay = outcome;
 		const source = progression;
 		const rewards = catalogue;
 		const gameId = activeGameId;
@@ -1197,7 +1082,6 @@
 			dance: lessonIds(progression).indexOf(quest.lessonId),
 			saveFailed: false
 		};
-		go({ type: 'completed' });
 		const stored = await commit((current) =>
 			withPracticeDay(withGamePlayed(helped(current).profile, gameId), day)
 		);
@@ -1214,15 +1098,14 @@
 		if (loaded === 'given-up' || loaded === 'failed') return;
 		exercise = generateFreeExercise(words, FREE_PRACTICE_RULES, Math.random);
 		raceGhost = null;
-		gamePaused = false;
-		playClock = startPlaying(playClock, now());
+		openGame(profile);
 		go({ type: 'start' });
 	}
 
 	/** Whatever the result, the child is told well done: the keys and the day count, nothing else. */
-	async function finishFree(outcome: GameOutcome) {
+	async function keepFree(outcome: GameOutcome) {
 		if (!profile || !progression) return;
-		playClock = withTyping(stopPlaying(playClock, now()), outcome.metrics.elapsedMs);
+		keptPlay = outcome;
 		const finishedAt = Date.now();
 		const source = progression;
 		const rewards = catalogue;
@@ -1238,9 +1121,14 @@
 			dance: freeWorld ? progression.worlds.indexOf(freeWorld) : 0,
 			saveFailed: false
 		};
-		go({ type: 'completed' });
 		const stored = await commit((current) => practised(current).profile);
 		if (!stored && freeDone) freeDone = { ...freeDone, saveFailed: true };
+	}
+
+	/** The last reward of a help quest or of a free practice is over: the child is thanked. */
+	function showThanks() {
+		stopGameClock();
+		go({ type: 'completed' });
 	}
 
 	function openFree() {
@@ -1260,7 +1148,8 @@
 {#snippet playing(
 	current: Profile,
 	guide: GameGuide,
-	oncomplete: (outcome: GameOutcome) => void,
+	ontyped: (outcome: GameOutcome) => void,
+	oncomplete: () => void,
 	suspended: boolean,
 	faded: readonly KeyCode[],
 	errorPolicy: ErrorPolicy
@@ -1292,6 +1181,7 @@
 				: 0}
 			ghost={raceGhost ?? undefined}
 			ghostGreeting={raceGreeting}
+			onTyped={ontyped}
 			onComplete={oncomplete}
 			onSettings={openSettings}
 			onPauseChange={(paused) => (gamePaused = paused)}
@@ -1558,40 +1448,43 @@
 		Outside the chain of screens: a game paused for the settings stays mounted, hidden, and comes
 		back as it was when they close.
 	-->
-	{#if profile && progression}
+	{#if profile && gameProfile && progression}
 		{@const settingsOver = screen.name === 'settings'}
 		{@const shown = settingsOver && screen.name === 'settings' ? screen.back : screen}
 		{#if shown.name === 'game'}
 			{@const lessonId = shown.lessonId}
 			<div hidden={settingsOver}>
 				{@render playing(
-					profile,
-					guideFor(profile, lessonId, gameSupport),
-					(outcome) => finishGame(lessonId, outcome),
+					gameProfile,
+					guideFor(gameProfile, lessonId, gameSupport),
+					(outcome) => void keepLesson(lessonId, outcome),
+					() => showLessonResult(lessonId),
 					settingsOver,
-					fadedFor(profile, lessonId),
+					fadedFor(gameProfile, lessonId),
 					errorPolicyFor(profile.settings.errorPolicy, progression, lessonId)
 				)}
 			</div>
 		{:else if shown.name === 'help-game' && helpRun}
 			<div hidden={settingsOver}>
 				{@render playing(
-					profile,
-					guideFor(profile, helpRun.lessonId),
-					finishHelp,
+					gameProfile,
+					guideFor(gameProfile, helpRun.lessonId),
+					(outcome) => void keepHelp(outcome),
+					showThanks,
 					settingsOver,
-					fadedFor(profile, helpRun.lessonId),
+					fadedFor(gameProfile, helpRun.lessonId),
 					errorPolicyFor(profile.settings.errorPolicy, progression, helpRun.lessonId)
 				)}
 			</div>
 		{:else if shown.name === 'free-game'}
 			<div hidden={settingsOver}>
 				{@render playing(
-					profile,
-					freeGuideFor(profile),
-					finishFree,
+					gameProfile,
+					freeGuideFor(gameProfile),
+					(outcome) => void keepFree(outcome),
+					showThanks,
 					settingsOver,
-					freeFadedFor(profile),
+					freeFadedFor(gameProfile),
 					errorPolicyFor(profile.settings.errorPolicy, progression)
 				)}
 			</div>

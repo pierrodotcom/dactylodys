@@ -16,6 +16,7 @@
 	import {
 		createGame,
 		exerciseOutcome,
+		isTypedToTheEnd,
 		reduce,
 		type GameAction,
 		type GameState
@@ -101,6 +102,7 @@
 		ghostGreeting = 0,
 		playCount = 0,
 		suspended = false,
+		onTyped,
 		onComplete,
 		onQuit,
 		onSettings,
@@ -237,11 +239,13 @@
 		const step = reduce(game, timed);
 		if (step.state === game) return;
 		const groupChanged = step.state.groupIndex !== game.groupIndex;
+		const lastTyped = isTypedToTheEnd(step.state) && !isTypedToTheEnd(game);
 		game = step.state;
 		raceClock = followGame(raceClock, step.state, at);
 		raceNow = at;
 		for (const sound of step.sounds) sounds.play(sound);
 		if (groupChanged) field?.clear();
+		if (lastTyped) onTyped?.(withRace(exerciseOutcome(step.state)));
 		if (step.state.phase === 'complete' && !reported) {
 			reported = true;
 			onComplete(withRace(exerciseOutcome(step.state)));
@@ -567,7 +571,9 @@
 					<Button variant="quiet" onclick={onSettings}>{m.play_settings_open()}</Button>
 				{/if}
 			</div>
-			<p class="note">{m.game_shared_quit_note()}</p>
+			<p class="note">
+				{isTypedToTheEnd(game) ? m.game_shared_quit_note_done() : m.game_shared_quit_note()}
+			</p>
 		</div>
 	</div>
 {/if}

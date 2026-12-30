@@ -6,9 +6,12 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	passReward,
 	readJson,
 	reloadPage,
 	setRewards,
+	storedRecord,
+	throughResult,
 	throughStory
 } from './support';
 
@@ -22,6 +25,7 @@ const expect = baseExpect.configure({ timeout: 15_000 });
 
 const { message, templateRegex } = loadMessages();
 const GROUP_LABEL = templateRegex('ui_target_text_label');
+const GROUP_DONE = templateRegex('ui_target_text_done');
 
 interface Lesson {
 	id: string;
@@ -69,6 +73,49 @@ function groupLabel(page: Page): Locator {
 
 function proposedGame(page: Page): Locator {
 	return page.locator('button[data-proposed]');
+}
+
+/** The game of the first world whose progress says how many groups are done, of how many. */
+const DRAWING = 'drawing';
+const DRAWN = /^(\d+) \D+ (\d+)$/;
+/** More groups than any exercise has. */
+const MOST_GROUPS = 40;
+
+async function startLesson(page: Page, lesson: Lesson) {
+	await openIntro(page, lesson);
+	await page.locator(`button[data-game="${DRAWING}"]`).click();
+	await expect(groupLabel(page)).toHaveText(GROUP_LABEL);
+}
+
+async function typeGroup(page: Page) {
+	await expect(groupLabel(page)).toHaveText(GROUP_LABEL);
+	const text = (await groupLabel(page).textContent()) ?? '';
+	await page.keyboard.type(GROUP_LABEL.exec(text)?.groups?.['text'] ?? '');
+	await expect(groupLabel(page)).toHaveText(GROUP_DONE);
+}
+
+/** Every group is typed. */
+async function isLastReward(page: Page): Promise<boolean> {
+	const progress = await page.getByRole('img', { name: DRAWN }).getAttribute('aria-label');
+	const [, done, total] = DRAWN.exec(progress ?? '') ?? [];
+	expect(total).toBeDefined();
+	return done === total;
+}
+
+/** With held rewards: types every group; the last reward is on screen, the game is not over. */
+async function typeToLastReward(page: Page) {
+	for (let group = 0; group < MOST_GROUPS; group++) {
+		await typeGroup(page);
+		if (await isLastReward(page)) return;
+		await passReward(page);
+	}
+	throw new Error('The game never ended');
+}
+
+/** The lessons of the plays the device holds. */
+async function keptPlays(page: Page, child: Profile): Promise<string[]> {
+	const sessions = (await storedRecord(page, child))?.['sessions'] as { lessonId: string }[];
+	return sessions.map((session) => session.lessonId);
 }
 
 const LOADED_FILES = '**/_app/immutable/**';
@@ -120,5 +167,58 @@ test.describe('a game slow to load', CHROMIUM_ONLY, () => {
 		await expect(groupLabel(page)).toHaveCount(0);
 		await proposedGame(page).click();
 		await expect(groupLabel(page)).toHaveText(GROUP_LABEL);
+	});
+});
+
+test.describe('a play typed to its end', () => {
+	test.beforeEach(async ({ page }) => {
+		await setRewards(page, 'hold');
+	});
+
+	test('is kept as soon as its last group is typed, once, and the game shows its reward unchanged', async ({
+		page
+	}) => {
+		const child = await reachMap(page);
+		await startLesson(page, FIFTH);
+		const scene = page.locator('[data-decor]');
+		const decor = (await scene.getAttribute('data-decor')) ?? '';
+
+		await typeToLastReward(page);
+
+		await expect.poll(() => keptPlays(page, child)).toEqual([FIFTH.id]);
+		await expect(scene).toHaveAttribute('data-decor', decor);
+		await expect(groupLabel(page)).toHaveText(GROUP_DONE);
+
+		await passReward(page);
+		await throughResult(page);
+		await expect(page.getByText(message('play_result_save_error'))).toHaveCount(0);
+		expect(await keptPlays(page, child)).toEqual([FIFTH.id]);
+	});
+
+	test('is kept when the page closes on its last reward', async ({ page }) => {
+		const child = await reachMap(page);
+		await startLesson(page, FIFTH);
+		await typeToLastReward(page);
+		await expect.poll(() => keptPlays(page, child)).toEqual([FIFTH.id]);
+
+		await reloadPage(page);
+
+		await expect(lessonButton(page, FIFTH)).toContainText(message('play_lesson_done'));
+	});
+
+	test('is kept when the child quits during its last reward, and the pause says so', async ({
+		page
+	}) => {
+		const child = await reachMap(page);
+		await startLesson(page, FIFTH);
+		await typeToLastReward(page);
+
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toContainText(message('game_shared_quit_note_done'));
+		await button(page, message('game_shared_quit')).click();
+
+		await expect(heading(page, message('play_map_title'))).toBeVisible();
+		await expect(lessonButton(page, FIFTH)).toContainText(message('play_lesson_done'));
+		expect(await keptPlays(page, child)).toEqual([FIFTH.id]);
 	});
 });
