@@ -52,7 +52,7 @@
 		pauseText: string;
 		/**
 		 * `side`: scene, text and aside on one line; `wide`: a wider scene beside the text, above it when
-		 * the room is short; `stacked`: the scene across the page, as tall as the screen allows, the text
+		 * the room is short or the screen taller than wide; `stacked`: the scene across the page, as tall as the screen allows, the text
 		 * below it and the keyboard at the bottom. Each one holds on one screen: the scene follows the
 		 * height of the screen, the text shows two lines (one across the page) and follows the typing.
 		 */
@@ -839,6 +839,42 @@
 		flex: 1 1 var(--dd-size-text-zone-min);
 	}
 
+	/*
+	 * A screen taller than wide, a tablet held upright: the scene takes the width of the page, the
+	 * text goes below it, the keyboard below the text (V-01).
+	 */
+	@media (orientation: portrait) {
+		.game {
+			--dd-size-egg-fit: var(--dd-size-egg-fit-portrait);
+		}
+
+		.stage[data-arrangement='side'] .text-zone {
+			flex-basis: 100%;
+			order: 1;
+		}
+
+		.game[data-arrangement='wide'] {
+			--dd-size-scene-fit: var(--dd-size-scene-fit-portrait);
+		}
+
+		.stage[data-arrangement='wide'] {
+			flex-direction: column;
+			flex-wrap: nowrap;
+			align-items: stretch;
+		}
+
+		.stage[data-arrangement='wide'] .scene {
+			flex: none;
+			inline-size: 100%;
+			margin-inline: auto;
+		}
+
+		.stage[data-arrangement='wide'] .text-zone,
+		.stage[data-arrangement='wide'] .finale {
+			flex: none;
+		}
+	}
+
 	.finale {
 		justify-items: center;
 		text-align: center;
@@ -923,7 +959,12 @@
 		fill: var(--dd-color-companion-line);
 	}
 
+	/* On a tall screen the keyboard grows as well, its letters with its keys. */
 	.bottom {
+		--dd-size-key-unit: var(--dd-size-key-unit-game);
+		--dd-font-size-key: var(--dd-font-size-key-game);
+		--dd-font-size-key-small: var(--dd-font-size-key-small-game);
+
 		grid-row: 4;
 		display: grid;
 		justify-items: center;

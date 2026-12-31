@@ -2338,6 +2338,14 @@
 			"key-small": {
 				"$value": "0.875rem"
 			},
+			"key-game": {
+				"$description": "Letter of a key in a game: it grows with the key (`size.key-unit-game`).",
+				"$value": "clamp({font.size.key}, calc(100dvh * 0.0278 - 0.3125rem), 1.5625rem)"
+			},
+			"key-small-game": {
+				"$description": "Name of a key in a game: it grows with the key (`size.key-unit-game`).",
+				"$value": "clamp({font.size.key-small}, calc(100dvh * 0.0194 - 0.2188rem), 1.0938rem)"
+			},
 			"print-small": {
 				"$value": "9pt"
 			},
@@ -2493,6 +2501,13 @@
 			"$description": "Width of the big egg after the height of the screen: smaller on a short laptop (the game, its text and its keyboard take about 23rem besides the egg, whose height is 1.25 times its width), never above `egg` up to 720 pixels, larger on a tall screen (E-03, E-20).",
 			"$value": "min({size.egg-grow-max}, clamp({size.egg-min}, calc(100dvh * 0.8 - 23rem), max({size.egg}, calc(100dvh * 0.6 - 24rem))))"
 		},
+		"egg-portrait-max": {
+			"$value": "18rem"
+		},
+		"egg-fit-portrait": {
+			"$description": "Width of the big egg above its text, on a screen taller than wide: what the text and the keyboard leave (V-01).",
+			"$value": "clamp({size.egg-min}, calc((100dvh - 28rem - 35vw) * 0.7), {size.egg-portrait-max})"
+		},
 		"egg-mini": {
 			"$value": "2.25rem"
 		},
@@ -2510,14 +2525,29 @@
 			"$value": "16rem"
 		},
 		"scene-grow-max": {
-			"$value": "36rem"
+			"$value": "44rem"
+		},
+		"scene-portrait-max": {
+			"$description": "Widest scene of a game on a screen taller than wide: the whole page of a tablet, less on a larger one so that the scene, the text and the keyboard hold together.",
+			"$value": "56rem"
+		},
+		"scene-fit-portrait": {
+			"$description": "Widest scene of a game above its text, on a screen taller than wide (V-01): what the text, up to its largest, takes with the buttons (about 24rem) and the keyboard, as wide as the page (about 35vw high), is left to them.",
+			"$value": "clamp({size.scene-min}, calc((100dvh - 24rem - 35vw) * 1.75), {size.scene-portrait-max})"
 		},
 		"scene-fit": {
 			"$description": "Widest scene of a game beside its text, after the height of the screen: the scenes are at most 1.85 times as wide as tall, and the rest of the game takes about 23rem; `scene-max` from 600 to 770 pixels, larger on a tall screen (E-03, E-20).",
 			"$value": "min({size.scene-grow-max}, clamp({size.scene-min}, calc((100dvh - 23rem) * 1.75), max({size.scene-max}, calc((100dvh - 34rem) * 1.85))))"
 		},
-		"dialogue-character": {
+		"dialogue-character-min": {
 			"$value": "6.5rem"
+		},
+		"dialogue-character-max": {
+			"$value": "10rem"
+		},
+		"dialogue-character": {
+			"$description": "Floup and the companion: larger on a tall screen, where their scene is wider (V-01).",
+			"$value": "clamp({size.dialogue-character-min}, calc(100dvh * 0.2 - 2.6rem), {size.dialogue-character-max})"
 		},
 		"world-guest": {
 			"$description": "The guest of the world that comes by in a corner of a game's scene, once a play (2026-12-14).",
@@ -2657,6 +2687,13 @@
 		"top-bar-name-min": {
 			"$description": "Narrowest room for the nickname in the bar of the player: below it, the buttons keep only their pictures.",
 			"$value": "6rem"
+		},
+		"key-unit-grow-max": {
+			"$value": "4.0625rem"
+		},
+		"key-unit-game": {
+			"$description": "Keys of the keyboard of a game: a quarter larger on a tall screen, from 900 to 1080 pixels, where the usual ones leave the screen empty (V-01).",
+			"$value": "clamp({size.key-unit}, calc(100dvh * 0.0722 - 0.8125rem), {size.key-unit-grow-max})"
 		},
 		"key-unit-compact": {
 			"$description": "Keys of the keyboard of the screen before a lesson: the instruction, the keys and the games hold together on a laptop.",

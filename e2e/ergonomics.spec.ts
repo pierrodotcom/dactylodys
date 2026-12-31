@@ -440,6 +440,12 @@ const SCREENS = {
 } as const;
 /** A tall screen: the game sits in the middle of it, and its scene grows (E-20). */
 const TALL_SCREEN = { width: 1920, height: 1080 } as const;
+/** Tablets held upright, the smallest and the largest of the common ones. */
+const TABLETS = {
+	'small tablet': { width: 744, height: 1133 },
+	tablet: { width: 820, height: 1180 },
+	'large tablet': { width: 1024, height: 1366 }
+} as const;
 /** A large screen, where the pictures of the games reach their largest. */
 const LARGE_SCREEN = { width: 2560, height: 1440 } as const;
 /** A laptop of 1280 × 720 at 200 % zoom (WCAG 1.4.4). */
@@ -1173,6 +1179,33 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 		// Wider than the scene of a laptop (26rem, 416 pixels).
 		expect(room.scene).toBeGreaterThan(416);
 	});
+
+	// Six scenes out of eight were once smaller on a tablet than on a laptop (V-01).
+	for (const game of GAMES) {
+		test(`draws the scene of ${game.id} on a tablet and a tall screen at least as large as on a laptop, nothing to scroll`, async ({
+			page
+		}) => {
+			const sceneOn = async (screen: { width: number; height: number }, what: string) => {
+				await page.setViewportSize(screen);
+				await startDevGame(page, game.id);
+				await expectGameInSight(page, what);
+				const box = await page.locator('.stage > .scene').boundingBox();
+				await page.evaluate(() => {
+					document.documentElement.dataset['textScale'] = 'xl';
+				});
+				await expectGameInSight(page, `${what}, largest text`);
+				return { width: box?.width ?? 0, height: box?.height ?? 0 };
+			};
+			const laptop = await sceneOn(SCREENS['short laptop'], 'laptop');
+			for (const [name, screen] of Object.entries({ ...TABLETS, 'tall screen': TALL_SCREEN })) {
+				const scene = await sceneOn(screen, name);
+				expect(scene.height, `${name}: height`).toBeGreaterThanOrEqual(laptop.height);
+				expect(scene.width * scene.height, `${name}: surface`).toBeGreaterThan(
+					laptop.width * laptop.height
+				);
+			}
+		});
+	}
 
 	test('has no axe violation on the map, the lesson screen and a game of a short laptop, light and dark', async ({
 		page
