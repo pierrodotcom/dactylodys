@@ -36,6 +36,8 @@
 	let showScenes = $state(false);
 	let backspace = $state(false);
 	let fadeHomeRow = $state(false);
+	/** Every group is typed from memory, as a short word may be in a lesson. */
+	let hideGroups = $state(false);
 	/** Off: what the settings of a child mark as a light effect is hidden (ADR-057). */
 	let effects = $state(true);
 	let step = $state<Step>('choose');
@@ -50,7 +52,13 @@
 	let moment = $state(1400);
 
 	const lessons = flavoredLessonIds();
-	const exercise = $derived(lessonId === '' ? SAMPLE_EXERCISE : { ...SAMPLE_EXERCISE, lessonId });
+	const exercise = $derived({
+		...SAMPLE_EXERCISE,
+		...(lessonId === '' ? {} : { lessonId }),
+		...(hideGroups
+			? { prompts: SAMPLE_EXERCISE.groups.map(() => ({ kind: 'hide' }) as const) }
+			: {})
+	});
 
 	// The keys under the fingers at rest, as if the child knew them well; the thumbs rest on Space.
 	const homeRow = $derived(
@@ -172,6 +180,10 @@
 				<label>
 					<input type="checkbox" bind:checked={fadeHomeRow} />
 					<span>{m.dev_games_faded_label()}</span>
+				</label>
+				<label>
+					<input type="checkbox" bind:checked={hideGroups} />
+					<span>{m.dev_games_hidden_label()}</span>
 				</label>
 				<label>
 					<span>{m.dev_games_plays_label()}</span>

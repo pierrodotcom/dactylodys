@@ -24,6 +24,7 @@
 	import { aidedContext, supportLevel, type SupportLevel } from '$lib/engine/progression/support';
 	import { passedLessonCount, unlockedScenes } from '$lib/engine/rewards/scenes';
 	import { generateExercise } from '$lib/engine/progression/exercise';
+	import { withHiddenWords } from '$lib/engine/progression/hidden-words';
 	import { keyNeighbors } from '$lib/engine/progression/repair';
 	import { wordLimits } from '$lib/engine/progression/word-limits';
 	import { generateFreeExercise } from '$lib/engine/free-practice/exercise';
@@ -988,12 +989,13 @@
 				// The keys hardly typed so far come back once a day; nothing on screen says so either.
 				firstOfDay: isFirstOfDay(profile.sessions, startsAt, utcOffsetAt(startsAt))
 			};
-			exercise = generateExercise(
-				progression,
-				lessonId,
-				Math.random,
-				support === 'aided' ? aidedContext(context, RESULT_RULES.support) : context
-			);
+			const drawnFrom = support === 'aided' ? aidedContext(context, RESULT_RULES.support) : context;
+			const made = generateExercise(progression, lessonId, Math.random, drawnFrom);
+			// A race is run on the pace alone: no word hides in it.
+			exercise =
+				profile.settings.hiddenWords && !race
+					? withHiddenWords(progression, made, Math.random, drawnFrom)
+					: made;
 		} catch {
 			// No exercise could be made: the child is told, as when the game itself does not load.
 			gameLoadFailed = true;

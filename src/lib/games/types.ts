@@ -48,6 +48,8 @@ export interface GameSettings {
 	readonly rewardRhythm?: RewardRhythm;
 	/** Milliseconds without a key after which the game pauses by itself; absent: never. */
 	readonly idlePauseMs?: number;
+	/** `false`: the words of the exercise no longer hide (`Exercise.prompts`), even in the middle of a game. */
+	readonly hiddenWords?: boolean;
 	/** The surprise scenes of this game the child has unlocked, in order (ADR-032). */
 	readonly scenes: readonly string[];
 	/**

@@ -74,6 +74,11 @@ export interface Settings {
 	 */
 	readonly keyboardFade: boolean;
 	/**
+	 * Chosen by the child (version 22): a few short words the child knows hide while they are typed.
+	 * On by default.
+	 */
+	readonly hiddenWords: boolean;
+	/**
 	 * Light effects (version 11): sparkles, halos, confetti and surprise scenes. Apart from the
 	 * motion, which `motion` governs; what tells the child something is never cut. On by default.
 	 */
@@ -153,7 +158,7 @@ export interface CharDay {
 
 /** One child on this device. Plain JSON, never leaves the device. */
 export interface Profile {
-	readonly schemaVersion: 21;
+	readonly schemaVersion: 22;
 	readonly id: string;
 	/** Nickname chosen by the child; shown only on this device. */
 	readonly name: string;

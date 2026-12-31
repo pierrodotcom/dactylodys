@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { RecallView } from '$lib/engine/types';
 	import { m } from '$lib/paraglide/messages.js';
 	import { spokenGrapheme } from './spoken';
 	import { endsLine, toTargetUnits } from './target-text';
@@ -17,6 +18,11 @@
 		 * the line being typed is the first one in view, the next one below it. Absent: every line.
 		 */
 		lines?: 1 | 2;
+		/**
+		 * What is seen of the characters left to type, for a word typed from memory. A hidden one keeps
+		 * its room, with a line in its place: nothing moves when it hides or shows. Absent: everything.
+		 */
+		recall?: RecallView;
 		/** Calm motion: the text goes from one line to the next without sliding. */
 		still?: boolean;
 	}
@@ -24,7 +30,15 @@
 	const SPACE = ' ';
 	const LINE_BREAK = '\n';
 
-	let { graphemes, position, errorIndex, pending = [], lines, still = false }: Props = $props();
+	let {
+		graphemes,
+		position,
+		errorIndex,
+		pending = [],
+		lines,
+		recall = 'text',
+		still = false
+	}: Props = $props();
 
 	let view: HTMLElement | undefined = $state();
 
@@ -39,6 +53,12 @@
 	const alternative = $derived.by(() => {
 		const text = graphemes.join('');
 		const expected = graphemes[position];
+		if (recall !== 'text' && expected !== undefined && pending.length === 0) {
+			const typed = graphemes.slice(0, position).join('');
+			return recall === 'letter'
+				? m.ui_target_text_hidden_letter({ text: typed, char: spokenGrapheme(expected) })
+				: m.ui_target_text_hidden({ text: typed });
+		}
 		const toErase = pending.at(-1);
 		if (toErase !== undefined) {
 			return m.ui_target_text_erase({ text, char: spokenGrapheme(toErase) });
@@ -52,6 +72,10 @@
 	function stateOf(index: number): 'done' | 'current' | 'next' {
 		if (index < position) return 'done';
 		return index === position && pending.length === 0 ? 'current' : 'next';
+	}
+
+	function isHidden(index: number): boolean {
+		return recall !== 'text' && index >= position + (recall === 'letter' ? 1 : 0);
 	}
 
 	// The line where the child types comes first in view, the next one below it; the browser stops
@@ -106,6 +130,7 @@
 								<span
 									class="cell"
 									data-state={stateOf(cell.index)}
+									data-hidden={isHidden(cell.index) || undefined}
 									data-error={(cell.index === errorIndex && pending.length === 0) || undefined}
 									>{shownGlyph(cell.text)}</span
 								>
@@ -249,6 +274,26 @@
 		border-style: solid;
 		border-color: transparent;
 		border-radius: var(--dd-radius-md);
+	}
+
+	/* The letter is still there, unseen: its room does not change, a line says that one is awaited. */
+	.cell[data-hidden] {
+		visibility: hidden;
+	}
+
+	.cell[data-hidden]::before {
+		visibility: visible;
+	}
+
+	.cell[data-hidden]::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: var(--dd-space-xs);
+		border-block-end-width: var(--dd-border-width-thick);
+		border-block-end-style: solid;
+		border-block-end-color: var(--dd-color-text-secondary);
+		visibility: visible;
 	}
 
 	.cell[data-state='done'] {

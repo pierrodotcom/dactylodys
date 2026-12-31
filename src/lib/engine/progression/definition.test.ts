@@ -516,6 +516,19 @@ describe('parseProgression', () => {
 		],
 		['the rare keys brought back once a day', 'rareChars', { maxAttempts: 20, maxGroups: 2 }],
 		['early phrases drawn less often', 'earlyPhrases', { worlds: 1, fromWorld: 4, weight: 0.2 }],
+		[
+			'words that hide',
+			'hiddenWords',
+			{
+				fromWorld: 2,
+				minPlays: 1,
+				minLength: 3,
+				maxLength: 6,
+				maxPerPlay: 3,
+				minAttempts: 10,
+				maxErrorRate: 0.1
+			}
+		],
 		['a mark that ends a sentence', 'phraseEnd', '.']
 	])('reads %s, absent by default', (_name, rule, value) => {
 		expect(parseProgression(BASE).rules).not.toHaveProperty(rule);
@@ -585,6 +598,27 @@ describe('parseProgression', () => {
 		['two marks to end a sentence', 'phraseEnd', '..', /phraseEnd/]
 	])('rejects %s', (_name, rule, value, message) => {
 		expect(() => parseProgression(variant((raw) => (raw.rules[rule] = value)))).toThrow(message);
+	});
+
+	it.each([
+		['at the first play', { minPlays: 0 }, /minPlays/],
+		['of no possible length', { maxLength: 2 }, /maxLength/],
+		['wrong more than always', { maxErrorRate: 2 }, /maxErrorRate/],
+		['with an unknown rule', { x: 1 }, /unknown/]
+	])('rejects words that hide %s', (_name, change, message) => {
+		const value = {
+			fromWorld: 2,
+			minPlays: 1,
+			minLength: 3,
+			maxLength: 6,
+			maxPerPlay: 3,
+			minAttempts: 10,
+			maxErrorRate: 0.1,
+			...change
+		};
+		expect(() => parseProgression(variant((raw) => (raw.rules['hiddenWords'] = value)))).toThrow(
+			message
+		);
 	});
 
 	it('leaves room for a story phrase after a warm-up written by hand', () => {

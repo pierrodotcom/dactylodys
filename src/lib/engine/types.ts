@@ -31,7 +31,16 @@ export interface SessionSetup extends Partial<SessionOptions> {
 	 * is counted from then. Absent: counted from its first keystroke, as it was before.
 	 */
 	readonly shownAt?: number;
+	/** The text is typed from memory: it hides once its first character is typed (`SessionState.recall`). */
+	readonly hides?: boolean;
 }
+
+/**
+ * What a child who types from memory sees of what is left to type: the whole text (before the first
+ * character, or because the child asked to see it again), the next character alone (after a mistake
+ * or a hesitation), or nothing.
+ */
+export type RecallView = 'text' | 'letter' | 'nothing';
 
 /** A pause that is over, on the clock of the keystrokes: its time is not time spent typing. */
 export interface SessionPause {
@@ -63,6 +72,11 @@ export interface KeystrokeRecord {
 	 * counted neither right nor wrong, like Backspace. One mistake, one error.
 	 */
 	readonly overMistake?: true;
+	/**
+	 * A wrong character typed while the expected one was hidden (`SessionState.recall`): forgotten, not
+	 * mistyped. It is counted neither right nor wrong: memory never lowers the accuracy.
+	 */
+	readonly forgotten?: true;
 }
 
 /** Immutable; every keystroke yields a new state. */
@@ -84,6 +98,8 @@ export interface SessionState {
 	readonly pauses?: readonly SessionPause[];
 	/** Start of the pause in progress; absent when the group is not paused. */
 	readonly pausedAt?: number;
+	/** What is seen of a text typed from memory (`SessionSetup.hides`); absent for a text to copy. */
+	readonly recall?: RecallView;
 }
 
 export type SessionEvent =

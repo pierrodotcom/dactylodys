@@ -795,3 +795,44 @@ describe('determinism', () => {
 		expect(second).toEqual(first);
 	});
 });
+
+describe('a word typed from memory', () => {
+	const HIDE = { kind: 'hide' } as const;
+	const begin = () => createGame(['fj', 'jfj'], 'retry', { charIndex, prompts: [null, HIDE] });
+	const second = () => play(typeText(begin(), 'fj'), [{ type: 'advance' }]);
+
+	it('hides only the group that asks for it, once its first letter is typed', () => {
+		expect(typeText(begin(), 'f').session.recall).toBeUndefined();
+		expect(second().session.recall).toBe('text');
+		expect(typeText(second(), 'j').session.recall).toBe('nothing');
+	});
+
+	it('shows the letter expected or the word, and changes nothing in a group to copy', () => {
+		const typed = typeText(second(), 'j');
+		expect(play(typed, [{ type: 'show-letter' }]).session.recall).toBe('letter');
+		expect(play(typed, [{ type: 'show-text' }]).session.recall).toBe('text');
+		const copied = typeText(begin(), 'f');
+		expect(play(copied, [{ type: 'show-letter' }, { type: 'show-text' }])).toBe(copied);
+	});
+
+	it('does not write the key of a forgotten letter again, and keeps the accuracy', () => {
+		const done = play(typeText(second(), 'j'), [char('x'), char('f'), char('j')]);
+		expect(done.missedChars).toEqual([]);
+		expect(exerciseMetrics(done)).toMatchObject({ accuracy: 100, errorCount: 0 });
+	});
+
+	it('shows the word again after a pause', () => {
+		const paused = play(typeText(second(), 'j'), [{ type: 'pause' }]);
+		expect(play(paused, [{ type: 'show-letter' }]).session.recall).toBe('nothing');
+		expect(play(paused, [{ type: 'resume' }]).session.recall).toBe('text');
+	});
+
+	it('hides nothing any more once turned off, in this group and the next ones', () => {
+		const off = play(begin(), [{ type: 'stop-hiding' }]);
+		expect(play(typeText(off, 'fj'), [{ type: 'advance' }]).session.recall).toBeUndefined();
+		const during = play(typeText(second(), 'j'), [{ type: 'stop-hiding' }]);
+		expect(during.session.recall).toBeUndefined();
+		expect(during.session.position).toBe(1);
+		expect(play(during, [{ type: 'stop-hiding' }])).toBe(during);
+	});
+});

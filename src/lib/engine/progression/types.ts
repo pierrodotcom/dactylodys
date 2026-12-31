@@ -99,6 +99,8 @@ export interface ProgressionRules {
 	readonly earlyPhrases?: EarlyPhraseRules;
 	/** Keys hardly typed since they were learned, brought back once a day. Absent: none. */
 	readonly rareChars?: RareCharRules;
+	/** Words typed from memory (`Exercise.prompts`). Absent: every word is copied. */
+	readonly hiddenWords?: HiddenWordRules;
 	/**
 	 * Mark that ends a sentence: once it and the capitals are learned, a phrase of the bank written
 	 * without them gets its capital first letter (when the capital is learned) and this mark at its
@@ -249,6 +251,26 @@ export interface RareCharRules {
 	readonly maxAttempts: number;
 	/** Groups of the exercise that bring rare keys back, at most. */
 	readonly maxGroups: number;
+}
+
+/**
+ * « Le mot qui se cache »: a few short words of a play hide once the child starts typing them.
+ * Data, never constants in the code.
+ */
+export interface HiddenWordRules {
+	/** World, counted from 1, from which words hide. */
+	readonly fromWorld: number;
+	/** Plays of the lesson already finished, at least, before its words hide: never the first one. */
+	readonly minPlays: number;
+	/** Fewest and most graphemes of a word that hides. */
+	readonly minLength: number;
+	readonly maxLength: number;
+	/** Words that hide in one play, at most. */
+	readonly maxPerPlay: number;
+	/** Recent keystrokes of each letter of the word, at least: the child knows where they are. */
+	readonly minAttempts: number;
+	/** Highest recent error rate (0 to 1) of each of them. */
+	readonly maxErrorRate: number;
 }
 
 /** Phrases of the first worlds, plain ones, drawn less often further on (audit D-12). */
@@ -581,6 +603,13 @@ export interface ExerciseAid {
 	readonly reviewedChars: number;
 }
 
+/**
+ * How a group is asked, when it is not simply shown to be copied; told apart by `kind`, so that other
+ * forms (a choice, a clue, a sound) can join. `hide`: the child reads the group, it hides once the
+ * first character is typed, and each right character shows again.
+ */
+export type GroupPrompt = { readonly kind: 'hide' };
+
 /** What a mini-game receives: short targets typed one after the other. */
 export interface Exercise {
 	readonly lessonId: string;
@@ -590,6 +619,11 @@ export interface Exercise {
 	 * that starts empty, else where it arrives begun with mistakes to erase. Absent: all start empty.
 	 */
 	readonly starts?: readonly (SessionStart | null)[];
+	/**
+	 * How each group is asked, in the order of `groups`; `null` for a group to copy. The shell of the
+	 * games reads it: the games themselves know nothing of it. Absent: every group is copied.
+	 */
+	readonly prompts?: readonly (GroupPrompt | null)[];
 }
 
 export interface LessonEvaluation {

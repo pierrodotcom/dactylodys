@@ -1,7 +1,16 @@
 import type { SoundId } from '../../audio/sounds';
 import { pacePoints } from '../../engine/ghost/ghost';
 import { combineMetrics, computeMetrics, sessionTypingMs } from '../../engine/metrics';
-import { applyKeystroke, createSession, pauseSession, resumeSession } from '../../engine/session';
+import type { GroupPrompt } from '../../engine/progression/types';
+import {
+	applyKeystroke,
+	createSession,
+	pauseSession,
+	resumeSession,
+	showLetter,
+	showText,
+	stopHiding
+} from '../../engine/session';
 import type { ErrorPolicy, SessionMetrics, SessionStart, SessionState } from '../../engine/types';
 import { keyCodeForChar } from '../../keyboard/layout';
 import type { CharIndex, KeyCode, NormalizedKeystroke } from '../../keyboard/types';
@@ -26,6 +35,8 @@ export interface GameState {
 	 * erase whatever the error policy; the others follow `errorPolicy`. Empty: all start empty.
 	 */
 	readonly starts: readonly (SessionStart | null)[];
+	/** How each group is asked (`Exercise.prompts`). Empty: all are copied. */
+	readonly prompts: readonly (GroupPrompt | null)[];
 	readonly errorPolicy: ErrorPolicy;
 	/** Whether the game keeps a final picture after the last reward. */
 	readonly hasFinale: boolean;
@@ -85,6 +96,12 @@ export type GameAction =
 	| { readonly type: 'calm' }
 	| { readonly type: 'pause'; readonly at?: number }
 	| { readonly type: 'resume'; readonly at?: number }
+	/** A word typed from memory: the child asked to see it again. */
+	| { readonly type: 'show-text' }
+	/** A word typed from memory: the child hesitates, the character expected is shown. */
+	| { readonly type: 'show-letter' }
+	/** Words no longer hide, from now to the end of the game: turned off in the settings. */
+	| { readonly type: 'stop-hiding' }
 	/** The child is done with the final picture. */
 	| { readonly type: 'finish' };
 
@@ -98,21 +115,24 @@ export interface GameOptions {
 	readonly finale?: boolean;
 	/** How each group starts, in the order of the groups (`Exercise.starts`). */
 	readonly starts?: readonly (SessionStart | null)[];
+	/** How each group is asked, in the order of the groups (`Exercise.prompts`). */
+	readonly prompts?: readonly (GroupPrompt | null)[];
 	/** Moment the first group can be typed, on the clock of the keystrokes (see `GameAction`). */
 	readonly at?: number;
 	/** What the keys of the layout write: the key of a mistake is found in it (`wrongCode`). */
 	readonly charIndex?: CharIndex;
 }
 
+type Exercised = Pick<GameState, 'groups' | 'starts' | 'prompts' | 'errorPolicy'>;
+
 function sessionOf(
-	groups: readonly string[],
-	starts: readonly (SessionStart | null)[],
+	{ groups, starts, prompts, errorPolicy }: Exercised,
 	index: number,
-	errorPolicy: ErrorPolicy,
 	shownAt: number | undefined
 ): SessionState {
 	const start = starts[index] ?? undefined;
-	return createSession(groups[index] as string, { errorPolicy, start, shownAt });
+	const hides = prompts[index]?.kind === 'hide';
+	return createSession(groups[index] as string, { errorPolicy, start, shownAt, hides });
 }
 
 export function createGame(
@@ -121,14 +141,17 @@ export function createGame(
 	options: GameOptions = {}
 ): GameState {
 	if (groups.length === 0) throw new RangeError('An exercise needs at least one group');
-	const starts = options.starts ?? [];
-	return {
+	const exercised: Exercised = {
 		groups,
-		starts,
-		errorPolicy,
+		starts: options.starts ?? [],
+		prompts: options.prompts ?? [],
+		errorPolicy
+	};
+	return {
+		...exercised,
 		hasFinale: options.finale ?? false,
 		groupIndex: 0,
-		session: sessionOf(groups, starts, 0, errorPolicy, options.at),
+		session: sessionOf(exercised, 0, options.at),
 		finished: [],
 		typedMs: [],
 		phase: 'typing',
@@ -160,7 +183,7 @@ function advance(state: GameState, at: number | undefined): GameStep {
 		state: {
 			...state,
 			groupIndex,
-			session: sessionOf(state.groups, state.starts, groupIndex, state.errorPolicy, at),
+			session: sessionOf(state, groupIndex, at),
 			phase: 'typing',
 			settled: false,
 			errorIndex: null,
@@ -188,14 +211,17 @@ function type(state: GameState, keystroke: NormalizedKeystroke): GameStep {
 	const sounds: SoundId[] = [];
 	for (const event of step.events) {
 		if (event.type === 'error') {
+			// Forgotten while it was hidden: the child may know its key very well.
+			const forgotten = step.state.records.at(-1)?.forgotten === true;
 			next = {
 				...next,
 				errorIndex: step.state.position,
 				wrongCode: next.charIndex === null ? null : keyCodeForChar(next.charIndex, event.typed),
 				mood: 'oops',
-				missedChars: next.missedChars.includes(event.expected)
-					? next.missedChars
-					: [...next.missedChars, event.expected]
+				missedChars:
+					forgotten || next.missedChars.includes(event.expected)
+						? next.missedChars
+						: [...next.missedChars, event.expected]
 			};
 			sounds.push('error');
 		} else if (event.type === 'correct') {
@@ -232,7 +258,14 @@ function stopped(state: GameState, at: number | undefined): SessionState {
 function restarted(state: GameState, at: number | undefined): SessionState {
 	const { session } = state;
 	// A pause whose end is not known is forgotten rather than left open: the group must take keys again.
-	return resumeSession(session, at ?? session.pausedAt ?? 0);
+	// A word typed from memory is read again: nobody remembers it through a pause.
+	return showText(resumeSession(session, at ?? session.pausedAt ?? 0));
+}
+
+function withSession(state: GameState, session: SessionState): GameStep {
+	return session === state.session
+		? unchanged(state)
+		: { state: { ...state, session }, sounds: [] };
 }
 
 export function reduce(state: GameState, action: GameAction): GameStep {
@@ -257,6 +290,21 @@ export function reduce(state: GameState, action: GameAction): GameStep {
 			return state.paused
 				? { state: { ...state, paused: false, session: restarted(state, action.at) }, sounds: [] }
 				: unchanged(state);
+		case 'show-text':
+			return state.phase === 'typing'
+				? withSession(state, showText(state.session))
+				: unchanged(state);
+		case 'show-letter':
+			return state.phase === 'typing' && !state.paused
+				? withSession(state, showLetter(state.session))
+				: unchanged(state);
+		case 'stop-hiding':
+			return state.prompts.length === 0
+				? unchanged(state)
+				: {
+						state: { ...state, prompts: [], session: stopHiding(state.session) },
+						sounds: []
+					};
 		case 'finish':
 			return state.phase === 'finale'
 				? { state: { ...state, phase: 'complete' }, sounds: [] }

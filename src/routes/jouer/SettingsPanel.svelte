@@ -361,6 +361,15 @@
 				hint={adult ? m.settings_keyboard_colors_hint() : undefined}
 				onchange={(value) => change({ keyboardColors: value as KeyboardColors })}
 			/>
+			<ChoiceGroup
+				layout="row"
+				legend={m.settings_hidden_words_label()}
+				name="setting-hidden-words"
+				options={FLAG_OPTIONS}
+				value={flag(settings.hiddenWords)}
+				hint={adult ? m.settings_hidden_words_hint() : undefined}
+				onchange={(value) => change({ hiddenWords: value === YES })}
+			/>
 			{#if adult}
 				<ChoiceGroup
 					layout="row"

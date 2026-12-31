@@ -58,6 +58,7 @@ const DEFAULT_SETTINGS_COMMON = {
 	errorPolicy: 'world',
 	sessionLength: 'normal',
 	keyboardFade: true,
+	hiddenWords: true,
 	effects: true,
 	ambience: 'none',
 	ageBand: '8-9'
@@ -85,7 +86,7 @@ const AMBIENCES = ['none', ...AMBIENCE_IDS] as const satisfies readonly Ambience
 const STAR_COUNTS = [0, 1, 2, 3] as const satisfies readonly StarCount[];
 
 /** Version of the profiles this code writes; older ones go through `migrations.ts` first. */
-export const PROFILE_SCHEMA_VERSION = 21;
+export const PROFILE_SCHEMA_VERSION = 22;
 /** Bounds of a nickname, in graphemes. */
 export const MIN_NAME_LENGTH = 1;
 export const MAX_NAME_LENGTH = 20;
@@ -159,6 +160,7 @@ const SETTINGS_KEYS = [
 	'errorPolicy',
 	'sessionLength',
 	'keyboardFade',
+	'hiddenWords',
 	'effects',
 	'ambience',
 	'ageBand'
@@ -455,6 +457,7 @@ function parseSettings(data: unknown, path: string): Settings {
 		errorPolicy: expectOneOf(record['errorPolicy'], ERROR_POLICIES, `${path}.errorPolicy`),
 		sessionLength: expectOneOf(record['sessionLength'], SESSION_LENGTHS, `${path}.sessionLength`),
 		keyboardFade: expectBoolean(record['keyboardFade'], `${path}.keyboardFade`),
+		hiddenWords: expectBoolean(record['hiddenWords'], `${path}.hiddenWords`),
 		effects: expectBoolean(record['effects'], `${path}.effects`),
 		ambience: expectOneOf(record['ambience'], AMBIENCES, `${path}.ambience`),
 		ageBand: expectOneOf(record['ageBand'], AGE_BANDS, `${path}.ageBand`)
