@@ -374,6 +374,19 @@ function toVersion21(record: StoredRecord): StoredRecord {
 	return { setAsideLessonIds: [], ...record, schemaVersion: 21 };
 }
 
+/*
+ * Version 22: a few words hide while they are typed, and this can be turned off. Every profile gets
+ * it on, written here. Nothing else changes.
+ */
+function toVersion22(record: StoredRecord): StoredRecord {
+	const settings = record['settings'];
+	return {
+		...record,
+		settings: isRecord(settings) ? { hiddenWords: true, ...settings } : settings,
+		schemaVersion: 22
+	};
+}
+
 /** Keyed by the version a step starts from; each step leads to the version just after. */
 const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[FIRST_SCHEMA_VERSION, toVersion2],
@@ -395,7 +408,8 @@ const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[17, toVersion18],
 	[18, toVersion19],
 	[19, toVersion20],
-	[20, toVersion21]
+	[20, toVersion21],
+	[21, toVersion22]
 ]);
 
 function versionOf(record: StoredRecord): number {

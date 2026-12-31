@@ -82,6 +82,7 @@ export function toGameSettings(
 		// A surprise scene is a light effect (ADR-057): without effects, the plain entrance shows.
 		scenes: settings.effects ? scenes : [],
 		fadedKeys,
+		hiddenWords: settings.hiddenWords,
 		ageBand: settings.ageBand,
 		keyboardColors: settings.keyboardColors,
 		handDrawing: settings.handDrawing

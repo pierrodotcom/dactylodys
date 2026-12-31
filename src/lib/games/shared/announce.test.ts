@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { NormalizedKeystroke } from '../../keyboard/types';
-import { repairToErase, shellAnnouncement, typingAnnouncement, type TypingWords } from './announce';
+import { applyKeystroke, createSession, showLetter, showText } from '../../engine/session';
+import {
+	recallAnnouncement,
+	repairToErase,
+	shellAnnouncement,
+	typingAnnouncement,
+	type TypingWords
+} from './announce';
 import { createGame, reduce, type GameState } from './game-state';
 import { viewOf } from './game-view';
 
@@ -153,5 +160,37 @@ describe('shellAnnouncement', () => {
 		expect(shellAnnouncement('', { ...NOTHING, capsLock: 'caps lock is on' })).toBe(
 			'caps lock is on'
 		);
+	});
+});
+
+describe('recallAnnouncement', () => {
+	const RECALL = {
+		group: (text: string) => `type ${text}`,
+		next: (char: string) => `next ${char}`,
+		spoken: (char: string) => char
+	};
+	const key = (char: string) =>
+		({
+			kind: 'char',
+			char,
+			code: null,
+			composed: false,
+			timestamp: 1
+		}) as const satisfies NormalizedKeystroke;
+	const begun = applyKeystroke(createSession('lune', { hides: true }), key('l')).state;
+
+	it('never tells a hidden word that the child did not ask for', () => {
+		expect(recallAnnouncement(begun, RECALL)).toBe('');
+	});
+
+	it('says the word again on request, and the letter shown to a child who hesitates', () => {
+		expect(recallAnnouncement(showText(begun), RECALL)).toBe('type lune');
+		expect(recallAnnouncement(showLetter(begun), RECALL)).toBe('next u');
+	});
+
+	it('says nothing of its own before the word hides, nor for a word to copy', () => {
+		expect(recallAnnouncement(createSession('lune', { hides: true }), RECALL)).toBe('');
+		const copied = applyKeystroke(createSession('lune'), key('l')).state;
+		expect(recallAnnouncement(copied, RECALL)).toBe('');
 	});
 });

@@ -25,7 +25,12 @@
 	import { isRewarded, pickCyclic, viewOf, type GameView } from './game-view';
 	import { flavorOfLesson } from './lesson-flavor';
 	import WorldGuest from './WorldGuest.svelte';
-	import { shellAnnouncement, typingAnnouncement, type TypingWords } from './announce';
+	import {
+		recallAnnouncement,
+		shellAnnouncement,
+		typingAnnouncement,
+		type TypingWords
+	} from './announce';
 	import { pauseRequests } from './pause-request';
 	import { leaveFocusInField } from './leave-focus';
 	import { spokenGrapheme } from '$lib/ui/components/spoken';
@@ -94,6 +99,11 @@
 		spoken: spokenGrapheme
 	};
 
+	const RECALL_WORDS = {
+		...TYPING_WORDS,
+		next: (char: string) => m.game_shared_announce_next({ char })
+	};
+
 	let {
 		exercise,
 		layout,
@@ -132,6 +142,7 @@
 			createGame(exercise.groups, settings.errorPolicy, {
 				finale: finale !== undefined,
 				starts: exercise.starts,
+				prompts: exercise.prompts,
 				at: now(),
 				charIndex
 			})
@@ -140,6 +151,10 @@
 	let capsLock = $state(false);
 	let field: KeyboardCaptureField | undefined = $state();
 	let pauseButton: HTMLElement | undefined;
+	/** « Revoir le mot », while it can be pressed. */
+	let againButton: HTMLElement | undefined;
+	/** Times the child asked to see a word again: asked twice, it is said twice. */
+	let timesAgain = $state(0);
 	let reported = false;
 	/** The last time the child was there: a key, or a group to type that appears or comes back. */
 	let lastSign = now();
@@ -165,16 +180,38 @@
 	const expected = $derived(view.group[view.position]);
 	// A wrong character is written (`backspace` policy): Backspace is the key to press first.
 	const erasing = $derived(typing && view.pending.length > 0);
+	// A word typed from memory: once hidden, neither the text nor the keyboard tells the next letter,
+	// until it is shown by a mistake, a hesitation or the child asking for the word again.
+	const recall = $derived(game.session.recall);
+	const recalling = $derived(typing && recall !== undefined && view.position > 0);
+	const concealed = $derived(typing && recall === 'nothing');
+	const letterShown = $derived(typing && recall === 'letter');
 	const target = $derived(
-		erasing ? BACKSPACE_PRESS : typing ? targetKeyPress(charIndex, expected) : null
+		erasing ? BACKSPACE_PRESS : typing && !concealed ? targetKeyPress(charIndex, expected) : null
 	);
 	const capsHelp = $derived(typing && !erasing && needsCapsLockHelp(capsLock, expected));
 	let speaking = $state(false);
 	let fieldFocused = $state(false);
+	let againFocused = $state(false);
 	// The keys no longer reach the field (Tab, a press on the page): the child is told how to go on.
-	const away = $derived(speaking && !fieldFocused && !paused && !suspended && !inFinale);
+	const away = $derived(
+		speaking && !fieldFocused && !againFocused && !paused && !suspended && !inFinale
+	);
+	// What the slot under the text says of a word typed from memory: first that it will hide, then
+	// how to see it again; both keep their room, so that the text never moves.
+	const slotFree = $derived(typing && !erasing && !capsHelp && !away);
+	const canSeeAgain = $derived(recalling && slotFree);
+	const hiding = $derived(typing && recall !== undefined && view.position === 0);
+	const hidingText = m.game_shared_hidden_word();
+	const firstHiding = untrack(() =>
+		exercise.prompts?.findIndex((prompt) => prompt?.kind === 'hide')
+	);
+	/** Said aloud before the first word of the play that hides; the next ones are only written. */
+	const saysHiding = $derived(
+		hiding && !paused && game.groupIndex === firstHiding && voice?.has(hidingText) === true
+	);
 	// A new node for each key: the same mistake twice in a row is said twice.
-	const announcementKey = $derived(game.session.records.length);
+	const announcementKey = $derived(`${game.session.records.length}:${timesAgain}`);
 	// A group typed without a single mistake sends a music note out of its last key.
 	const noteCode = $derived.by(() => {
 		if (phase !== 'celebrating') return null;
@@ -215,31 +252,37 @@
 	// until the game is on screen: a live region only speaks what changes after it appeared.
 	const announcement = $derived(
 		speaking
-			? shellAnnouncement(announce(view) || typingAnnouncement(view, TYPING_WORDS), {
-					away: away ? m.game_shared_keep_typing() : null,
-					reminder: lookReminder && !voice?.has(lookReminderText) ? lookReminderText : null,
-					capsLock: capsHelp && !voice?.has(capsLockText) ? capsLockText : null
-				})
+			? shellAnnouncement(
+					announce(view) ||
+						typingAnnouncement(view, TYPING_WORDS) ||
+						(typing ? recallAnnouncement(game.session, RECALL_WORDS) : ''),
+					{
+						away: away ? m.game_shared_keep_typing() : null,
+						reminder: lookReminder && !voice?.has(lookReminderText) ? lookReminderText : null,
+						capsLock: capsHelp && !voice?.has(capsLockText) ? capsLockText : null,
+						hiding: hiding && !saysHiding ? hidingText : null
+					}
+				)
 			: ''
 	);
 	const guide = $derived(settings.guide);
 	// A child who waits long on a key is helped: the hand shows it, then goes back to the new keys.
 	let hesitated = $state(false);
+	const helped = $derived(hesitated || letterShown);
 	const guided = $derived(
 		erasing ||
-			(typing &&
-				isGuided(guide.mode, expected, guide.freshChars, game.errorIndex !== null, hesitated))
+			(typing && isGuided(guide.mode, expected, guide.freshChars, game.errorIndex !== null, helped))
 	);
 	// What lights, and what the finger hint names: a faded key only while the hand shows it or
 	// would show it, a missed one until the end of the game; Shift and AltGr keep their light.
-	const lit = $derived(litTarget(target, faded, guided || hesitated, fingering));
+	const lit = $derived(litTarget(target, faded, guided || helped, fingering));
 	// Each keystroke shows the expected key again, so that a mistake brings the finger back.
 	const hands = $derived(
 		guide.mode === 'none'
 			? null
 			: {
 					presses: guided && target ? [target] : [],
-					trigger: `${game.groupIndex}:${game.session.records.length}:${hesitated}`
+					trigger: `${game.groupIndex}:${game.session.records.length}:${helped}`
 				}
 	);
 
@@ -298,6 +341,14 @@
 		readFocus();
 	}
 
+	/** The word shows again, without any cost, and the child goes on typing. */
+	function seeAgain() {
+		lastSign = now();
+		timesAgain += 1;
+		dispatch({ type: 'show-text' });
+		field?.focus();
+	}
+
 	function onWindowKeydown(event: KeyboardEvent) {
 		lastSign = now();
 		if (suspended) return;
@@ -308,11 +359,14 @@
 			return;
 		}
 		// The game never lets go of the child: a key typed beside the field is typed in it, and Tab
-		// from the field goes to "Pause" instead of out of the page.
-		if (!paused && !inFinale) keepTyping(event, INPUT_ID, field, pauseButton);
+		// from the field goes to « Revoir le mot » or to "Pause" instead of out of the page.
+		if (!paused && !inFinale) {
+			keepTyping(event, INPUT_ID, field, canSeeAgain ? againButton : pauseButton);
+		}
 	}
 
 	function readFocus() {
+		againFocused = againButton !== undefined && document.activeElement === againButton;
 		fieldFocused = document.activeElement?.id === INPUT_ID;
 	}
 
@@ -386,9 +440,12 @@
 		void game.session.records.length;
 		hesitated = false;
 		// The hand waits in the new-keys mode; without a hand, a faded key still lights again.
-		const waits = guide.mode === 'new-keys' || (guide.mode === 'none' && fadedTarget);
+		const waits = guide.mode === 'new-keys' || (guide.mode === 'none' && fadedTarget) || recalling;
 		if (!typing || paused || !waits || guide.hesitationMs <= 0) return;
-		const timer = setTimeout(() => (hesitated = true), guide.hesitationMs);
+		const timer = setTimeout(() => {
+			hesitated = true;
+			dispatch({ type: 'show-letter' });
+		}, guide.hesitationMs);
 		return () => clearTimeout(timer);
 	});
 
@@ -420,6 +477,18 @@
 		const speaker = voice;
 		void speaker.speak(capsLockText);
 		return () => speaker.stop();
+	});
+
+	$effect(() => {
+		if (!saysHiding || !voice) return;
+		const speaker = voice;
+		void speaker.speak(hidingText);
+		return () => speaker.stop();
+	});
+
+	// Turned off in the settings, from the pause of this very game: its words stop hiding at once.
+	$effect(() => {
+		if (settings.hiddenWords === false) untrack(() => dispatch({ type: 'stop-hiding' }));
 	});
 
 	// The route stops the background sound during the pause.
@@ -505,6 +574,7 @@
 					errorIndex={view.errorIndex}
 					pending={typing ? view.pending : []}
 					lines={TEXT_LINES[arrangement]}
+					recall={typing ? recall : undefined}
 					still={settings.reducedMotion}
 				/>
 				<!--
@@ -514,10 +584,30 @@
 				<div class="slot">
 					{#if settings.showKeyboard}
 						<div class="hint">
-							{#if typing && !capsHelp && !erasing && !away && lit.target}
+							{#if slotFree && recall === undefined && lit.target}
 								<FingerHint target={lit.target} {layout} {fingering} />
 							{/if}
 						</div>
+					{/if}
+					{#if recall !== undefined}
+						<p class="hide-note" data-hiding={(hiding && slotFree) || undefined}>{hidingText}</p>
+						<span
+							class="see-again"
+							data-shown={canSeeAgain || undefined}
+							{@attach leaveFocusInField}
+						>
+							<Button
+								variant="secondary"
+								size="sm"
+								{@attach (node: HTMLElement) => {
+									againButton = node;
+									return () => (againButton = undefined);
+								}}
+								onclick={seeAgain}
+							>
+								{m.game_shared_hidden_word_again()}
+							</Button>
+						</span>
 					{/if}
 					<div class="notes">
 						{#if lookReminder}
@@ -943,6 +1033,17 @@
 
 	.slot > * {
 		grid-area: 1 / 1;
+	}
+
+	.hide-note {
+		font-weight: var(--dd-font-weight-bold);
+		line-height: var(--dd-line-height-tight);
+		text-align: center;
+	}
+
+	.hide-note:not([data-hiding]),
+	.see-again:not([data-shown]) {
+		visibility: hidden;
 	}
 
 	.hint {

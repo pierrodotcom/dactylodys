@@ -162,3 +162,7 @@ Profil **version 6** : `gamePlays` (parties finies de chaque jeu, par identifian
 ## Parties plus justes (ADR-106)
 
 Profil **version 21** : `setAsideLessonIds`, leçons mises de côté (`withLessonSetAside`, `routes/jouer/lesson-outcome`) ; leur suivante est dans `keptOpenLessonIds`. Une lettre manquée plusieurs fois compte une seule erreur (`computeMetrics`). `ExerciseContext.aid` : partie aidée, jamais plus longue que la leçon ; `ExerciseContext.firstOfDay` : les touches rares reviennent. `WordBank.lastInGroup` : mots qu'aucun autre ne suit dans un groupe. `GameSettings.rewardRhythm` (`engine/rewards/rhythm`) : groupes à scène entière ; les autres ont `GameView.shortReward`, posé en `data-short-reward` par `GameShell` : un jeu lit ses durées dans les jetons, au besoin sur son propre élément (`readDurationToken(jeton, élément)`).
+
+## Le mot qui se cache (ADR-107)
+
+`Exercise.prompts` : comment chaque groupe est demandé (`null` : à recopier ; `{ kind: 'hide' }`) ; une forme nouvelle = un `kind` de plus, lu par `GameShell` seul. `withHiddenWords` (`engine/progression/hidden-words`) ; `SessionState.recall` (`'text' | 'letter' | 'nothing'`) : ce que l'enfant voit ; `KeystrokeRecord.forgotten` : ni juste ni faux. Réglage `Settings.hiddenWords` (profil **version 22**). Essai : `/dev/jeux`, « Groupes qui se cachent ».

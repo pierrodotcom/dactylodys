@@ -183,14 +183,26 @@ export function withNothingKeptOpen(profile: Profile): Profile {
 	return withWorldPolicy({ ...profile, keptOpenLessonIds: [] });
 }
 
+/** What a profile becomes once migrated from version 21 or older: words hide. */
+export function withWordsThatHide(profile: Profile): Profile {
+	return { ...profile, settings: { ...profile.settings, hiddenWords: true } };
+}
+
+/** The record version 21 of the app stored: the same profile without the words that hide. */
+export function asVersion21(profile: Profile): Record<string, unknown> {
+	const settings: Record<string, unknown> = { ...profile.settings };
+	delete settings['hiddenWords'];
+	return { ...profile, schemaVersion: 21, settings };
+}
+
 /** What a profile becomes once migrated from version 20 or older: no lesson was set aside. */
 export function withNothingSetAside(profile: Profile): Profile {
-	return { ...profile, setAsideLessonIds: [] };
+	return withWordsThatHide({ ...profile, setAsideLessonIds: [] });
 }
 
 /** The record version 20 of the app stored: the same profile without the lessons set aside. */
 export function asVersion20(profile: Profile): Record<string, unknown> {
-	const stored: Record<string, unknown> = { ...profile, schemaVersion: 20 };
+	const stored: Record<string, unknown> = { ...asVersion21(profile), schemaVersion: 20 };
 	delete stored['setAsideLessonIds'];
 	return stored;
 }
@@ -227,9 +239,10 @@ export function withEveryKeyColoured(profile: Profile): Profile {
 
 /** The record version 19 of the app stored: the same profile without the drawing of the hand. */
 export function asVersion19(profile: Profile): Record<string, unknown> {
-	const settings: Record<string, unknown> = { ...profile.settings };
+	const stored = asVersion20(profile);
+	const settings: Record<string, unknown> = { ...(stored['settings'] as Record<string, unknown>) };
 	delete settings['handDrawing'];
-	return { ...asVersion20(profile), schemaVersion: 19, settings };
+	return { ...stored, schemaVersion: 19, settings };
 }
 
 /**

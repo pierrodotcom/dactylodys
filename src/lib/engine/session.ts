@@ -18,7 +18,7 @@ export function createSession(text: string, options: SessionSetup = {}): Session
 	if (target.length === 0) {
 		throw new RangeError('Session text must not be empty');
 	}
-	const { start, shownAt } = options;
+	const { start, shownAt, hides } = options;
 	if (start !== undefined) checkStart(target, start);
 	return {
 		target,
@@ -29,7 +29,8 @@ export function createSession(text: string, options: SessionSetup = {}): Session
 		records: [],
 		// Mistakes already written can only be erased: the group asks for Backspace, whatever the setting.
 		options: { errorPolicy: start === undefined ? (options.errorPolicy ?? 'retry') : 'backspace' },
-		...(shownAt === undefined ? {} : { shownAt })
+		...(shownAt === undefined ? {} : { shownAt }),
+		...(hides ? { recall: 'text' as const } : {})
 	};
 }
 
@@ -49,6 +50,24 @@ export function resumeSession(state: SessionState, at: number): SessionState {
 	if (pausedAt === undefined) return state;
 	const pause = { from: pausedAt, to: Math.max(pausedAt, at) };
 	return { ...rest, pauses: [...(state.pauses ?? []), pause] };
+}
+
+/** Shows the whole text again, until the next right character. Nothing to do for a text to copy. */
+export function showText(state: SessionState): SessionState {
+	return state.recall === undefined || state.recall === 'text'
+		? state
+		: { ...state, recall: 'text' };
+}
+
+/** Shows the character expected while it is hidden. */
+export function showLetter(state: SessionState): SessionState {
+	return state.recall === 'nothing' ? { ...state, recall: 'letter' } : state;
+}
+
+/** The rest of the text is copied: nothing hides any more. */
+export function stopHiding(state: SessionState): SessionState {
+	const { recall, ...rest } = state;
+	return recall === undefined ? state : rest;
 }
 
 function checkStart(target: readonly string[], start: SessionStart): void {
@@ -124,7 +143,10 @@ function applyCharacter(
 		code: keystroke.code,
 		timestamp: keystroke.timestamp,
 		// One mistake, one error: what is typed before it is erased is written, not counted again.
-		...(waitingForErase ? { overMistake: true as const } : {})
+		...(waitingForErase ? { overMistake: true as const } : {}),
+		...(!correct && !waitingForErase && state.recall === 'nothing'
+			? { forgotten: true as const }
+			: {})
 	};
 	const startedAt = state.startedAt ?? keystroke.timestamp;
 	const records = [...state.records, record];
@@ -138,7 +160,10 @@ function applyCharacter(
 			expected,
 			typed
 		};
-		return { state: { ...state, pending, startedAt, records }, events: [event] };
+		return {
+			state: { ...showLetter(state), pending, startedAt, records },
+			events: [event]
+		};
 	}
 
 	const position = state.position + 1;
@@ -148,7 +173,8 @@ function applyCharacter(
 		endedAt = keystroke.timestamp;
 		events.push({ type: 'completed', endedAt });
 	}
-	return { state: { ...state, position, startedAt, endedAt, records }, events };
+	const recall = state.recall === undefined ? {} : { recall: 'nothing' as const };
+	return { state: { ...state, position, startedAt, endedAt, records, ...recall }, events };
 }
 
 function applyBackspace(state: SessionState, keystroke: NormalizedKeystroke): SessionStep {

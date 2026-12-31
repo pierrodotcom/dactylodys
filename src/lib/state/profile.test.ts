@@ -146,6 +146,7 @@ describe('defaultSettings', () => {
 			errorPolicy: 'world',
 			sessionLength: 'normal',
 			keyboardFade: true,
+			hiddenWords: true,
 			effects: true,
 			ambience: 'none',
 			ageBand: '8-9'
@@ -156,7 +157,7 @@ describe('defaultSettings', () => {
 describe('createProfile', () => {
 	it('builds an uncalibrated profile with empty progress and injected id and date', () => {
 		expect(sampleProfile()).toEqual({
-			schemaVersion: 21,
+			schemaVersion: 22,
 			id: 'p-1',
 			name: 'Léa',
 			createdAt: 1_700_000_000_000,
@@ -484,8 +485,8 @@ describe('parseProfile', () => {
 
 	it.each<[string, string[], unknown, RegExp]>([
 		['the first schema version', ['schemaVersion'], 1, /schemaVersion/],
-		['the schema version before', ['schemaVersion'], 20, /schemaVersion/],
-		['the schema version after', ['schemaVersion'], 22, /schemaVersion/],
+		['the schema version before', ['schemaVersion'], 21, /schemaVersion/],
+		['the schema version after', ['schemaVersion'], 23, /schemaVersion/],
 		['days of keys that are not a record', ['charDays'], 'none', /charDays/],
 		[
 			'a day of a key written otherwise',
@@ -543,6 +544,12 @@ describe('parseProfile', () => {
 		['a missing length of session', ['settings', 'sessionLength'], REMOVE, /sessionLength/],
 		['a non-boolean fading flag', ['settings', 'keyboardFade'], 'yes', /settings\.keyboardFade/],
 		['a missing fading flag', ['settings', 'keyboardFade'], REMOVE, /settings\.keyboardFade/],
+		[
+			'a non-boolean flag of the hidden words',
+			['settings', 'hiddenWords'],
+			1,
+			/settings\.hiddenWords/
+		],
 		['a non-boolean effects flag', ['settings', 'effects'], 1, /settings\.effects/],
 		['missing effects', ['settings', 'effects'], REMOVE, /settings\.effects/],
 		['an unknown background sound', ['settings', 'ambience'], 'rain', /settings\.ambience/],

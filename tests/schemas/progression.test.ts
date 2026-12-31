@@ -281,6 +281,16 @@ describe('azerty-decouverte', () => {
 			rareChars: { maxAttempts: 20, maxGroups: 2 },
 			// The plain phrases of the first world, less often from the fourth on (audit D-12).
 			earlyPhrases: { worlds: 1, fromWorld: 4, weight: 0.2 },
+			// Short words typed from memory in a lesson played again (audit D-01, form 1).
+			hiddenWords: {
+				fromWorld: 2,
+				minPlays: 1,
+				minLength: 3,
+				maxLength: 6,
+				maxPerPlay: 3,
+				minAttempts: 10,
+				maxErrorRate: 0.1
+			},
 			phraseEnd: '.',
 			// A whole phrase in every exercise from the lesson of the full stop (ADR-075, F1).
 			wholePhraseMinCount: 1,

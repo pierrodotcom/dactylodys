@@ -177,7 +177,7 @@ export function computeMetrics(
 	const missed = new Set<number>();
 
 	records.forEach((record, index) => {
-		if (record.kind === 'backspace' || record.overMistake) {
+		if (record.kind === 'backspace' || record.overMistake || record.forgotten) {
 			return;
 		}
 		if (!record.correct) {
@@ -197,6 +197,8 @@ export function computeMetrics(
 		}
 		correctKeystrokes += 1;
 		const previous = records[index - 1];
+		// Typed from memory, the time before a key is time spent remembering, not looking for the key.
+		if (state.recall !== undefined) return;
 		if (previous !== undefined && !isAfterPause(pauses, previous, record)) {
 			tally.latencySum += record.timestamp - previous.timestamp;
 			tally.latencyCount += 1;

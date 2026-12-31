@@ -81,6 +81,7 @@
 		'play.break': m.dev_voix_message_break,
 		'play.check': m.dev_voix_message_check,
 		'game.caps-lock': m.dev_voix_message_caps_lock,
+		'game.hidden-word': m.dev_voix_message_hidden_word,
 		'play.intro': m.dev_voix_message_intro,
 		'play.hideout': m.dev_voix_message_hideout
 	};

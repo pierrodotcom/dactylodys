@@ -64,6 +64,7 @@ const CHILD_LINES = [
 	'settings_hand_label',
 	'settings_hand_drawing_label',
 	'settings_keyboard_colors_label',
+	'settings_hidden_words_label',
 	'settings_age_label'
 ].map((key) => message(key));
 

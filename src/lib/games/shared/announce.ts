@@ -1,3 +1,4 @@
+import type { SessionState } from '../../engine/types';
 import type { GameView } from './game-view';
 
 /** The sentences a screen reader hears while a group is typed, given by the caller. */
@@ -47,6 +48,21 @@ export function repairToErase(view: GameView, spoken: (grapheme: string) => stri
 	return spoken(toErase);
 }
 
+/**
+ * What a screen reader hears of a word typed from memory once it is hidden: the whole word when the
+ * child asks to see it again, the character expected when it shows after a hesitation, nothing
+ * otherwise. After a mistake, `typingAnnouncement` names the character already.
+ */
+export function recallAnnouncement(
+	{ recall, position, target, pending }: SessionState,
+	words: Pick<TypingWords, 'group' | 'spoken'> & { readonly next: (char: string) => string }
+): string {
+	const expected = target[position];
+	if (position === 0 || pending.length > 0 || expected === undefined) return '';
+	if (recall === 'text') return words.group(target.join(''));
+	return recall === 'letter' ? words.next(words.spoken(expected)) : '';
+}
+
 /** What the shell of a game adds to the announcement of the game; `null` for nothing. */
 export interface ShellNotices {
 	/** The keys no longer reach the game: how to go on. */
@@ -56,18 +72,20 @@ export interface ShellNotices {
 	 * it (audit P-20): without a voice, a screen reader still hears it.
 	 */
 	readonly reminder?: string | null;
+	/** The word on screen is about to hide, unless the recorded voice says it. */
+	readonly hiding?: string | null;
 	/** The help about Caps Lock, while it is on screen. */
 	readonly capsLock: string | null;
 }
 
 /**
  * Everything the one live region of a game says: what the game or the typing announces, then the
- * reminder to look at the screen, then the help about Caps Lock, each said once. While the keys do
+ * word about to hide, the reminder to look at the screen, the help about Caps Lock, each said once. While the keys do
  * not reach the game, only how to go on.
  */
 export function shellAnnouncement(base: string, notices: ShellNotices): string {
 	if (notices.away !== null) return notices.away;
-	return [base, notices.reminder ?? null, notices.capsLock]
+	return [base, notices.hiding ?? null, notices.reminder ?? null, notices.capsLock]
 		.filter((part) => part !== null && part !== '')
 		.join(' ');
 }

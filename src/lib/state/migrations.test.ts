@@ -38,12 +38,14 @@ import {
 	asVersion17,
 	asVersion18,
 	asVersion20,
+	asVersion21,
 	asVersion19,
 	EMPTY_JOURNAL,
 	withEmptyHideout,
 	withEveryKeyColoured,
 	withFilledHand,
 	withNothingSetAside,
+	withWordsThatHide,
 	withKeyboardFade,
 	withNothingKeptOpen,
 	withRetryPolicy,
@@ -277,6 +279,7 @@ describe('migrateProfile', () => {
 				errorPolicy: 'world',
 				sessionLength: 'normal',
 				keyboardFade: true,
+				hiddenWords: true,
 				effects: true,
 				ambience: 'none',
 				ageBand: '8-9'
@@ -368,6 +371,7 @@ describe('migrateProfile', () => {
 				errorPolicy: 'world',
 				sessionLength: 'normal',
 				keyboardFade: true,
+				hiddenWords: true,
 				effects: true,
 				ambience: 'none',
 				ageBand: '8-9'
@@ -417,6 +421,7 @@ describe('migrateProfile', () => {
 					errorPolicy: 'world',
 					sessionLength: 'normal',
 					keyboardFade: true,
+					hiddenWords: true,
 					effects: true,
 					ambience: 'none',
 					ageBand: '8-9'
@@ -439,6 +444,7 @@ describe('migrateProfile', () => {
 							errorPolicy: 'world',
 							sessionLength: 'normal',
 							keyboardFade: true,
+							hiddenWords: true,
 							effects: true,
 							ambience: 'none',
 							ageBand: '8-9'
@@ -479,6 +485,7 @@ describe('migrateProfile', () => {
 							errorPolicy: 'world',
 							sessionLength: 'normal',
 							keyboardFade: true,
+							hiddenWords: true,
 							effects: true,
 							ambience: 'none',
 							ageBand: '8-9'
@@ -1490,5 +1497,36 @@ describe('version 21: the lessons set aside (audit D-08)', () => {
 				expect(parseProfile(migrateProfile(toJson(once)))).toEqual(once);
 			})
 		);
+	});
+});
+
+describe('version 22: the words that hide', () => {
+	const base = parseProfile(migrateProfile(STORED_BY_VERSION_4));
+
+	it('describes version 21 without them', () => {
+		const stored = asVersion21(updateSettings(base, { hiddenWords: false }));
+		expect(stored['schemaVersion']).toBe(21);
+		expect(stored['settings']).not.toHaveProperty('hiddenWords');
+	});
+
+	it('turns them on and changes nothing else in any version 21 profile', () => {
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const migrated = parseProfile(migrateProfile(toJson(asVersion21(profile))));
+				expect(migrated).toEqual(withWordsThatHide(profile));
+				expect(parseProfile(migrateProfile(toJson(migrated)))).toEqual(migrated);
+			})
+		);
+	});
+
+	it('keeps the choice of a record that already holds it, and refuses a damaged one', () => {
+		const stored = asVersion21(base);
+		const withChoice = (hiddenWords: unknown) => ({
+			...stored,
+			settings: { ...(stored['settings'] as Json), hiddenWords }
+		});
+		expect(parseProfile(migrateProfile(withChoice(false))).settings.hiddenWords).toBe(false);
+		expect(readProfile(withChoice('no')).ok).toBe(false);
+		expect(readProfile({ ...stored, settings: 'none' }).ok).toBe(false);
 	});
 });

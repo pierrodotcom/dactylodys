@@ -30,12 +30,17 @@ describe('spokenMessages', () => {
 			'play.break',
 			'play.check',
 			'game.caps-lock',
+			'game.hidden-word',
 			'play.intro',
 			'play.hideout'
 		]);
 		expect(textsOf('play.result')).toContain(messages['play_result_headline_0']);
 		expect(textsOf('play.result')).toContain(messages['play_result_retry']);
 		expect(textsOf('game.caps-lock')).toEqual([messages['game_shared_caps_lock']]);
+	});
+
+	it('says that a word is about to hide', () => {
+		expect(textsOf('game.hidden-word')).toEqual([messages['game_shared_hidden_word']]);
 	});
 
 	it('says the sentence of the world where a mistake is erased, shown before its lessons', () => {

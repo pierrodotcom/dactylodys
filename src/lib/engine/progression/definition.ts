@@ -3,6 +3,7 @@ import type { LayoutPlatform } from '../../keyboard/types';
 import { toGraphemes } from '../graphemes';
 import type {
 	EarlyPhraseRules,
+	HiddenWordRules,
 	DrillPatternRules,
 	ExerciseMix,
 	HandGuideRules,
@@ -182,6 +183,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 			'weakChars',
 			'rareChars',
 			'earlyPhrases',
+			'hiddenWords',
 			'phraseEnd',
 			'wholePhraseMinCount',
 			'tour',
@@ -277,6 +279,10 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		record['rareChars'] === undefined
 			? undefined
 			: parseRareChars(record['rareChars'], `${path}.rareChars`);
+	const hiddenWords =
+		record['hiddenWords'] === undefined
+			? undefined
+			: parseHiddenWords(record['hiddenWords'], `${path}.hiddenWords`);
 	const earlyPhrases =
 		record['earlyPhrases'] === undefined
 			? undefined
@@ -327,6 +333,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		...(weakChars === undefined ? {} : { weakChars }),
 		...(rareChars === undefined ? {} : { rareChars }),
 		...(earlyPhrases === undefined ? {} : { earlyPhrases }),
+		...(hiddenWords === undefined ? {} : { hiddenWords }),
 		...(phraseEnd === undefined ? {} : { phraseEnd }),
 		...(wholePhraseMinCount === undefined ? {} : { wholePhraseMinCount }),
 		...pacedLength,
@@ -486,6 +493,32 @@ function parseEarlyPhrases(value: unknown, path: string): EarlyPhraseRules {
 	const weight = expectRate(record['weight'], `${path}.weight`);
 	if (weight <= 0) fail(`${path}.weight`, 'expected a number above 0 and up to 1');
 	return { worlds, fromWorld, weight };
+}
+
+function parseHiddenWords(value: unknown, path: string): HiddenWordRules {
+	const record = expectRecord(value, path);
+	const counts = [
+		'fromWorld',
+		'minPlays',
+		'minLength',
+		'maxLength',
+		'maxPerPlay',
+		'minAttempts'
+	] as const;
+	rejectUnknown(record, [...counts, 'maxErrorRate'], path);
+	const [fromWorld, minPlays, minLength, maxLength, maxPerPlay, minAttempts] = counts.map((name) =>
+		expectAtLeastOne(record[name], `${path}.${name}`)
+	) as [number, number, number, number, number, number];
+	if (maxLength < minLength) fail(`${path}.maxLength`, 'expected at least minLength');
+	return {
+		fromWorld,
+		minPlays,
+		minLength,
+		maxLength,
+		maxPerPlay,
+		minAttempts,
+		maxErrorRate: expectRate(record['maxErrorRate'], `${path}.maxErrorRate`)
+	};
 }
 
 function expectRate(value: unknown, path: string): number {

@@ -103,6 +103,7 @@ export const settingsPatchArb: fc.Arbitrary<Partial<Settings>> = fc.record(
 		errorPolicy: fc.constantFrom('world', 'backspace', 'retry'),
 		sessionLength: fc.constantFrom('short', 'normal', 'long'),
 		keyboardFade: fc.boolean(),
+		hiddenWords: fc.boolean(),
 		effects: fc.boolean(),
 		ambience: fc.constantFrom('none', 'soft-noise'),
 		ageBand: fc.constantFrom('8-9', '10-12')

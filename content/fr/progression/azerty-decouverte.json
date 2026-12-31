@@ -95,6 +95,15 @@
 			"maxAttempts": 20,
 			"maxGroups": 2
 		},
+		"hiddenWords": {
+			"fromWorld": 2,
+			"minPlays": 1,
+			"minLength": 3,
+			"maxLength": 6,
+			"maxPerPlay": 3,
+			"minAttempts": 10,
+			"maxErrorRate": 0.1
+		},
 		"earlyPhrases": {
 			"worlds": 1,
 			"fromWorld": 4,
