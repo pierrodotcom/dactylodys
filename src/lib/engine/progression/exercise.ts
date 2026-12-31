@@ -672,7 +672,12 @@ export function generateExercise(
 				needs.size > 0
 					? (word) => density(word, needs)
 					: (word) => (capitalOf(word.graphemes[0], known) === undefined ? 0 : 1),
-				{ used: new Set([...words.used, ...picked]), avoid: [last, previous], rng }
+				{
+					used: new Set([...words.used, ...picked]),
+					avoid: [last, previous],
+					rng,
+					scoreShare: weakRules?.scoreShare
+				}
 			);
 			if (item === undefined) break;
 			const first = item.graphemes[0];

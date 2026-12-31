@@ -392,16 +392,17 @@ function parsePacedLength(record: Record<string, unknown>, path: string): PacedL
 	};
 }
 
+function parseScoreShare(record: Record<string, unknown>, path: string): number | undefined {
+	if (record['scoreShare'] === undefined) return undefined;
+	const scoreShare = expectRate(record['scoreShare'], `${path}.scoreShare`);
+	if (scoreShare <= 0) fail(`${path}.scoreShare`, 'expected a number above 0 and up to 1');
+	return scoreShare;
+}
+
 function parseWordWarmUp(value: unknown, path: string): WordWarmUpRules {
 	const record = expectRecord(value, path);
 	rejectUnknown(record, ['minWords', 'maxWordLength', 'scoreShare'], path);
-	const scoreShare =
-		record['scoreShare'] === undefined
-			? undefined
-			: expectRate(record['scoreShare'], `${path}.scoreShare`);
-	if (scoreShare !== undefined && scoreShare <= 0) {
-		fail(`${path}.scoreShare`, 'expected a number above 0 and up to 1');
-	}
+	const scoreShare = parseScoreShare(record, path);
 	return {
 		minWords: expectAtLeastOne(record['minWords'], `${path}.minWords`),
 		maxWordLength: expectAtLeastOne(record['maxWordLength'], `${path}.maxWordLength`),
@@ -438,12 +439,18 @@ function parseDrillPatterns(value: unknown, path: string): DrillPatternRules {
 
 function parseWeakChars(value: unknown, path: string): WeakCharRules {
 	const record = expectRecord(value, path);
-	rejectUnknown(record, ['minCount', 'maxChars', 'minAttempts', 'minErrorRate'], path);
+	rejectUnknown(
+		record,
+		['minCount', 'maxChars', 'minAttempts', 'minErrorRate', 'scoreShare'],
+		path
+	);
+	const scoreShare = parseScoreShare(record, path);
 	return {
 		minCount: expectAtLeastOne(record['minCount'], `${path}.minCount`),
 		maxChars: expectAtLeastOne(record['maxChars'], `${path}.maxChars`),
 		minAttempts: expectAtLeastOne(record['minAttempts'], `${path}.minAttempts`),
-		minErrorRate: expectRate(record['minErrorRate'], `${path}.minErrorRate`)
+		minErrorRate: expectRate(record['minErrorRate'], `${path}.minErrorRate`),
+		...(scoreShare === undefined ? {} : { scoreShare })
 	};
 }
 

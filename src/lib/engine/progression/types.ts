@@ -228,6 +228,12 @@ export interface WeakCharRules {
 	readonly minAttempts: number;
 	/** Recent error rate (0 to 1) above which a character is weak. */
 	readonly minErrorRate: number;
+	/**
+	 * Share (above 0, up to 1) of the best score a word must reach to be drawn for a review, as for a
+	 * warm-up (`WordWarmUpRules.scoreShare`): under 1, the shortest words do not always come back
+	 * (audit D-02). Absent or 1: only the best words.
+	 */
+	readonly scoreShare?: number;
 }
 
 /** Thresholds of `charMastery`: data, never constants in the code. */

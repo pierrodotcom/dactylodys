@@ -509,6 +509,11 @@ describe('parseProgression', () => {
 			'weakChars',
 			{ minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 0.2 }
 		],
+		[
+			'words near the best ones for the review',
+			'weakChars',
+			{ minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 0.2, scoreShare: 0.4 }
+		],
 		['a mark that ends a sentence', 'phraseEnd', '.']
 	])('reads %s, absent by default', (_name, rule, value) => {
 		expect(parseProgression(BASE).rules).not.toHaveProperty(rule);
@@ -558,6 +563,12 @@ describe('parseProgression', () => {
 			'weakChars',
 			{ minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 2 },
 			/minErrorRate/
+		],
+		[
+			'a review whose share of the best score keeps no word',
+			'weakChars',
+			{ minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 0.2, scoreShare: 0 },
+			/scoreShare/
 		],
 		['a space to end a sentence', 'phraseEnd', ' ', /phraseEnd/],
 		['two marks to end a sentence', 'phraseEnd', '..', /phraseEnd/]
