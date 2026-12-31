@@ -2,6 +2,7 @@ import { LAYOUT_PLATFORMS } from '../../keyboard/layout';
 import type { LayoutPlatform } from '../../keyboard/types';
 import { toGraphemes } from '../graphemes';
 import type {
+	EarlyPhraseRules,
 	DrillPatternRules,
 	ExerciseMix,
 	HandGuideRules,
@@ -180,6 +181,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 			'uppercaseMinCount',
 			'weakChars',
 			'rareChars',
+			'earlyPhrases',
 			'phraseEnd',
 			'wholePhraseMinCount',
 			'tour',
@@ -275,6 +277,10 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		record['rareChars'] === undefined
 			? undefined
 			: parseRareChars(record['rareChars'], `${path}.rareChars`);
+	const earlyPhrases =
+		record['earlyPhrases'] === undefined
+			? undefined
+			: parseEarlyPhrases(record['earlyPhrases'], `${path}.earlyPhrases`);
 	const phraseEnd =
 		record['phraseEnd'] === undefined
 			? undefined
@@ -320,6 +326,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		...(uppercaseMinCount === undefined ? {} : { uppercaseMinCount }),
 		...(weakChars === undefined ? {} : { weakChars }),
 		...(rareChars === undefined ? {} : { rareChars }),
+		...(earlyPhrases === undefined ? {} : { earlyPhrases }),
 		...(phraseEnd === undefined ? {} : { phraseEnd }),
 		...(wholePhraseMinCount === undefined ? {} : { wholePhraseMinCount }),
 		...pacedLength,
@@ -468,6 +475,17 @@ function parseRareChars(value: unknown, path: string): RareCharRules {
 		maxAttempts: expectAtLeastOne(record['maxAttempts'], `${path}.maxAttempts`),
 		maxGroups: expectAtLeastOne(record['maxGroups'], `${path}.maxGroups`)
 	};
+}
+
+function parseEarlyPhrases(value: unknown, path: string): EarlyPhraseRules {
+	const record = expectRecord(value, path);
+	rejectUnknown(record, ['worlds', 'fromWorld', 'weight'], path);
+	const worlds = expectAtLeastOne(record['worlds'], `${path}.worlds`);
+	const fromWorld = expectAtLeastOne(record['fromWorld'], `${path}.fromWorld`);
+	if (fromWorld <= worlds) fail(`${path}.fromWorld`, 'expected a world after the early ones');
+	const weight = expectRate(record['weight'], `${path}.weight`);
+	if (weight <= 0) fail(`${path}.weight`, 'expected a number above 0 and up to 1');
+	return { worlds, fromWorld, weight };
 }
 
 function expectRate(value: unknown, path: string): number {

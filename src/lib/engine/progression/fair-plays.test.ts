@@ -15,6 +15,7 @@ import {
 import { findLesson, learnedChars, parseProgression } from './definition';
 import { generateExercise } from './exercise';
 import { parseResultRules } from './result-rules';
+import { earlyPhraseFactor } from './word-practice';
 import { aidedContext } from './support';
 import { seededRng } from './test-support';
 import type {
@@ -291,5 +292,29 @@ describe('the first play of the day brings rare keys back (D-05)', () => {
 		expect(groupsOf({ firstOfDay: false })).toEqual(groupsOf({}));
 		expect(groupsOf({ firstOfDay: true })).not.toEqual(groupsOf({}));
 		expect(groupsOf({ aid, firstOfDay: true })).toEqual(groupsOf({ aid }));
+	});
+});
+
+describe('phrases where they are due (D-12, D-15)', () => {
+	it('gives every tour of the kitchen a phrase, even to a beginner', () => {
+		const tour = PROGRESSION.worlds[1]?.lessons.find((lesson) => lesson.tour !== undefined);
+		if (tour === undefined) throw new Error('no tour of the kitchen');
+		const written = new Set(PHRASES.phrases.map((phrase) => phrase.text));
+		for (let draw = 0; draw < 200; draw++) {
+			const { groups } = generateExercise(PROGRESSION, tour.id, seededRng(draw), YOUNGER);
+			expect(
+				groups.some((group) => written.has(group)),
+				groups.join(' | ')
+			).toBe(true);
+		}
+	});
+
+	it('weighs the phrases of the first world less from the fourth on, and no other one', () => {
+		const lessonOf = (world: number) => PROGRESSION.worlds[world - 1]?.lessons[0]?.id ?? '';
+		const early = toGraphemes('je lis le jeudi');
+		const later = toGraphemes('la tortue danse sur le toit');
+		expect(earlyPhraseFactor(PROGRESSION, lessonOf(3))(early)).toBe(1);
+		expect(earlyPhraseFactor(PROGRESSION, lessonOf(4))(early)).toBe(0.2);
+		expect(earlyPhraseFactor(PROGRESSION, lessonOf(4))(later)).toBe(1);
 	});
 });

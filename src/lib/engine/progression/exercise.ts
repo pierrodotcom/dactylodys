@@ -29,6 +29,7 @@ import {
 	capitalized,
 	completedGraphemes,
 	coverage,
+	earlyPhraseFactor,
 	inGroupOrder,
 	isCapital,
 	isLetterOrDigit,
@@ -440,11 +441,14 @@ export function generateExercise(
 	const { phraseEnd } = rules;
 	const completes = phraseEnd !== undefined && known.has(phraseEnd) && learned.some(isCapital);
 	const phraseItems = new Map<string, Item>();
+	const earlyFactor = earlyPhraseFactor(progression, lessonId);
 	if (context.phrases !== undefined) {
 		for (const { entry, graphemes } of usablePhraseCuts(context.phrases, learned, options)) {
 			const typed = completes ? completedGraphemes(graphemes, known, phraseEnd) : graphemes;
 			const text = completes ? typed.join('') : entry.text;
-			if (!phraseItems.has(text)) phraseItems.set(text, toItem(text, entry.themes, typed));
+			if (phraseItems.has(text)) continue;
+			const item = toItem(text, entry.themes, typed);
+			phraseItems.set(text, { ...item, weight: item.weight * earlyFactor(graphemes) });
 		}
 	}
 	const words: Reserve = { items: [...wordItems.values()], used: new Set() };

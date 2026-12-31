@@ -16,6 +16,7 @@ import type {
 } from './types';
 import {
 	completedGraphemes,
+	earlyPhraseFactor,
 	inGroupOrder,
 	isCapital,
 	isLetterOrDigit,
@@ -49,7 +50,7 @@ interface Entry {
 	readonly counts: ReadonlyMap<string, number>;
 	/** Its words as the banks write them, those long enough to tire when they come back. */
 	readonly counted: readonly string[];
-	/** How much more it is preferred for holding the theme of the world (`rules.themeBoost`). */
+	/** How much more it is preferred: the theme of the world, less for an early phrase further on. */
 	readonly theme: number;
 }
 
@@ -162,7 +163,8 @@ export function writtenGroupsOf(
 /**
  * What a tour may type: its words picked by hand and the bank's, the bank's phrases and the
  * warm-ups written for its world (`writtenGroupsOf`), typed as phrases; `wholes`: the phrases of
- * the bank only, a whole phrase being a sentence.
+ * the bank only, those that are sentences once capitals and the full stop are learned, any of them
+ * before (audit D-15).
  */
 function entriesOf(
 	progression: ProgressionDefinition,
@@ -193,14 +195,16 @@ function entriesOf(
 	const { phraseEnd } = rules;
 	const completes = phraseEnd !== undefined && known.has(phraseEnd) && learned.some(isCapital);
 	const phrases = new Map<string, Entry>();
+	const earlyFactor = earlyPhraseFactor(progression, lesson.id);
 	if (context.phrases !== undefined) {
 		for (const { entry, graphemes } of usablePhraseCuts(context.phrases, learned, options)) {
 			const typed = completes ? completedGraphemes(graphemes, known, phraseEnd) : graphemes;
 			const text = completes ? typed.join('') : entry.text;
-			if (!phrases.has(text)) phrases.set(text, entryOf(text, typed, themeOf(entry.themes)));
+			const weight = themeOf(entry.themes) * earlyFactor(graphemes);
+			if (!phrases.has(text)) phrases.set(text, entryOf(text, typed, weight));
 		}
 	}
-	const wholes = [...phrases.values()].filter((entry) => isWhole(entry.graphemes));
+	const wholes = [...phrases.values()].filter((entry) => !completes || isWhole(entry.graphemes));
 	for (const text of writtenGroupsOf(progression, lesson, learned)) {
 		if (!phrases.has(text)) phrases.set(text, entryOf(text, toGraphemes(text), 1));
 	}
@@ -254,7 +258,7 @@ function countsOf(entries: readonly Entry[]): Map<string, number> {
  * as in every play; then rounds over the keys of the world, among the entries that score near the
  * best (`TourRules.scoreShare`), none twice while another one can do and no long word a third
  * time. It holds at least `TourRules.minWorldKeystrokes` keystrokes of these keys when the lesson
- * leaves room for them, a whole phrase once one can be written, and grows with the pace of the
+ * leaves room for them, a phrase of the bank, whole once one can be written, and grows with the pace of the
  * child like any play, by groups added after those a beginner gets. The same seed and the same
  * progress give the same exercise.
  */
@@ -515,7 +519,7 @@ export function generateTourExercise(
 		record(pieces);
 	}
 
-	// Once whole phrases can be written, a tour whose mix has phrases holds one, like any play.
+	// A tour whose mix has phrases holds one, a whole one once it can be written, like any play.
 	const wholeWanted =
 		lesson.mix.phrases > 0 && wholes.length > 0 ? (rules.wholePhraseMinCount ?? 0) : 0;
 	const wholeTexts = new Set(wholes.map((entry) => entry.text));

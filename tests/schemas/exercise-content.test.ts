@@ -159,15 +159,15 @@ describe('what the child types, over the shipped content', () => {
 		expect(rules.phraseEnd).toBe('.');
 	});
 
-	it('has enough words to do without suites from the eighth lesson, for every age group', () => {
+	it('has enough words to do without suites from the fifth lesson, the first one with words, for every age group', () => {
 		const enough = rules.suiteFreeMinWords ?? Number.POSITIVE_INFINITY;
 		// The grand tours have no suite at all: the lessons that teach are counted.
 		const taught = entries.filter(({ lesson }) => lesson.tour === undefined);
 		for (const ageBand of AGE_BANDS) {
 			const counts = taught.map(({ lesson }) => wordsOf(lesson, ageBand).size);
 			counts.slice(0, 4).forEach((count) => expect(count).toBe(0));
-			counts.slice(7).forEach((count, index) => {
-				expect(count, `lesson ${index + 8}, ${ageBand}`).toBeGreaterThanOrEqual(enough);
+			counts.slice(4).forEach((count, index) => {
+				expect(count, `lesson ${index + 5}, ${ageBand}`).toBeGreaterThanOrEqual(enough);
 			});
 		}
 	});

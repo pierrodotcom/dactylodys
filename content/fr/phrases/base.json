@@ -5,7 +5,7 @@
 	"phrases": [
 		{ "text": "je lis le jeudi", "themes": [], "level": 1, "review": "human" },
 		{ "text": "il file sur ses skis", "themes": ["sport"], "level": 1, "review": "human" },
-		{ "text": "elle relie les fleurs", "themes": [], "level": 1, "review": "human" },
+		{ "text": "elle sue sur ses skis", "themes": ["sport"], "level": 1, "review": "agent" },
 		{ "text": "je fuis le feu", "themes": [], "level": 1, "review": "human" },
 		{ "text": "il jure de lire", "themes": [], "level": 1, "review": "human" },
 		{ "text": "je lui sers du jus", "themes": ["cuisine"], "level": 1, "review": "human" },
@@ -13,8 +13,8 @@
 		{ "text": "je ris de ses ruses", "themes": [], "level": 1, "review": "human" },
 		{ "text": "je lui dis de fuir", "themes": [], "level": 1, "review": "human" },
 		{ "text": "je suis sur ses skis", "themes": ["sport"], "level": 1, "review": "human" },
-		{ "text": "il use ses skis le jeudi", "themes": ["sport"], "level": 1, "review": "human" },
-		{ "text": "je lis les feuilles", "themes": ["nature"], "level": 1, "review": "human" },
+		{ "text": "il skie sur le lierre", "themes": ["sport"], "level": 1, "review": "agent" },
+		{ "text": "je file sur les fleurs", "themes": ["nature"], "level": 1, "review": "agent" },
 		{ "text": "elle skie le jeudi", "themes": ["sport"], "level": 1, "review": "human" },
 		{ "text": "un lutin tisse un tutu", "themes": [], "level": 1, "review": "human" },
 		{ "text": "le lit des lutins est dur", "themes": [], "level": 1, "review": "human" },
@@ -37,7 +37,7 @@
 		{ "text": "une fillette lit sur une dune", "themes": [], "level": 1, "review": "human" },
 		{ "text": "je finis le test et je file", "themes": ["ecole"], "level": 1, "review": "human" },
 		{ "text": "il tient une tirelire", "themes": [], "level": 1, "review": "human" },
-		{ "text": "le tennis est un jeu", "themes": ["sport"], "level": 1, "review": "human" },
+		{ "text": "le tennis se finit de nuit", "themes": ["sport"], "level": 1, "review": "agent" },
 		{
 			"text": "un renne tire un lutin sur ses skis",
 			"themes": ["animaux"],
@@ -223,7 +223,12 @@
 			"review": "human"
 		},
 		{ "text": "mon canari a cassé le piano", "themes": ["animaux"], "level": 2, "review": "human" },
-		{ "text": "j'ai perdu mes pantoufles au piano", "themes": [], "level": 2, "review": "human" },
+		{
+			"text": "j'ai posé mes pantoufles sur le piano",
+			"themes": [],
+			"level": 2,
+			"review": "agent"
+		},
 		{
 			"text": "le taureau a dansé sur une tarte",
 			"themes": ["animaux"],
@@ -272,7 +277,7 @@
 			"level": 2,
 			"review": "human"
 		},
-		{ "text": "où est passé mon sandwich", "themes": [], "level": 2, "review": "human" },
+		{ "text": "Où est passé mon sandwich ?", "themes": [], "level": 2, "review": "agent" },
 		{
 			"text": "le dragon a mis un caleçon à pois",
 			"themes": ["animaux"],

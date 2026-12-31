@@ -95,6 +95,8 @@ export interface ProgressionRules {
 	 * `weakCharBoost` brings them back.
 	 */
 	readonly weakChars?: WeakCharRules;
+	/** Phrases of the first worlds drawn less often further on. Absent: as often as the others. */
+	readonly earlyPhrases?: EarlyPhraseRules;
 	/** Keys hardly typed since they were learned, brought back once a day. Absent: none. */
 	readonly rareChars?: RareCharRules;
 	/**
@@ -247,6 +249,16 @@ export interface RareCharRules {
 	readonly maxAttempts: number;
 	/** Groups of the exercise that bring rare keys back, at most. */
 	readonly maxGroups: number;
+}
+
+/** Phrases of the first worlds, plain ones, drawn less often further on (audit D-12). */
+export interface EarlyPhraseRules {
+	/** First worlds whose phrases, typed with their keys alone, are the early ones. */
+	readonly worlds: number;
+	/** World, counted from 1, from which they are drawn less often. */
+	readonly fromWorld: number;
+	/** What their weight is multiplied by then: above 0, never above 1. */
+	readonly weight: number;
 }
 
 /** Thresholds of `charMastery`: data, never constants in the code. */

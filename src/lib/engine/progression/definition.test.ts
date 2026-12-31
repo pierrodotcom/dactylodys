@@ -515,6 +515,7 @@ describe('parseProgression', () => {
 			{ minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 0.2, scoreShare: 0.4 }
 		],
 		['the rare keys brought back once a day', 'rareChars', { maxAttempts: 20, maxGroups: 2 }],
+		['early phrases drawn less often', 'earlyPhrases', { worlds: 1, fromWorld: 4, weight: 0.2 }],
 		['a mark that ends a sentence', 'phraseEnd', '.']
 	])('reads %s, absent by default', (_name, rule, value) => {
 		expect(parseProgression(BASE).rules).not.toHaveProperty(rule);
@@ -573,6 +574,13 @@ describe('parseProgression', () => {
 		],
 		['rare keys that no key can be', 'rareChars', { maxAttempts: 0, maxGroups: 2 }, /maxAttempts/],
 		['no group for the rare keys', 'rareChars', { maxAttempts: 20, maxGroups: 0 }, /maxGroups/],
+		['early phrases never drawn', 'earlyPhrases', { worlds: 1, fromWorld: 4, weight: 0 }, /weight/],
+		[
+			'early phrases rare at once',
+			'earlyPhrases',
+			{ worlds: 2, fromWorld: 2, weight: 1 },
+			/fromWorld/
+		],
 		['a space to end a sentence', 'phraseEnd', ' ', /phraseEnd/],
 		['two marks to end a sentence', 'phraseEnd', '..', /phraseEnd/]
 	])('rejects %s', (_name, rule, value, message) => {

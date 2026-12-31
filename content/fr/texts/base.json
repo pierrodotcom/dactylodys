@@ -126,7 +126,21 @@
 				"Bisous de l'espace !"
 			],
 			"level": 1,
-			"review": "agent"
+			"review": "agent",
+			"ages": ["8-9"]
+		},
+		{
+			"id": "fr.text.carte-lune-grands",
+			"lessonId": "fr.lesson.carte-lune",
+			"lines": [
+				"Bonjour de la Lune !",
+				"Ici, je saute très haut.",
+				"Il fait froid mais beau.",
+				"Je rentre samedi."
+			],
+			"level": 1,
+			"review": "agent",
+			"ages": ["10-12"]
 		},
 		{
 			"id": "fr.text.carte-comete",
