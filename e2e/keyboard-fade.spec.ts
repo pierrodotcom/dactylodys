@@ -318,6 +318,7 @@ test.describe('Keyboard that fades, the key to type', () => {
 			// Never timed: the hand waits its shortest time.
 			await installChild(page, child(BEFORE_THIRD, null, BEFORE_THIRD_LESSONS));
 			await reachMap(page);
+			await seedExercises(page, KNOWN_KEYS_SEED);
 			await startLesson(page, THIRD);
 
 			const known = await typeUpTo(page, isKnownKey);
