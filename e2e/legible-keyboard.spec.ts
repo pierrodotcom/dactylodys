@@ -170,17 +170,19 @@ test(
 			const canvas = system('Canvas');
 			const highlight = system('Highlight');
 			probe.remove();
-			const style = (selector: string) => {
+			const style = (selector: string, part?: string) => {
 				const element = document.querySelector(selector);
 				if (!element) throw new Error(`Nothing matches ${selector}`);
-				return getComputedStyle(element);
+				return getComputedStyle(element, part);
 			};
+			// The frame of a letter is drawn around it, over the room between two letters (V-08).
+			const frame = (state: string) => style(`.target-text [data-state="${state}"]`, '::before');
 			return {
 				canvas,
 				highlight,
-				next: style('.target-text [data-state="next"]').borderTopColor,
-				current: style('.target-text [data-state="current"]').borderTopColor,
-				currentOutline: style('.target-text [data-state="current"]').outlineColor,
+				next: frame('next').borderTopColor,
+				current: frame('current').borderTopColor,
+				currentOutline: frame('current').outlineColor,
 				key: style('.keyboard .key[data-target]').outlineColor
 			};
 		});

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { CHROMIUM_ONLY } from './engines';
 import { expectNoAxeViolation, linkedPaths, openPage } from './support';
@@ -69,6 +69,11 @@ async function animationSeconds(page: Page, selector: string): Promise<number> {
 		.locator(selector)
 		.first()
 		.evaluate((element) => Number.parseFloat(getComputedStyle(element).animationDuration));
+}
+
+/** The frame of a letter to type is drawn around it, over the room between two letters (V-08). */
+function frameStyle(cell: Locator): Promise<string> {
+	return cell.evaluate((node) => getComputedStyle(node, '::before').borderTopStyle);
 }
 
 async function turnOnError(page: Page) {
@@ -200,10 +205,7 @@ test.describe('component gallery', CHROMIUM_ONLY, () => {
 		await turnOnError(page);
 
 		await expect(live.locator('[data-error]')).toHaveCount(1);
-		const frame = await live
-			.locator('[data-error]')
-			.evaluate((cell) => getComputedStyle(cell, '::before').borderTopStyle);
-		expect(frame).toBe('dashed');
+		expect(await frameStyle(live.locator('[data-error]'))).toBe('dashed');
 	});
 
 	test('describes the star count and the mood of the companion', async ({ page }) => {
@@ -425,7 +427,7 @@ test.describe('motion settings', CHROMIUM_ONLY, () => {
 			await control(page, 'dev_ui_motion_label').selectOption('reduced');
 			await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
 			expect(await animationSeconds(page, '[data-error]')).toBeLessThan(INSTANT_SECONDS);
-			await expect(page.locator('[data-error]').first()).toHaveCSS('border-top-style', 'dashed');
+			expect(await frameStyle(page.locator('[data-error]').first())).toBe('dashed');
 		});
 	});
 });

@@ -80,7 +80,10 @@
 				<span class="ruler-unit">
 					{#each unit as group (group.cells[0]?.index)}
 						<span class={group.kind}>
-							{#each group.cells as cell (cell.index)}<span>{shownGlyph(cell.text)}</span>{/each}
+							{#each group.cells as cell (cell.index)}<span
+									class="glyph"
+									data-glyph={shownGlyph(cell.text)}
+								></span>{/each}
 						</span>
 					{/each}
 				</span>
@@ -177,6 +180,11 @@
 		block-size: 0;
 		overflow: clip;
 		visibility: hidden;
+	}
+
+	/* Drawn, not written: the page holds the text to type once. */
+	.glyph::before {
+		content: attr(data-glyph);
 	}
 
 	/* Never narrower than its longest word: the scene beside it gives way (ADR-085). */
