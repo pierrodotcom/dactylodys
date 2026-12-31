@@ -38,6 +38,11 @@
 		line-height: var(--dd-line-height-tight);
 	}
 
+	/* A short reward is over before a child who reads slowly has read it (D-11). */
+	:global([data-short-reward]) .bubble {
+		display: none;
+	}
+
 	.bubble[data-compact] {
 		font-size: var(--dd-font-size-lg);
 	}

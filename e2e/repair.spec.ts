@@ -171,6 +171,8 @@ test.describe('the lesson of repairs', () => {
 	}
 
 	test('takes no right key before the mistake is erased', async ({ page }) => {
+		// The mistake may sit on the last letter: the group just finished stays to be looked at.
+		await setRewards(page, 'hold');
 		await startLesson(page, 'retry');
 		const { group, typed, pending } = await currentGroup(page);
 		expect(pending).toBeGreaterThan(0);

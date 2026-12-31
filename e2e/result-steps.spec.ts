@@ -137,17 +137,19 @@ async function currentGroup(page: Page): Promise<string> {
 	return GROUP_LABEL.exec((await label.textContent()) ?? '')?.groups?.['text'] ?? '';
 }
 
-/** Types every group up to the first step of the result; `mistakes` wrong keys before the first group. */
+/** Types every group up to the first step of the result; the first `mistakes` letters are missed once. */
 async function typeToResult(page: Page, mistakes = 0): Promise<string[]> {
 	const groups: string[] = [];
 	const finale = button(page, message('game_shared_finale_continue'));
 	const anyStep = page.locator('[data-result-step]');
-	for (let index = 0; ; index++) {
+	let missed = 0;
+	for (;;) {
 		const group = await currentGroup(page);
-		if (index === 0) {
-			for (let mistake = 0; mistake < mistakes; mistake++) await page.keyboard.press(WRONG_KEY);
+		for (const char of group) {
+			if (missed < mistakes) await page.keyboard.press(WRONG_KEY);
+			missed += 1;
+			await page.keyboard.type(char);
 		}
-		await page.keyboard.type(group);
 		groups.push(group);
 		const found: { over?: boolean } = {};
 		await expect(async () => {
@@ -287,7 +289,10 @@ test.describe('result in steps', () => {
 			await expect(step(page, 'result')).toBeVisible();
 			await expect(page.locator('[data-result-step]')).toHaveCount(1);
 			await expect(heading(page, message('play_result_headline_3'))).toBeFocused();
-			await expect(button(page, message('play_result_next'))).toBeVisible();
+			await expect(button(page, message('play_result_next'))).toHaveAttribute(
+				'data-variant',
+				'primary'
+			);
 		}
 	);
 
@@ -318,10 +323,10 @@ test.describe('result in steps', () => {
 			const firstGame =
 				(await page.locator('button[data-proposed]').getAttribute('data-game')) ?? '';
 			await page.locator('button[data-proposed]').click();
-			await typeToResult(page);
+			// A new key was missed: one more play is proposed first, nothing is locked.
+			await typeToResult(page, 1);
 			await throughResult(page);
 
-			// One play is too few for the new keys: one more is proposed first, nothing is locked.
 			const tame = page.locator('[data-result-replay]');
 			await expect(tame).toHaveAccessibleName(CONSOLIDATE);
 			await expect(tame).toHaveAttribute('data-variant', 'primary');

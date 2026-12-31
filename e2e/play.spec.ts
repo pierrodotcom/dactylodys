@@ -58,10 +58,10 @@ const PRESS_BUDGET = 60;
 const WRONG_KEY = 'x';
 /** A letter the first lesson does not ask for, that is not at the same place on every keyboard. */
 const MOVED_KEY = 'q';
-/** Enough mistakes to lose at least one star whatever the length of the exercise. */
-const FEW_MISTAKES = 5;
-/** Enough mistakes to stay under the accuracy that opens the next lesson. */
-const MANY_MISTAKES = 15;
+/** Groups where one letter is missed each time: enough to lose at least one star. */
+const GROUPS_WITH_MISTAKES = 3;
+/** Letters missed in every group: enough to stay under the accuracy that opens the next lesson. */
+const MANY_MISTAKES = 3;
 /** Time given to a reward to give way to the next group or to the result. */
 const STEP_TIMEOUT = 15_000;
 const LAST_SEED = 500;
@@ -361,6 +361,8 @@ interface PlayOptions {
 	held?: boolean;
 	/** Index of the group on screen. */
 	start?: number;
+	/** How many letters at the start of every group are missed once. */
+	mistakes?: number;
 	onGroupDone?: (index: number, group: string) => Promise<void>;
 	/** Passes the steps of the result before its stars with the keyboard rather than the mouse. */
 	keyboard?: boolean;
@@ -393,11 +395,19 @@ async function nextStep(page: Page): Promise<'group' | 'over'> {
 }
 
 /** Types every group, from the one on screen, until the stars of the result (past what was won). */
+/** Types a group with one wrong key before each of its first `count` letters: a letter counts once. */
+async function typeWithMistakes(page: Page, group: string, count: number) {
+	for (const [index, char] of toGraphemes(group).entries()) {
+		if (index < count) await page.keyboard.press(WRONG_KEY);
+		await page.keyboard.type(char);
+	}
+}
+
 async function typeToResult(page: Page, options: PlayOptions = {}): Promise<Played> {
 	const played: Played = { groups: [], typed: 0 };
 	for (let index = options.start ?? 0; ; index++) {
 		const group = await currentGroup(page);
-		await page.keyboard.type(group);
+		await typeWithMistakes(page, group, options.mistakes ?? 0);
 		played.groups.push(group);
 		played.typed += toGraphemes(group).length;
 		await options.onGroupDone?.(index, group);
@@ -594,11 +604,15 @@ test.describe('play route', () => {
 		await page.keyboard.press(MOVED_KEY);
 		await expect(page.locator('.keyboard [data-wrong]')).toHaveAttribute('data-code', 'KeyA');
 
-		for (let mistake = 2; mistake < FEW_MISTAKES; mistake++) {
-			await page.keyboard.press(WRONG_KEY);
+		// The same letter missed again and again: it is the one that gave trouble.
+		for (let index = 0; index < GROUPS_WITH_MISTAKES; index++) {
+			for (const char of toGraphemes(await currentGroup(page))) {
+				if (char === first) await page.keyboard.press(WRONG_KEY);
+				await page.keyboard.type(char);
+			}
+			await nextStep(page);
 		}
-		await page.keyboard.type(group);
-		await typeToResult(page, { start: 1 });
+		await typeToResult(page, { start: GROUPS_WITH_MISTAKES });
 
 		await expect(button(page, message('play_result_map'))).toBeVisible();
 		await expect(heading(page, message('play_result_headline_3'))).toHaveCount(0);
@@ -615,10 +629,7 @@ test.describe('play route', () => {
 			await reachMap(page);
 			await startLesson(page, FIRST);
 
-			for (let mistake = 0; mistake < MANY_MISTAKES; mistake++) {
-				await page.keyboard.press(WRONG_KEY);
-			}
-			await typeToResult(page);
+			await typeToResult(page, { mistakes: MANY_MISTAKES });
 
 			await expect(page.getByText(message('play_result_retry'))).toBeVisible();
 			await expect(button(page, message('play_result_next'))).toHaveCount(0);
@@ -1352,8 +1363,9 @@ test.describe('play route', () => {
 			await proposedGame(page).click();
 			await expect(groupLabel(page)).toHaveText(GROUP_LABEL);
 
-			await page.keyboard.type(WRONG_KEY + WRONG_KEY);
-			await typeToResult(page);
+			await typeWithMistakes(page, await currentGroup(page), 2);
+			await nextStep(page);
+			await typeToResult(page, { start: 1 });
 
 			await expect(page.getByText(message('play_result_almost'))).toBeVisible();
 			await expect(page.locator('[data-almost]')).toHaveCount(1);
@@ -1596,6 +1608,7 @@ test.describe('play route', () => {
 					words: wordBank,
 					phrases: phraseBank,
 					progress: profile.progress,
+					firstOfDay: true,
 					themeId: worldOf(NEXT_FIRST.id).themeId,
 					...bankLimits(NEXT_FIRST.id, profile)
 				},
@@ -1652,6 +1665,7 @@ test.describe('play route', () => {
 				words: wordBank,
 				phrases: phraseBank,
 				progress: profile.progress,
+				firstOfDay: true,
 				themeId: worldOf(lesson.id).themeId,
 				...bankLimits(lesson.id, profile)
 			},
@@ -1671,6 +1685,33 @@ test.describe('play route', () => {
 			true
 		);
 		await expect(button(page, message('play_result_map'))).toBeVisible();
+	});
+
+	test('keeps the whole scene for each third of a play from the third world on, a short reward between', async ({
+		page
+	}) => {
+		await setRewards(page, 'hold');
+		const uppercase = allLessons.find((lesson) => lesson.unlocks.includes('uppercase'));
+		if (!uppercase) throw new Error('No lesson unlocks the capitals');
+		await reachMapAs(page, profileAfter(uppercase.id));
+		await openIntro(page, lessonAfter(uppercase.id));
+		await playButton(page, ROCKET).click();
+		const short = page.locator('.game[data-short-reward]');
+		const bubble = page.locator('.bubble');
+
+		await page.keyboard.type(await currentGroup(page));
+		await expect(groupLabel(page)).toHaveText(GROUP_DONE);
+		await expect(short).toHaveCount(1);
+		await expect(bubble).toBeHidden();
+
+		// The first whole one comes at the third: never later than the fourth group.
+		for (let group = 1; group < 4 && (await short.count()) > 0; group++) {
+			await passReward(page);
+			await page.keyboard.type(await currentGroup(page));
+			await expect(groupLabel(page)).toHaveText(GROUP_DONE);
+		}
+		await expect(short).toHaveCount(0);
+		await expect(bubble).toBeVisible();
 	});
 
 	test(
