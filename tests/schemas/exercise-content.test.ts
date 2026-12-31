@@ -153,7 +153,8 @@ describe('what the child types, over the shipped content', () => {
 			minCount: 4,
 			maxChars: 2,
 			minAttempts: 5,
-			minErrorRate: 0.2
+			minErrorRate: 0.2,
+			scoreShare: 0.4
 		});
 		expect(rules.phraseEnd).toBe('.');
 	});

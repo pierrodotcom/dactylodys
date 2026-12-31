@@ -102,6 +102,26 @@ export function weakCharsOf(
 		.map((entry) => entry.char);
 }
 
+/** Whether a word may join these in a group: only one of `lastOnly` (`WordBank.lastInGroup`) does. */
+export function joinsGroup(
+	words: readonly { readonly text: string }[],
+	text: string,
+	lastOnly: ReadonlySet<string>
+): boolean {
+	return !lastOnly.has(text) || !words.some((word) => lastOnly.has(word.text));
+}
+
+/** Words side by side in the order they are typed: the one no word may follow comes last. */
+export function inGroupOrder<T extends { readonly text: string }>(
+	words: readonly T[],
+	lastOnly: ReadonlySet<string>
+): T[] {
+	return [
+		...words.filter((word) => !lastOnly.has(word.text)),
+		...words.filter((word) => lastOnly.has(word.text))
+	];
+}
+
 /** The capital of a small letter, when that capital is learned. */
 export function capitalOf(
 	letter: string | undefined,

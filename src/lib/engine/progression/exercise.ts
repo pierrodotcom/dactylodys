@@ -28,8 +28,10 @@ import {
 	capitalized,
 	completedGraphemes,
 	coverage,
+	inGroupOrder,
 	isCapital,
 	isLetterOrDigit,
+	joinsGroup,
 	pickPracticeWord,
 	weakCharsOf
 } from './word-practice';
@@ -574,6 +576,8 @@ export function generateExercise(
 		wordWarmUp === undefined
 			? words.items
 			: words.items.filter((item) => item.graphemes.length <= wordWarmUp.maxWordLength);
+	/** Words that no other one may follow in a group (`WordBank.lastInGroup`). */
+	const lastOnly = new Set(context.words?.lastInGroup);
 	const holders = new Map<string, number>();
 	for (const item of practicePool) {
 		for (const char of new Set(item.graphemes)) holders.set(char, (holders.get(char) ?? 0) + 1);
@@ -621,13 +625,13 @@ export function generateExercise(
 			if (picked.some((item) => item.graphemes.includes(char))) continue;
 			if ((holders.get(char) ?? 0) < wordWarmUp.minWords) continue;
 			const item = pickPracticeWord(
-				practicePool,
+				practicePool.filter((word) => joinsGroup(picked, word.text, lastOnly)),
 				(word) => (word.graphemes.includes(char) ? density(word, still) : 0),
 				{
 					used: new Set([...words.used, ...picked.map((word) => word.text)]),
 					// A word alone never follows itself; side by side, the order below sees to it.
 					avoid: [
-						picked.length === 0 ? lastWord : undefined,
+						picked.every((word) => lastOnly.has(word.text)) ? lastWord : undefined,
 						previous,
 						...picked.map((word) => word.text)
 					],
@@ -650,6 +654,7 @@ export function generateExercise(
 			[picked[i], picked[j]] = [picked[j] as Item, picked[i] as Item];
 		}
 		if (picked.length > 1 && picked[0]?.text === lastWord) picked.push(picked.shift() as Item);
+		picked.splice(0, picked.length, ...inGroupOrder(picked, lastOnly));
 		const rest = lacking.filter((char) => !picked.some((item) => item.graphemes.includes(char)));
 		const pieces = picked.map((item) => item.text);
 		if (rest.length > 0) pieces.push(buildDrill(rest, settings, relaxed).text);
@@ -680,19 +685,35 @@ export function generateExercise(
 		const owed = [...needs.values()].reduce((sum, count) => sum + count, 0) + capitals;
 		if (owed === 0) return undefined;
 		const perGroup = known.has(SPACE) ? Math.ceil(owed / slots) : 1;
-		const pieces: string[] = [];
-		const picked: string[] = [];
-		let last = lastWord;
+		const pieces: { readonly text: string; readonly typed: string }[] = [];
+		const typedOf = (list: typeof pieces) =>
+			inGroupOrder(list, lastOnly)
+				.map((piece) => piece.typed)
+				.join(SPACE);
+		/** The group just typed again, that a word at its end keeps from being turned round below. */
+		const endsLikePrevious = ({ text }: Item) => {
+			const list = [...pieces, { text, typed: text }];
+			return list.some((piece) => lastOnly.has(piece.text)) && typedOf(list) === previous;
+		};
 		let room = mostGraphemes - total - endingLength;
 		while (pieces.length < perGroup && (needs.size > 0 || capitals > 0)) {
 			const item = pickPracticeWord(
-				practicePool.filter((word) => word.graphemes.length <= room),
+				practicePool.filter(
+					(word) =>
+						word.graphemes.length <= room &&
+						joinsGroup(pieces, word.text, lastOnly) &&
+						!endsLikePrevious(word)
+				),
 				needs.size > 0
 					? (word) => density(word, needs)
 					: (word) => (capitalOf(word.graphemes[0], known) === undefined ? 0 : 1),
 				{
-					used: new Set([...words.used, ...picked]),
-					avoid: [last, previous],
+					used: new Set([...words.used, ...pieces.map((piece) => piece.text)]),
+					// The word it comes after: one that ends the group stays behind it.
+					avoid: [
+						pieces.findLast((piece) => !lastOnly.has(piece.text))?.text ?? lastWord,
+						previous
+					],
 					rng,
 					scoreShare: weakRules?.scoreShare
 				}
@@ -704,9 +725,7 @@ export function generateExercise(
 					? capitalized(item.text, known)
 					: undefined;
 			if (upper !== undefined) capitals -= 1;
-			pieces.push(upper ?? item.text);
-			picked.push(item.text);
-			last = item.text;
+			pieces.push({ text: item.text, typed: upper ?? item.text });
 			room -= item.graphemes.length + 1;
 			for (const grapheme of toGraphemes(upper ?? item.text)) {
 				const count = needs.get(grapheme);
@@ -717,10 +736,14 @@ export function generateExercise(
 		}
 		if (pieces.length === 0) return undefined;
 		// Two words that take turns would give the same group twice: the second one starts it then.
-		const turned =
-			pieces.join(SPACE) === previous ? [...pieces.slice(1), ...pieces.slice(0, 1)] : pieces;
-		const group = turned.join(SPACE);
-		return group === previous ? undefined : { text: group, madeOf: picked };
+		const turned = inGroupOrder(
+			typedOf(pieces) === previous ? [...pieces.slice(1), ...pieces.slice(0, 1)] : pieces,
+			lastOnly
+		);
+		const group = typedOf(turned);
+		return group === previous
+			? undefined
+			: { text: group, madeOf: turned.map((piece) => piece.text) };
 	};
 
 	// A warm-up written by hand opens the exercise, as it is or drawn from its reserve: it already
@@ -892,7 +915,9 @@ export function generateExercise(
 			} else {
 				let left = room;
 				while (pieces.length < wordsPerGroup) {
-					const word = drawNew(words, lesson.newChars, left);
+					const word = drawNew(words, lesson.newChars, left, (item) =>
+						joinsGroup(pieces, item.text, lastOnly)
+					);
 					if (word === undefined) break;
 					pieces.push(word);
 					// The next word comes after a space.
@@ -900,7 +925,9 @@ export function generateExercise(
 				}
 			}
 			if (pieces.length === 0) break;
-			const group = pieces.map((item) => item.text).join(SPACE);
+			const group = inGroupOrder(pieces, lastOnly)
+				.map((item) => item.text)
+				.join(SPACE);
 			added.push(group);
 			length += toGraphemes(group).length;
 		}

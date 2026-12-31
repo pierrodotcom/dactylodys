@@ -14,7 +14,14 @@ import type {
 	Rng,
 	TourRules
 } from './types';
-import { completedGraphemes, isCapital, isLetterOrDigit, weakCharsOf } from './word-practice';
+import {
+	completedGraphemes,
+	inGroupOrder,
+	isCapital,
+	isLetterOrDigit,
+	joinsGroup,
+	weakCharsOf
+} from './word-practice';
 
 /*
  * The exercise of a grand tour (ADR-075, choice 3): words and phrases only, never a suite. It goes
@@ -302,6 +309,8 @@ export function generateTourExercise(
 		weights: new Map(reviewed.map((char) => [char, 1]))
 	};
 
+	/** Words that no other one may follow in a group (`WordBank.lastInGroup`). */
+	const lastOnly = new Set(context.words?.lastInGroup);
 	const groups: string[] = [];
 	const used = new Set<string>();
 	const seen = new Map<string, number>();
@@ -420,11 +429,12 @@ export function generateTourExercise(
 	 * first one may bring nothing new.
 	 */
 	const wordsGroup = (count: number, room: number, needs: Needs, target?: string): Entry[] => {
-		const pool = needs === owed ? short : words;
+		const all = needs === owed ? short : words;
 		const pieces: Entry[] = [];
 		let left = room;
 		while (pieces.length < count) {
 			const avoid = new Set([...groups.slice(-1), ...pieces.map((piece) => piece.text)]);
+			const pool = all.filter((entry) => joinsGroup(pieces, entry.text, lastOnly));
 			const word =
 				draw(pool, left, avoid, needs, pieces, pieces.length === 0 ? target : undefined) ??
 				(needs === round && pieces.length > 0 ? drawAny(pool, left, avoid) : undefined);
@@ -434,8 +444,9 @@ export function generateTourExercise(
 		}
 		// Two words side by side never give the group just typed: the second one starts it then.
 		const joined = (list: readonly Entry[]) => list.map((piece) => piece.text).join(SPACE);
-		if (joined(pieces) !== groups.at(-1)) return pieces;
-		const turned = [...pieces.slice(1), ...pieces.slice(0, 1)];
+		const ordered = inGroupOrder(pieces, lastOnly);
+		if (joined(ordered) !== groups.at(-1)) return ordered;
+		const turned = inGroupOrder([...ordered.slice(1), ...ordered.slice(0, 1)], lastOnly);
 		return joined(turned) === groups.at(-1) ? [] : turned;
 	};
 

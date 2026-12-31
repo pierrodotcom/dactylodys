@@ -178,3 +178,54 @@ describe('an aided play is never longer than its lesson (D-03)', () => {
 		expect(count(aidedContext(context, SUPPORT), 'f')).toBeLessThan(20);
 	});
 });
+
+describe('words side by side never look like a mistake (D-07)', () => {
+	const DRAWS = 1000;
+	const LAST_ONLY = new Set(WORDS.lastInGroup);
+	const LESSONS = PROGRESSION.worlds.flatMap((world) => world.lessons);
+	/** What the banks write in lower case and without the mark that ends a sentence. */
+	const plain = (group: string) => group.toLowerCase().replace(/\.$/u, '');
+	const WRITTEN = new Set(
+		[
+			...PHRASES.phrases.map((phrase) => phrase.text),
+			...TEXTS.texts.flatMap((text) => textGroups(text, PROGRESSION.rules.textGroupLength)),
+			...LESSONS.flatMap((lesson) => [
+				...(lesson.warmUp ?? []),
+				...(lesson.warmUpReserve?.alternatives ?? []).flat()
+			])
+		].map(plain)
+	);
+
+	it(`draws no word after one that ends its group, over ${DRAWS} plays`, () => {
+		const wrong: string[] = [];
+		let sideBySide = 0;
+		for (let draw = 0; draw < DRAWS; draw++) {
+			const lesson = LESSONS[draw % LESSONS.length] as LessonDefinition;
+			const learned = learnedChars(PROGRESSION, lesson.id);
+			const rng = seededRng(draw);
+			const weakKeys = [0, 1].map(() => learned[Math.floor(rng() * learned.length)] as string);
+			const context: ExerciseContext = {
+				...YOUNGER,
+				progress: progressWith(
+					lesson.id,
+					draw % 5,
+					Object.fromEntries(weakKeys.map((char) => [char, 0.5]))
+				),
+				paces: draw % 2 === 0 ? [] : [60, 60, 60]
+			};
+			for (const group of generateExercise(PROGRESSION, lesson.id, rng, context).groups) {
+				const words = plain(group).split(' ');
+				if (words.length < 2 || WRITTEN.has(plain(group))) continue;
+				sideBySide += 1;
+				if (words.slice(0, -1).some((word) => LAST_ONLY.has(word))) wrong.push(group);
+			}
+		}
+
+		expect(sideBySide).toBeGreaterThan(DRAWS);
+		expect(wrong).toEqual([]);
+	});
+
+	it('knows the little words picked by hand for the first lessons', () => {
+		for (const word of ['les', 'des', 'ses', 'je', 'il', 'elle']) expect(LAST_ONLY).toContain(word);
+	});
+});

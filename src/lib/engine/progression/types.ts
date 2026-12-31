@@ -458,6 +458,12 @@ export interface WordBank {
 	readonly sources: readonly BankSource[];
 	readonly themes: readonly ThemeDefinition[];
 	readonly words: readonly WordEntry[];
+	/**
+	 * Words of the language, of the bank or picked by hand for a lesson, that no word drawn beside
+	 * them may follow: « les » before « fille » would show a mistake as a model (audit D-07). Side
+	 * by side with others, such a word comes last, and only one of them is in a group. Absent: none.
+	 */
+	readonly lastInGroup?: readonly string[];
 }
 
 export interface PhraseEntry {
