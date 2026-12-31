@@ -157,15 +157,18 @@ const CONTRAST_PAIRS: ContrastPair[] = [
 		background: 'color.dialogue.answer-surface',
 		min: NON_TEXT_MIN
 	},
-	// The ground of each world on the map: its title, the words of its folded line, « Ouvrir ce
-	// monde » in the accent, the focus and the frames of its lessons.
+	// The ground of each world, on the map and on the screens of its lessons: titles and words, the
+	// accent, the focus, the frames of the buttons, what went wrong. The text to type has its own.
 	...WORLD_GROUNDS.flatMap((background) => [
 		{ foreground: 'color.text.primary', background, min: TEXT_MIN },
 		{ foreground: 'color.text.secondary', background, min: TEXT_MIN },
 		{ foreground: 'color.accent.base', background, min: TEXT_MIN },
 		{ foreground: 'color.focus.ring', background, min: NON_TEXT_MIN },
-		{ foreground: 'color.border.strong', background, min: NON_TEXT_MIN }
-	])
+		{ foreground: 'color.border.strong', background, min: NON_TEXT_MIN },
+		{ foreground: 'color.error.text', background, min: TEXT_MIN },
+		{ foreground: 'color.oops.outline', background, min: NON_TEXT_MIN }
+	]),
+	{ foreground: 'color.typing.done', background: 'color.surface.raised', min: TEXT_MIN }
 ];
 
 /** Every colour the companion can take, in every reward catalogue: each needs its own tokens. */
@@ -492,12 +495,12 @@ describe('grounds of the worlds', () => {
 		expect(missing).toEqual([]);
 	});
 
-	it('paints every theme of the worlds on the map, with its ground', () => {
-		const map = readFileSync('src/routes/jouer/WorldMap.svelte', 'utf8');
+	it('paints every theme of the worlds with its ground', () => {
+		const styles = readFileSync('src/app.css', 'utf8');
 		const unpainted = WORLD_THEMES.filter(
 			(theme) =>
-				!map.includes(
-					`.world[data-world-theme='${theme}'] {\n\t\tbackground-color: var(--dd-color-world-${theme});`
+				!styles.includes(
+					`[data-world-theme='${theme}'] {\n\t--dd-color-world-ground: var(--dd-color-world-${theme});`
 				)
 		);
 		expect(unpainted).toEqual([]);

@@ -588,28 +588,8 @@
 	 * Each world on its own ground, by its theme: with its picture, it is known at a glance. A theme
 	 * without a ground keeps the page's. The world to play keeps its frame, its shadow and its badge.
 	 */
-	.world[data-world-theme='dinos'] {
-		background-color: var(--dd-color-world-dinos);
-	}
-
-	.world[data-world-theme='cuisine'] {
-		background-color: var(--dd-color-world-cuisine);
-	}
-
-	.world[data-world-theme='espace'] {
-		background-color: var(--dd-color-world-espace);
-	}
-
-	.world[data-world-theme='animaux'] {
-		background-color: var(--dd-color-world-animaux);
-	}
-
-	.world[data-world-theme='vehicules'] {
-		background-color: var(--dd-color-world-vehicules);
-	}
-
-	.world[data-world-theme='general'] {
-		background-color: var(--dd-color-world-general);
+	.world[data-world-theme] {
+		background-color: var(--dd-color-world-ground);
 	}
 
 	/* The picture at the left of the title; on a narrow page, above it. */

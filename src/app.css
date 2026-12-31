@@ -91,6 +91,34 @@ p {
 }
 
 /*
+ * The ground of each world, by its theme: its card on the map and every screen of its lessons
+ * (V-03). A theme without a ground keeps the page's.
+ */
+[data-world-theme='dinos'] {
+	--dd-color-world-ground: var(--dd-color-world-dinos);
+}
+
+[data-world-theme='cuisine'] {
+	--dd-color-world-ground: var(--dd-color-world-cuisine);
+}
+
+[data-world-theme='espace'] {
+	--dd-color-world-ground: var(--dd-color-world-espace);
+}
+
+[data-world-theme='animaux'] {
+	--dd-color-world-ground: var(--dd-color-world-animaux);
+}
+
+[data-world-theme='vehicules'] {
+	--dd-color-world-ground: var(--dd-color-world-vehicules);
+}
+
+[data-world-theme='general'] {
+	--dd-color-world-ground: var(--dd-color-world-general);
+}
+
+/*
  * Light effects (ADR-057): sparkles, halos, glows, confetti. The one place that cuts them: an
  * element marked data-effect is hidden under data-effects="off", set on <html> by the settings
  * or on any ancestor (the trial page of the games). Its room is kept, so nothing else moves.

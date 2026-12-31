@@ -1031,7 +1031,11 @@
 			}
 		},
 		"world": {
-			"$description": "The ground of each world on the map, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each.",
+			"$description": "The ground of each world, on the map and on every screen of its lessons, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each; the text to type is on a raised surface.",
+			"ground": {
+				"$description": "The ground of the world around: `app.css` gives it by the attribute `data-world-theme`.",
+				"$value": "{color.surface.base}"
+			},
 			"dinos": {
 				"$value": "{color.jade.50}"
 			},

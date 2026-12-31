@@ -834,6 +834,11 @@
 		border-radius: var(--dd-radius-lg);
 	}
 
+	/* The text to type is read on a light sheet, whatever the ground of the world (V-03). */
+	.text-zone {
+		background-color: var(--dd-color-surface-raised);
+	}
+
 	.stage[data-arrangement='wide'] .text-zone,
 	.stage[data-arrangement='wide'] .finale {
 		flex: 1 1 var(--dd-size-text-zone-min);
