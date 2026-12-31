@@ -116,7 +116,13 @@
 	} from './free-practice';
 	import { gameForLesson, gameOptions, selectedGame } from './game-choice';
 	import { answerToBrowser, isPlayGuard, needsEntry, PLAY_GUARD, wayBackOf } from './history';
-	import { fadedKeysFor, hesitationFor, isMotionReduced, toGameSettings } from './game-settings';
+	import {
+		fadedKeysFor,
+		hesitationFor,
+		isMotionReduced,
+		rewardRhythmFor,
+		toGameSettings
+	} from './game-settings';
 	import { SCENE_SCHEDULE } from './scenes';
 	import { screenTitle } from './screen-title';
 	import { gameTitle } from '$lib/games/labels';
@@ -1226,7 +1232,8 @@
 					faded,
 					errorPolicy
 				),
-				idlePauseMs: PLAY_RULES.idlePauseMs
+				idlePauseMs: PLAY_RULES.idlePauseMs,
+				rewardRhythm: rewardRhythmFor(PLAY_RULES, progression, exercise.lessonId)
 			}}
 			{sounds}
 			playCount={Object.hasOwn(current.gamePlays, activeGameId)

@@ -19,6 +19,7 @@
 	"storageTimeoutMs": 8000,
 	"idlePauseMs": 60000,
 	"ghostPaceFactor": 0.9,
+	"rewardRhythm": { "fromWorld": 3, "scenes": 3 },
 	"lookReminder": { "firstAfterChars": 20, "everyChars": 40 },
 	"keyboardCheckCodes": ["KeyQ", "KeyW", "Semicolon", "Digit2"]
 }

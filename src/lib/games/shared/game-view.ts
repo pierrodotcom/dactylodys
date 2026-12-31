@@ -1,3 +1,4 @@
+import { sceneGroups, type RewardRhythm } from '../../engine/rewards/rhythm';
 import { guestGroup, type LessonFlavor } from '../../engine/rewards/flavor';
 import {
 	CALM_VARIANTS,
@@ -48,6 +49,11 @@ export interface GameView {
 	/** What the reward of the current group shows: a surprise scene, or a common entrance. */
 	readonly scene: SceneChoice;
 	/**
+	 * The last reward, shown now or just before the group being typed, is a short one: a common
+	 * entrance, quickly over (`RewardRhythm`). Always `false` without a rhythm.
+	 */
+	readonly shortReward: boolean;
+	/**
 	 * The theme of the world whose guest comes by with the reward of the current group, once a
 	 * play (`guestGroup`); `null` on the other groups, in calm motion and outside a lesson.
 	 */
@@ -58,13 +64,16 @@ export interface GameView {
  * With calm motion, no scene and no guest: one of the first four common entrances, which then
  * fade in without moving. `playCount` is the number of plays of this game the child has finished;
  * `flavor` places the lesson in its progression: each lesson starts elsewhere in the cycle.
+ * With a `rhythm`, the scenes unlocked come one after the other on its groups only, from one play
+ * to the next, the guest with one of them; the other groups have a common entrance.
  */
 export function viewOf(
 	state: GameState,
 	reducedMotion: boolean,
 	scenes: readonly string[] = [],
 	playCount = 0,
-	flavor?: LessonFlavor
+	flavor?: LessonFlavor,
+	rhythm?: RewardRhythm
 ): GameView {
 	const plays = Number.isSafeInteger(playCount) && playCount > 0 ? playCount : 0;
 	const unlocked = reducedMotion ? [] : scenes;
@@ -73,16 +82,26 @@ export function viewOf(
 	const shift = lessonShift(flavor?.rank ?? 0, unlocked.length + commons, groupCount);
 	const playOffset = shift + plays * groupCount;
 	const rewardIndex = playOffset + state.groupIndex;
-	const guest =
-		flavor && !reducedMotion && state.groupIndex === guestGroup(flavor.rank, groupCount)
-			? flavor.themeId
-			: null;
+	const withScene = rhythm === undefined ? null : sceneGroups(groupCount, rhythm);
+	const guestOn =
+		withScene === null
+			? guestGroup(flavor?.rank ?? 0, groupCount)
+			: withScene[(flavor?.rank ?? 0) % withScene.length];
+	const guest = flavor && !reducedMotion && state.groupIndex === guestOn ? flavor.themeId : null;
+	const completed = completedCount(state);
+	const sceneChoice = (): SceneChoice => {
+		if (withScene === null) return sceneForGroup(unlocked, rewardIndex, commons);
+		const turn = withScene.indexOf(state.groupIndex);
+		const shift = lessonShift(flavor?.rank ?? 0, unlocked.length, withScene.length);
+		const id = turn < 0 ? undefined : pickCyclic(unlocked, shift + plays * withScene.length + turn);
+		return id === undefined ? sceneForGroup([], rewardIndex, commons) : { kind: 'scene', id };
+	};
 	return {
 		groups: state.groups,
 		groupIndex: state.groupIndex,
 		group: state.session.target,
 		position: state.session.position,
-		completed: completedCount(state),
+		completed,
 		total: state.groups.length,
 		phase: state.phase,
 		mood: state.mood,
@@ -93,7 +112,8 @@ export function viewOf(
 		reducedMotion,
 		rewardIndex,
 		playOffset,
-		scene: sceneForGroup(unlocked, rewardIndex, commons),
+		scene: sceneChoice(),
+		shortReward: withScene !== null && completed > 0 && !withScene.includes(completed - 1),
 		guest
 	};
 }

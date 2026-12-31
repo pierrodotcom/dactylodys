@@ -42,7 +42,7 @@ const REWARD_TOKENS: Record<RewardPace, string> = {
 export async function setRewards(page: Page, pace: RewardPace): Promise<void> {
 	const css =
 		`:root{--dd-duration-celebration:${REWARD_TOKENS[pace]};--dd-duration-reward-delay:1ms;` +
-		'--dd-duration-reward:1ms;--dd-duration-reminder:1ms}';
+		`--dd-duration-reward:1ms;--dd-duration-reminder:1ms;--dd-duration-reward-short-delay:1ms;--dd-duration-reward-short:1ms;--dd-duration-celebration-short:${REWARD_TOKENS[pace]}}`;
 	await page.addInitScript((tokens) => {
 		document.addEventListener('DOMContentLoaded', () => {
 			const id = 'e2e-rewards';

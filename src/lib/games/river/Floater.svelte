@@ -44,6 +44,9 @@
 		});
 	}
 
+	/** The durations are read where the object is: a short reward makes them shorter there. */
+	let root: SVGGElement | undefined = $state();
+
 	/** Where the object was last sent: a key typed or a mood that changes must not start it again. */
 	let aimed: Place | null = null;
 
@@ -57,8 +60,8 @@
 		}
 		const caught = role === 'caught';
 		void position.set(target, {
-			duration: readDurationToken(caught ? CATCH_TOKEN : DRIFT_TOKEN),
-			delay: caught ? readDurationToken(CATCH_DELAY_TOKEN) : 0,
+			duration: readDurationToken(caught ? CATCH_TOKEN : DRIFT_TOKEN, root),
+			delay: caught ? readDurationToken(CATCH_DELAY_TOKEN, root) : 0,
 			easing: readEasingToken(EASING_TOKEN),
 			...(caught ? { interpolate: hop } : {})
 		});
@@ -68,6 +71,7 @@
 </script>
 
 <g
+	bind:this={root}
 	class="floater"
 	transform="translate({position.current.x} {position.current.y}) scale({position.current.scale})"
 	data-role={role}

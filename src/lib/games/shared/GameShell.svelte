@@ -21,6 +21,7 @@
 		type GameAction,
 		type GameState
 	} from './game-state';
+	import { sceneGroups } from '$lib/engine/rewards/rhythm';
 	import { isRewarded, pickCyclic, viewOf, type GameView } from './game-view';
 	import { flavorOfLesson } from './lesson-flavor';
 	import WorldGuest from './WorldGuest.svelte';
@@ -69,6 +70,9 @@
 	}
 
 	const CELEBRATION_TOKEN = '--dd-duration-celebration';
+	const SHORT_CELEBRATION_TOKEN = '--dd-duration-celebration-short';
+	const SHORT_REWARD_DELAY_TOKEN = '--dd-duration-reward-short-delay';
+	const SHORT_REWARD_TOKEN = '--dd-duration-reward-short';
 	const REWARD_DELAY_TOKEN = '--dd-duration-reward-delay';
 	const REWARD_TOKEN = '--dd-duration-reward';
 	const SCENE_TOKEN = '--dd-duration-scene';
@@ -150,7 +154,9 @@
 	const normalizer = createInputNormalizer();
 
 	const flavor = $derived(flavorOfLesson(exercise.lessonId));
-	const view = $derived(viewOf(game, settings.reducedMotion, settings.scenes, playCount, flavor));
+	const view = $derived(
+		viewOf(game, settings.reducedMotion, settings.scenes, playCount, flavor, settings.rewardRhythm)
+	);
 	const phase = $derived(game.phase);
 	const paused = $derived(game.paused);
 	const mood = $derived(game.mood);
@@ -185,9 +191,15 @@
 	// The reminder to look at the screen comes after so many characters typed (audit P-20); the two
 	// sentences take turns, from one reminder to the next and from one play to the next.
 	const groupLengths = untrack(() => exercise.groups.map((group) => toGraphemes(group).length));
+	/** With a rhythm, the reminder waits for the next scene: a short reward stays short. */
+	const sceneEnds = untrack(() =>
+		settings.rewardRhythm === undefined
+			? undefined
+			: sceneGroups(exercise.groups.length, settings.rewardRhythm)
+	);
 	const lookReminderIndex = $derived(
 		phase === 'celebrating'
-			? lookReminderDue(groupLengths, view.completed, settings.lookReminder)
+			? lookReminderDue(groupLengths, view.completed, settings.lookReminder, sceneEnds)
 			: null
 	);
 	const lookReminder = $derived(lookReminderIndex !== null);
@@ -347,7 +359,7 @@
 		if (phase !== 'celebrating' || paused) return;
 		// The reminder stays long enough to be read, whatever the reward lasts.
 		const stay = Math.max(
-			readDurationToken(CELEBRATION_TOKEN),
+			readDurationToken(view.shortReward ? SHORT_CELEBRATION_TOKEN : CELEBRATION_TOKEN),
 			lookReminder ? readDurationToken(REMINDER_TOKEN) : 0
 		);
 		const timer = setTimeout(() => dispatch({ type: 'advance' }), stay);
@@ -357,9 +369,10 @@
 	// A key skips the reward only once it has been seen: the child is still typing when it starts.
 	$effect(() => {
 		if (phase !== 'celebrating' || paused) return;
-		const seen =
-			readDurationToken(REWARD_DELAY_TOKEN) +
-			readDurationToken(view.scene.kind === 'scene' ? SCENE_TOKEN : REWARD_TOKEN);
+		const seen = view.shortReward
+			? readDurationToken(SHORT_REWARD_DELAY_TOKEN) + readDurationToken(SHORT_REWARD_TOKEN)
+			: readDurationToken(REWARD_DELAY_TOKEN) +
+				readDurationToken(view.scene.kind === 'scene' ? SCENE_TOKEN : REWARD_TOKEN);
 		const timer = setTimeout(
 			() => dispatch({ type: 'settle' }),
 			lookReminder ? Math.max(seen, readDurationToken(REMINDER_TOKEN)) : seen
@@ -433,6 +446,7 @@
 	inert={paused}
 	data-arrangement={arrangement}
 	data-reduced-motion={settings.reducedMotion || undefined}
+	data-short-reward={view.shortReward || undefined}
 >
 	<h1 class="dd-visually-hidden">{title}</h1>
 
@@ -615,6 +629,16 @@
 		max-inline-size: var(--dd-size-page-game);
 		margin-inline: auto;
 		padding: var(--dd-space-sm) var(--dd-space-lg);
+	}
+
+	/*
+	 * A short reward: what the game draws for a group keeps its movements, all of them quicker. It
+	 * stays so while the next group is typed, or what has just moved would start again.
+	 */
+	.game[data-short-reward] {
+		--dd-duration-reward-delay: var(--dd-duration-reward-short-delay);
+		--dd-duration-reward: var(--dd-duration-reward-short);
+		--dd-duration-scene: var(--dd-duration-reward-short);
 	}
 
 	.top {
