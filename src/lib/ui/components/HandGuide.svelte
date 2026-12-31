@@ -107,13 +107,23 @@
 		return () => controller.abort();
 	});
 
-	function tipOf(shape: FingerShape): Point {
-		const move = moves.find((candidate) => candidate.finger === shape.finger);
-		return move === undefined ? shape.tip : tipAt(move, progress.current);
-	}
+	/*
+	 * The hands at rest are drawn once: only the finger that shows a key moves, in its own two lines.
+	 * They cover all that this finger draws at rest (they are as wide as its contour), so it is
+	 * hidden there meanwhile, rather than moved in the mask, the inside and the contour at once.
+	 */
+	const activeShapes = $derived(
+		hands
+			.flatMap((hand) => hand.fingers)
+			.flatMap((shape) => {
+				const move = moves.find((candidate) => candidate.finger === shape.finger);
+				return move === undefined ? [] : [{ shape, move }];
+			})
+	);
+	const activeFingers = $derived(new Set(activeShapes.map(({ shape }) => shape.finger)));
 
 	function isActive(shape: FingerShape): boolean {
-		return moves.some((move) => move.finger === shape.finger);
+		return activeFingers.has(shape.finger);
 	}
 
 	function pointsOf(points: readonly Point[]): string {
@@ -150,14 +160,14 @@
 						stroke-linejoin="round"
 					/>
 					{#each hand.fingers as shape (shape.finger)}
-						{@const tip = tipOf(shape)}
 						<line
 							x1={shape.base.x}
 							y1={shape.base.y}
-							x2={tip.x}
-							y2={tip.y}
+							x2={shape.tip.x}
+							y2={shape.tip.y}
 							stroke-width={HAND_STROKES.finger}
 							stroke-linecap="round"
+							data-moving={isActive(shape) || undefined}
 						/>
 					{/each}
 				</g>
@@ -185,14 +195,14 @@
 					<polygon points={pointsOf(palm)} stroke-width={FILL_WIDTH} stroke-linejoin="round" />
 				{/each}
 				{#each fill.fingers as shape (shape.finger)}
-					{@const tip = tipOf(shape)}
 					<line
 						x1={shape.base.x}
 						y1={shape.base.y}
-						x2={tip.x}
-						y2={tip.y}
+						x2={shape.tip.x}
+						y2={shape.tip.y}
 						stroke-width={FILL_WIDTH}
 						stroke-linecap="round"
+						data-moving={isActive(shape) || undefined}
 					/>
 				{/each}
 			</g>
@@ -205,15 +215,15 @@
 					stroke-linejoin="round"
 				/>
 				{#each hand.fingers.filter((shape) => !shape.folded) as shape (shape.finger)}
-					{@const tip = tipOf(shape)}
 					<line
 						x1={shape.base.x}
 						y1={shape.base.y}
-						x2={tip.x}
-						y2={tip.y}
+						x2={shape.tip.x}
+						y2={shape.tip.y}
 						stroke-width={OUTLINE_WIDTH}
 						stroke-linecap="round"
 						data-finger={shape.finger}
+						data-moving={isActive(shape) || undefined}
 					/>
 				{/each}
 			{/each}
@@ -239,30 +249,28 @@
 			{/each}
 		</g>
 		<!-- Only the finger that shows a key is filled; it says which finger it is. -->
-		{#each hands as hand (hand.hand)}
-			{#each hand.fingers.filter(isActive) as shape (shape.finger)}
-				{@const tip = tipOf(shape)}
-				<g class="active" data-active={shape.finger}>
-					<line
-						class="active-outline"
-						x1={shape.base.x}
-						y1={shape.base.y}
-						x2={tip.x}
-						y2={tip.y}
-						stroke-width={OUTLINE_WIDTH}
-						stroke-linecap="round"
-					/>
-					<line
-						class="active-fill"
-						x1={shape.base.x}
-						y1={shape.base.y}
-						x2={tip.x}
-						y2={tip.y}
-						stroke-width={HAND_STROKES.finger}
-						stroke-linecap="round"
-					/>
-				</g>
-			{/each}
+		{#each activeShapes as { shape, move } (shape.finger)}
+			{@const tip = tipAt(move, progress.current)}
+			<g class="active" data-active={shape.finger}>
+				<line
+					class="active-outline"
+					x1={shape.base.x}
+					y1={shape.base.y}
+					x2={tip.x}
+					y2={tip.y}
+					stroke-width={OUTLINE_WIDTH}
+					stroke-linecap="round"
+				/>
+				<line
+					class="active-fill"
+					x1={shape.base.x}
+					y1={shape.base.y}
+					x2={tip.x}
+					y2={tip.y}
+					stroke-width={HAND_STROKES.finger}
+					stroke-linecap="round"
+				/>
+			</g>
 		{/each}
 	</svg>
 </div>
@@ -312,6 +320,11 @@
 	.active-outline {
 		fill: var(--dd-color-hand-outline);
 		stroke: var(--dd-color-hand-outline);
+	}
+
+	/* Drawn by the finger that moves (`.active`). */
+	[data-moving] {
+		visibility: hidden;
 	}
 
 	.folded {
