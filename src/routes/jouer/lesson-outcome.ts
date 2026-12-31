@@ -134,9 +134,9 @@ export type ResultSentence =
 	| 'note';
 
 /**
- * One sentence, the one that says the most about this play: the lesson set aside, how close a play under the threshold
- * came, the end of the last world, the race, the star nearly won, a play without a mistake, else
- * the note of the stars. A race won is praised for the accuracy kept, never for the speed (audit
+ * One sentence, the one that says the most about this play: the lesson set aside, how close a play
+ * under the threshold came, the end of the last world, the race, the star nearly won, a play
+ * without a mistake, else the note of the stars. A race won is praised for the accuracy kept, never for the speed (audit
  * P-21): only when the play was typed at least as accurately as the play of the ghost.
  */
 export function resultSentence(plan: ResultPlan, facts: PlayFacts): ResultSentence {

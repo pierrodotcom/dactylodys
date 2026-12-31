@@ -394,7 +394,6 @@ async function nextStep(page: Page): Promise<'group' | 'over'> {
 	return found.step ?? 'over';
 }
 
-/** Types every group, from the one on screen, until the stars of the result (past what was won). */
 /** Types a group with one wrong key before each of its first `count` letters: a letter counts once. */
 async function typeWithMistakes(page: Page, group: string, count: number) {
 	for (const [index, char] of toGraphemes(group).entries()) {
@@ -403,6 +402,7 @@ async function typeWithMistakes(page: Page, group: string, count: number) {
 	}
 }
 
+/** Types every group, from the one on screen, until the stars of the result (past what was won). */
 async function typeToResult(page: Page, options: PlayOptions = {}): Promise<Played> {
 	const played: Played = { groups: [], typed: 0 };
 	for (let index = options.start ?? 0; ; index++) {
@@ -449,6 +449,8 @@ test.describe('play route', () => {
 		page,
 		baseURL
 	}) => {
+		// A whole journey: on a busy computer it takes its time.
+		test.slow();
 		// The reward of each group is looked at, then passed with Enter.
 		await setRewards(page, 'hold');
 		const foreignRequests: string[] = [];
@@ -582,6 +584,8 @@ test.describe('play route', () => {
 
 		await page.keyboard.press(WRONG_KEY);
 
+		// First: the companion only says it for a moment, that a busy computer may miss.
+		await expect(page.getByRole('img', { name: message('ui_companion_oops') })).toBeVisible();
 		await expect(page.locator('.target-text [data-error]')).toHaveCount(1);
 		await expect(page.locator('.target-text [data-error]')).toHaveText(first);
 		await expect(page.locator('.target-text [data-state="done"]')).toHaveCount(0);
@@ -590,7 +594,6 @@ test.describe('play route', () => {
 			'data-code',
 			/^Key[A-Z]$/
 		);
-		await expect(page.getByRole('img', { name: message('ui_companion_oops') })).toBeVisible();
 		// No score is shown; the drawn keyboard prints its signs, « % » on the key « ù » (E-06).
 		const shown = await page.locator('main').evaluate((main) => {
 			const copy = main.cloneNode(true) as HTMLElement;
@@ -1654,6 +1657,8 @@ test.describe('play route', () => {
 	test('plays a lesson of the world of the stars with the rocket and types a capital sentence', async ({
 		page
 	}) => {
+		// Some ninety keys, one by one: on a busy computer it takes its time.
+		test.slow();
 		const uppercase = allLessons.find((lesson) => lesson.unlocks.includes('uppercase'));
 		if (!uppercase) throw new Error('No lesson unlocks the capitals');
 		const lesson = lessonAfter(uppercase.id);

@@ -470,6 +470,7 @@ function lessonNamed(id: string): Lesson {
 
 const CAPITALS = lessonNamed('fr.lesson.grandes-majuscules');
 const DIGITS = lessonNamed('fr.lesson.score-du-match');
+const PICNIC = lessonNamed('fr.lesson.liste-pique-nique');
 const REPAIRS = lessonNamed('fr.lesson.reparer-message');
 const TEXT_ONLY = lessonNamed('fr.lesson.message-t-rex');
 const KITCHEN = progressionWorlds[1]?.lessons[0] as Lesson;
@@ -672,32 +673,20 @@ async function startSeededPlay(page: Page, lesson: Lesson, gameId: string, seed:
 }
 
 /**
- * Starts the game of the lesson, race on, with its longest play: the seeds are tried in turn, the
- * game left for the map between two; a play of the most groups ends the search, else the longest
- * one found is played again, never shorter than `atLeast` groups.
+ * Starts the game of the lesson, race on, with a play of `atLeast` groups or more: the seeds are
+ * tried in turn, the game left for the map between two.
  */
-async function startLongestPlay(
-	page: Page,
-	lesson: Lesson,
-	gameId: string,
-	atLeast = playRules.maxGroupCount
-) {
+async function startLongestPlay(page: Page, lesson: Lesson, gameId: string, atLeast: number) {
 	const totals: number[] = [];
 	for (const seed of SEEDS) {
 		const total = await startSeededPlay(page, lesson, gameId, seed);
-		if (total === playRules.maxGroupCount) return;
+		if (total >= atLeast) return;
 		totals.push(total);
 		await page.keyboard.press('Escape');
 		await button(page, message('game_shared_quit')).click();
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 	}
-	const longest = Math.max(...totals);
-	if (longest < atLeast) {
-		throw new Error(`No play of ${atLeast} groups of ${gameId}: ${totals.join(', ')}`);
-	}
-	expect(await startSeededPlay(page, lesson, gameId, SEEDS[totals.indexOf(longest)] ?? 0)).toBe(
-		longest
-	);
+	throw new Error(`No play of ${atLeast} groups of ${gameId}: ${totals.join(', ')}`);
 }
 
 interface RepairLesson extends Lesson {
@@ -821,9 +810,6 @@ async function expectTextCentred(page: Page) {
 	expect(Math.abs(left - right), 'room on both sides of the text').toBeLessThanOrEqual(2);
 }
 
-/** Groups of the longest play of the train in the lesson of the digits (ADR-094). */
-const TRAIN_LONGEST_PLAY = 10;
-
 const TOTAL_TOKEN = '__total__';
 
 /** How many groups the exercise of the game on screen holds, read in the name of its progress. */
@@ -868,12 +854,12 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 				});
 			}
 
-			// The train, in the lesson of the digits: since its written warm-ups got shorter (ADR-094),
-			// its longest plays there hold 10 groups (the phrases of the circuit, 11 at most).
+			// The train, in the lesson of the picnic list: the plays of a fast child there hold 10 or 11
+			// groups, fewer in most lessons of its worlds (ADR-094, ADR-106).
 			for (const [gameId, lesson, atLeast] of [
 				['tower', KITCHEN, playRules.maxGroupCount],
 				['river', KITCHEN, playRules.maxGroupCount],
-				['train', DIGITS, TRAIN_LONGEST_PLAY]
+				['train', PICNIC, 11]
 			] as const) {
 				test(`keeps a play of the most groups of ${gameId} on the screen, race included`, async ({
 					page
@@ -881,7 +867,7 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 					await reachMapAs(page, fastChildThrough(lesson));
 					await startLongestPlay(page, lesson, gameId, atLeast);
 					await expectInSight(page, page.locator('[data-ghost-track]'), 'race');
-					await expectGameInSight(page, `${gameId}, ${playRules.maxGroupCount} groups`);
+					await expectGameInSight(page, `${gameId}, ${atLeast} groups`);
 				});
 			}
 
