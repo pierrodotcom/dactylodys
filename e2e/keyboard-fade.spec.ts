@@ -13,6 +13,7 @@ import {
 	passReward,
 	readJson,
 	reloadPage,
+	seedExercises,
 	setRewards,
 	storedRecord,
 	throughStory
@@ -58,6 +59,8 @@ const FINGER_OF: Readonly<Record<string, string>> = {
 const BEFORE_THIRD = ['f', 'j', ' ', 'd', 'k'];
 /** Time of a slow child on each key: the hand waits twice as long, more than any test lasts. */
 const SLOW_KEY_MS = 30_000;
+/** An exercise of the third lesson that asks known keys again and again, to its last group. */
+const KNOWN_KEYS_SEED = 1;
 /** A key the lessons never ask: a mistake. */
 const WRONG = 'x';
 
@@ -286,6 +289,7 @@ test.describe('Keyboard that fades, the key to type', () => {
 		// A slow child: the hand waits longer than the test, the key never lights for a hesitation.
 		await installChild(page, child(BEFORE_THIRD, SLOW_KEY_MS, BEFORE_THIRD_LESSONS));
 		await reachMap(page);
+		await seedExercises(page, KNOWN_KEYS_SEED);
 		await startLesson(page, THIRD);
 
 		const known = await typeUpTo(page, isKnownKey);

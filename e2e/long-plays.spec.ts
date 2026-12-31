@@ -1,5 +1,4 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
-import { seededRng } from '../src/lib/engine/progression/test-support';
 import { withGhost } from '../src/lib/state/profile';
 import type { Profile, SessionRecord } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
@@ -10,6 +9,7 @@ import {
 	openPage,
 	readJson,
 	reloadPage,
+	seedExercises,
 	setRewards,
 	throughStory
 } from './support';
@@ -124,16 +124,6 @@ async function typeToResult(page: Page): Promise<string[]> {
 	return typed;
 }
 
-/** Makes the exercises of the page the same at every run. */
-async function seedExercises(page: Page) {
-	await page.evaluate(
-		([source, value]) => {
-			Math.random = new Function(`return (${source})`)()(value);
-		},
-		[seededRng.toString(), SEED] as const
-	);
-}
-
 /**
  * Lou has passed the first world and the first lesson of the kitchen, and her latest plays were
  * fast; a slow ghost of that lesson waits for a race, so that the race stays on screen to the end.
@@ -173,7 +163,7 @@ function fastChild(): Profile {
 async function openLesson(page: Page) {
 	await page.getByRole('button', { name: LESSON.title }).click();
 	await throughStory(page, heading(page, LESSON.title));
-	await seedExercises(page);
+	await seedExercises(page, SEED);
 }
 
 test.use({ viewport: LAPTOP });
