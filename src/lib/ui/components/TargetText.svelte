@@ -74,31 +74,51 @@
 <div class="target-text">
 	<p class="dd-visually-hidden">{alternative}</p>
 	<div class="text" aria-hidden="true" data-lines={lines} bind:this={view}>
-		{#each units as unit (unit[0]?.cells[0]?.index)}
-			<span class="unit">
-				{#each unit as group (group.cells[0]?.index)}
-					<span class={group.kind}>
-						{#each group.cells as cell (cell.index)}
-							{#if cell.index === position}
-								{#each pending as wrong, rank (rank)}
-									<span class="cell" data-state="wrong">{shownGlyph(wrong)}</span>
-								{/each}
-							{/if}
-							<span
-								class="cell"
-								data-state={stateOf(cell.index)}
-								data-error={(cell.index === errorIndex && pending.length === 0) || undefined}
-								>{shownGlyph(cell.text)}</span
-							>
-						{/each}
-					</span>
-				{/each}
-			</span>
-			{#if endsLine(unit)}
-				<!-- Enter: what follows is typed on the next line. -->
-				<span class="line-end" data-line-end></span>
-			{/if}
-		{/each}
+		<!-- As wide as the text without what is to erase: it says where the text starts, once. -->
+		<div class="ruler">
+			{#each units as unit (unit[0]?.cells[0]?.index)}
+				<span class="ruler-unit">
+					{#each unit as group (group.cells[0]?.index)}
+						<span class={group.kind}>
+							{#each group.cells as cell (cell.index)}<span
+									class="glyph"
+									data-glyph={shownGlyph(cell.text)}
+								></span>{/each}
+						</span>
+					{/each}
+				</span>
+				{#if endsLine(unit)}
+					<span class="line-end"></span>
+				{/if}
+			{/each}
+		</div>
+		<div class="lines">
+			{#each units as unit (unit[0]?.cells[0]?.index)}
+				<span class="unit">
+					{#each unit as group (group.cells[0]?.index)}
+						<span class={group.kind}>
+							{#each group.cells as cell (cell.index)}
+								{#if cell.index === position}
+									{#each pending as wrong, rank (rank)}
+										<span class="cell" data-state="wrong">{shownGlyph(wrong)}</span>
+									{/each}
+								{/if}
+								<span
+									class="cell"
+									data-state={stateOf(cell.index)}
+									data-error={(cell.index === errorIndex && pending.length === 0) || undefined}
+									>{shownGlyph(cell.text)}</span
+								>
+							{/each}
+						</span>
+					{/each}
+				</span>
+				{#if endsLine(unit)}
+					<!-- Enter: what follows is typed on the next line. -->
+					<span class="line-end" data-line-end></span>
+				{/if}
+			{/each}
+		</div>
 	</div>
 </div>
 
@@ -107,13 +127,16 @@
 		position: relative;
 	}
 
-	/* The lines are spaced by the margins of their units: a line break adds no room of its own. */
+	/*
+	 * A text of one line is centred, a longer one takes the whole width and starts at the left. The
+	 * ruler gives the middle column its width; the text starts with it and may go on to the right
+	 * edge: a letter to erase, which comes and goes, never moves the start of the line (V-14).
+	 */
 	.text {
 		position: relative;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		column-gap: var(--dd-typing-letter-spacing-current);
+		isolation: isolate;
+		display: grid;
+		grid-template-columns: 1fr fit-content(100%) 1fr;
 		font-family: var(--dd-font-family-base);
 		font-size: var(--dd-typing-size-current);
 		font-weight: var(--dd-font-weight-medium);
@@ -121,12 +144,12 @@
 	}
 
 	/*
-	 * One line: a cell (its letter, padding and frame) and the margins of its unit. The room on the
-	 * sides keeps a letter that shakes after a mistake inside the window.
+	 * One line: a cell (its letter and its frame) and the margins of its unit. The room on the sides
+	 * keeps the frame of a letter that shakes after a mistake inside the window.
 	 */
 	.text[data-lines] {
 		overflow: hidden;
-		padding-inline: var(--dd-space-xs);
+		padding-inline: calc(var(--dd-typing-letter-spacing-current) * 0.8 + var(--dd-space-xs));
 	}
 
 	.text[data-lines='1'] {
@@ -143,7 +166,35 @@
 		);
 	}
 
-	.unit {
+	/* The lines are spaced by the margins of their units: a line break adds no room of its own. */
+	.lines,
+	.ruler {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: var(--dd-typing-letter-spacing-current);
+	}
+
+	.ruler {
+		grid-area: 1 / 2;
+		block-size: 0;
+		overflow: clip;
+		visibility: hidden;
+	}
+
+	/* Drawn, not written: the page holds the text to type once. */
+	.glyph::before {
+		content: attr(data-glyph);
+	}
+
+	/* Never narrower than its longest word: the scene beside it gives way (ADR-085). */
+	.lines {
+		grid-area: 1 / 2 / 2 / -1;
+		min-inline-size: var(--dd-size-longest-word);
+	}
+
+	.unit,
+	.ruler-unit {
 		display: inline-flex;
 		align-items: center;
 		column-gap: var(--dd-typing-letter-spacing-current);
@@ -175,31 +226,53 @@
 		block-size: 0;
 	}
 
+	/*
+	 * A cell is as wide as its letter: the room between two letters is the one of the setting, nothing
+	 * more. Its frame is drawn over that room, short of the next letter, and moves nothing.
+	 */
 	.cell {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		padding: var(--dd-space-xs);
+		padding-block: calc(var(--dd-space-xs) + var(--dd-border-width-thick));
+		color: var(--dd-color-text-primary);
+	}
+
+	.cell::before {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inset-inline: calc(var(--dd-typing-letter-spacing-current) * -0.8);
+		z-index: var(--dd-z-index-behind);
 		border-width: var(--dd-border-width-thick);
 		border-style: solid;
 		border-color: transparent;
 		border-radius: var(--dd-radius-md);
-		color: var(--dd-color-text-primary);
 	}
 
 	.cell[data-state='done'] {
 		color: var(--dd-color-typing-done);
 	}
 
-	.cell[data-state='current'] {
+	.cell[data-state='current']::before {
 		border-color: var(--dd-color-typing-current-frame);
 		background-color: var(--dd-color-typing-current-surface);
 	}
 
-	.cell[data-state='wrong'] {
+	/* Several letters to erase side by side: a little more room, and one line between two frames. */
+	.cell[data-state='wrong']::before {
+		inset-inline: calc(
+			var(--dd-typing-letter-spacing-current) * -0.5 - var(--dd-space-xs) -
+				var(--dd-border-width-thick) * 0.5
+		);
 		border-style: dashed;
 		border-color: var(--dd-color-oops-outline);
 		background-color: var(--dd-color-error-surface);
+	}
+
+	.cell[data-state='wrong'] {
+		margin-inline: var(--dd-space-xs);
 		color: var(--dd-color-error-text);
 		text-decoration-line: underline;
 		text-decoration-style: wavy;
@@ -208,9 +281,12 @@
 		text-underline-offset: var(--dd-space-xs);
 	}
 
-	.cell[data-error] {
+	.cell[data-error]::before {
 		border-style: dashed;
 		border-color: var(--dd-color-oops-outline);
+	}
+
+	.cell[data-error] {
 		animation-name: shake;
 		animation-duration: var(--dd-duration-slow);
 		animation-timing-function: var(--dd-easing-standard);
@@ -222,19 +298,19 @@
 	 * in the colour of a selection; a mistake keeps its dashes.
 	 */
 	@media (forced-colors: active) {
-		.cell {
+		.cell::before {
 			border-color: var(--dd-system-color-canvas);
 		}
 
-		.cell[data-state='current'] {
+		.cell[data-state='current']::before {
 			border-color: var(--dd-system-color-highlight);
 			outline-style: solid;
 			outline-width: var(--dd-border-width-thick);
 			outline-color: var(--dd-system-color-highlight);
 		}
 
-		.cell[data-state='wrong'],
-		.cell[data-error] {
+		.cell[data-state='wrong']::before,
+		.cell[data-error]::before {
 			border-color: var(--dd-system-color-canvas-text);
 		}
 	}

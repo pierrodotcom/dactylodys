@@ -1030,8 +1030,33 @@
 				"$value": "{color.amber.700}"
 			}
 		},
+		"world-frieze": {
+			"$description": "The still frieze at the foot of the screens of a world, drawn on its ground with an opacity (`opacity.world-frieze`): `app.css` gives it by the attribute `data-world-theme` (V-03).",
+			"dinos": {
+				"$value": "{color.jade.300}"
+			},
+			"cuisine": {
+				"$value": "{color.tomato.200}"
+			},
+			"espace": {
+				"$value": "{color.plum.300}"
+			},
+			"animaux": {
+				"$value": "{color.honey.200}"
+			},
+			"vehicules": {
+				"$value": "{color.azure.300}"
+			},
+			"general": {
+				"$value": "{color.pink.300}"
+			}
+		},
 		"world": {
-			"$description": "The ground of each world on the map, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each.",
+			"$description": "The ground of each world, on the map and on every screen of its lessons, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each; the text to type is on a raised surface.",
+			"ground": {
+				"$description": "The ground of the world around: `app.css` gives it by the attribute `data-world-theme`.",
+				"$value": "{color.surface.base}"
+			},
 			"dinos": {
 				"$value": "{color.jade.50}"
 			},
@@ -2271,15 +2296,16 @@
 			}
 		},
 		"letter-spacing": {
+			"$description": "Room between two letters to type, measured on the screen from one to the next: nothing is added to it (V-08). The words are spaced along with the letters: letters alone further apart slow the reading down.",
 			"$type": "dimension",
 			"normal": {
-				"$value": "0.05em"
-			},
-			"wide": {
 				"$value": "0.12em"
 			},
-			"wider": {
+			"wide": {
 				"$value": "0.2em"
+			},
+			"wider": {
+				"$value": "0.3em"
 			},
 			"current": {
 				"$value": "{typing.letter-spacing.normal}"
@@ -2288,13 +2314,13 @@
 		"word-spacing": {
 			"$type": "dimension",
 			"normal": {
-				"$value": "0.15em"
+				"$value": "0.25em"
 			},
 			"wide": {
-				"$value": "0.35em"
+				"$value": "0.45em"
 			},
 			"wider": {
-				"$value": "0.6em"
+				"$value": "0.65em"
 			},
 			"current": {
 				"$value": "{typing.word-spacing.normal}"
@@ -2336,6 +2362,14 @@
 			},
 			"key-small": {
 				"$value": "0.875rem"
+			},
+			"key-game": {
+				"$description": "Letter of a key in a game: it grows with the key (`size.key-unit-game`).",
+				"$value": "clamp({font.size.key}, calc(100dvh * 0.0278 - 0.3125rem), 1.5625rem)"
+			},
+			"key-small-game": {
+				"$description": "Name of a key in a game: it grows with the key (`size.key-unit-game`).",
+				"$value": "clamp({font.size.key-small}, calc(100dvh * 0.0194 - 0.2188rem), 1.0938rem)"
 			},
 			"print-small": {
 				"$value": "9pt"
@@ -2435,6 +2469,18 @@
 		"viewport-full": {
 			"$value": "100dvh"
 		},
+		"world-frieze": {
+			"$description": "Height of the band of the world at the foot of a tall screen: its drawings are 80 pixels high.",
+			"$value": "5rem"
+		},
+		"viewport-above-frieze": {
+			"$description": "What the band of the world leaves to a screen.",
+			"$value": "calc(100dvh - {size.world-frieze})"
+		},
+		"viewport-between-bars": {
+			"$description": "What the band of the world and the bar of the player, on one line, leave to a screen.",
+			"$value": "calc(100dvh - {size.world-frieze} - 4.25rem)"
+		},
 		"page-wide": {
 			"$value": "64rem"
 		},
@@ -2492,6 +2538,13 @@
 			"$description": "Width of the big egg after the height of the screen: smaller on a short laptop (the game, its text and its keyboard take about 23rem besides the egg, whose height is 1.25 times its width), never above `egg` up to 720 pixels, larger on a tall screen (E-03, E-20).",
 			"$value": "min({size.egg-grow-max}, clamp({size.egg-min}, calc(100dvh * 0.8 - 23rem), max({size.egg}, calc(100dvh * 0.6 - 24rem))))"
 		},
+		"egg-portrait-max": {
+			"$value": "18rem"
+		},
+		"egg-fit-portrait": {
+			"$description": "Width of the big egg above its text, on a screen taller than wide: what the text and the keyboard leave (V-01).",
+			"$value": "clamp({size.egg-min}, calc((100dvh - 28rem - 35vw) * 0.7), {size.egg-portrait-max})"
+		},
 		"egg-mini": {
 			"$value": "2.25rem"
 		},
@@ -2509,14 +2562,29 @@
 			"$value": "16rem"
 		},
 		"scene-grow-max": {
-			"$value": "36rem"
+			"$value": "44rem"
+		},
+		"scene-portrait-max": {
+			"$description": "Widest scene of a game on a screen taller than wide: the whole page of a tablet, less on a larger one so that the scene, the text and the keyboard hold together.",
+			"$value": "56rem"
+		},
+		"scene-fit-portrait": {
+			"$description": "Widest scene of a game above its text, on a screen taller than wide (V-01): what the text, up to its largest, takes with the buttons (about 24rem) and the keyboard, as wide as the page (about 35vw high), is left to them.",
+			"$value": "clamp({size.scene-min}, calc((100dvh - 24rem - 35vw) * 1.75), {size.scene-portrait-max})"
 		},
 		"scene-fit": {
 			"$description": "Widest scene of a game beside its text, after the height of the screen: the scenes are at most 1.85 times as wide as tall, and the rest of the game takes about 23rem; `scene-max` from 600 to 770 pixels, larger on a tall screen (E-03, E-20).",
 			"$value": "min({size.scene-grow-max}, clamp({size.scene-min}, calc((100dvh - 23rem) * 1.75), max({size.scene-max}, calc((100dvh - 34rem) * 1.85))))"
 		},
-		"dialogue-character": {
+		"dialogue-character-min": {
 			"$value": "6.5rem"
+		},
+		"dialogue-character-max": {
+			"$value": "10rem"
+		},
+		"dialogue-character": {
+			"$description": "Floup and the companion: larger on a tall screen, where their scene is wider (V-01).",
+			"$value": "clamp({size.dialogue-character-min}, calc(100dvh * 0.2 - 2.6rem), {size.dialogue-character-max})"
 		},
 		"world-guest": {
 			"$description": "The guest of the world that comes by in a corner of a game's scene, once a play (2026-12-14).",
@@ -2573,6 +2641,11 @@
 		},
 		"text-zone-side-min": {
 			"$value": "16rem"
+		},
+		"longest-word": {
+			"$description": "As wide as the longest word of the text to type, never narrower (ADR-085). A keyword of CSS, passed as it is.",
+			"$type": "sizeKeyword",
+			"$value": "min-content"
 		},
 		"hint-line": {
 			"$description": "A line of help that is never cut, « Touche F — index gauche »: as wide as its text, so that the column that holds it is never narrower; a maximum of the whole width lets it wrap on a narrow page only (2026-11-19). A keyword of CSS, passed as it is.",
@@ -2652,6 +2725,13 @@
 		"top-bar-name-min": {
 			"$description": "Narrowest room for the nickname in the bar of the player: below it, the buttons keep only their pictures.",
 			"$value": "6rem"
+		},
+		"key-unit-grow-max": {
+			"$value": "4.0625rem"
+		},
+		"key-unit-game": {
+			"$description": "Keys of the keyboard of a game: a quarter larger on a tall screen, from 900 to 1080 pixels, where the usual ones leave the screen empty (V-01).",
+			"$value": "clamp({size.key-unit}, calc(100dvh * 0.0722 - 0.8125rem), {size.key-unit-grow-max})"
 		},
 		"key-unit-compact": {
 			"$description": "Keys of the keyboard of the screen before a lesson: the instruction, the keys and the games hold together on a laptop.",
@@ -2826,6 +2906,10 @@
 	},
 	"opacity": {
 		"$type": "number",
+		"world-frieze": {
+			"$description": "Quieter than anything the child reads or types: the picture of the place, not a thing to look at.",
+			"$value": 0.6
+		},
 		"disabled": {
 			"$value": 0.5
 		},
@@ -3161,6 +3245,10 @@
 	},
 	"z-index": {
 		"$type": "number",
+		"behind": {
+			"$description": "Behind the letters of its own box, which keeps it from going further (`isolation`): the frame of the letter to type.",
+			"$value": -1
+		},
 		"base": {
 			"$value": 0
 		},

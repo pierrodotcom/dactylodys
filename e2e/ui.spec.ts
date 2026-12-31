@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { CHROMIUM_ONLY } from './engines';
 import { expectNoAxeViolation, linkedPaths, openPage } from './support';
@@ -69,6 +69,11 @@ async function animationSeconds(page: Page, selector: string): Promise<number> {
 		.locator(selector)
 		.first()
 		.evaluate((element) => Number.parseFloat(getComputedStyle(element).animationDuration));
+}
+
+/** The frame of a letter to type is drawn around it, over the room between two letters (V-08). */
+function frameStyle(cell: Locator): Promise<string> {
+	return cell.evaluate((node) => getComputedStyle(node, '::before').borderTopStyle);
 }
 
 async function turnOnError(page: Page) {
@@ -200,7 +205,7 @@ test.describe('component gallery', CHROMIUM_ONLY, () => {
 		await turnOnError(page);
 
 		await expect(live.locator('[data-error]')).toHaveCount(1);
-		await expect(live.locator('[data-error]')).toHaveCSS('border-top-style', 'dashed');
+		expect(await frameStyle(live.locator('[data-error]'))).toBe('dashed');
 	});
 
 	test('describes the star count and the mood of the companion', async ({ page }) => {
@@ -251,6 +256,38 @@ test.describe('component gallery', CHROMIUM_ONLY, () => {
 		expect(await sizeOf('--dd-typing-word-spacing-current')).toBe(
 			await sizeOf('--dd-typing-word-spacing-wider')
 		);
+	});
+
+	// The frame of a letter once added its room to the setting: six times too much (V-08).
+	test('puts the room of the setting between two letters to type, and no more', async ({
+		page
+	}) => {
+		await openGallery(page);
+		const live = page.getByTestId('target-text-live');
+		for (const spacing of ['normal', 'wide', 'wider']) {
+			await control(page, 'dev_ui_spacing_label').selectOption(spacing);
+			const { gaps, room } = await live.locator('.text').evaluate((text) => {
+				const setting = getComputedStyle(text)
+					.getPropertyValue('--dd-typing-letter-spacing-current')
+					.trim();
+				const glyphEdges = [...text.querySelectorAll('.word')].map((word) =>
+					[...word.querySelectorAll('.cell')].map((cell) => {
+						const range = document.createRange();
+						range.selectNodeContents(cell);
+						const box = range.getBoundingClientRect();
+						return { left: box.left, right: box.right };
+					})
+				);
+				return {
+					gaps: glyphEdges.flatMap((edges) =>
+						edges.slice(1).map((edge, index) => edge.left - (edges[index]?.right ?? 0))
+					),
+					room: Number.parseFloat(setting) * Number.parseFloat(getComputedStyle(text).fontSize)
+				};
+			});
+			expect(gaps.length).toBeGreaterThan(0);
+			for (const gap of gaps) expect(Math.abs(gap - room), spacing).toBeLessThan(0.5);
+		}
 	});
 
 	test('can be driven with the keyboard alone', async ({ page }) => {
@@ -390,7 +427,7 @@ test.describe('motion settings', CHROMIUM_ONLY, () => {
 			await control(page, 'dev_ui_motion_label').selectOption('reduced');
 			await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
 			expect(await animationSeconds(page, '[data-error]')).toBeLessThan(INSTANT_SECONDS);
-			await expect(page.locator('[data-error]').first()).toHaveCSS('border-top-style', 'dashed');
+			expect(await frameStyle(page.locator('[data-error]').first())).toBe('dashed');
 		});
 	});
 });

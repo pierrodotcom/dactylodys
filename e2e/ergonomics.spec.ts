@@ -440,6 +440,12 @@ const SCREENS = {
 } as const;
 /** A tall screen: the game sits in the middle of it, and its scene grows (E-20). */
 const TALL_SCREEN = { width: 1920, height: 1080 } as const;
+/** Tablets held upright, the smallest and the largest of the common ones. */
+const TABLETS = {
+	'small tablet': { width: 744, height: 1133 },
+	tablet: { width: 820, height: 1180 },
+	'large tablet': { width: 1024, height: 1366 }
+} as const;
 /** A large screen, where the pictures of the games reach their largest. */
 const LARGE_SCREEN = { width: 2560, height: 1440 } as const;
 /** A laptop of 1280 × 720 at 200 % zoom (WCAG 1.4.4). */
@@ -792,6 +798,29 @@ async function expectWordsWhole(page: Page, what: string) {
 	expect(cut, `${what}: words cut`).toEqual([]);
 }
 
+/** Where the first letter of the text starts in its window, and what is left after its last one. */
+function textPlace(page: Page): Promise<{ left: number; right: number; fontSize: number }> {
+	return page.locator('.target-text .text').evaluate((text) => {
+		const window = text.getBoundingClientRect();
+		const cells = [...text.querySelectorAll('.cell')].map((cell) => cell.getBoundingClientRect());
+		return {
+			left: Math.min(...cells.map((cell) => cell.left)) - window.left,
+			right: window.right - Math.max(...cells.map((cell) => cell.right)),
+			fontSize: Number.parseFloat(getComputedStyle(text).fontSize)
+		};
+	});
+}
+
+/** A text of one line leaves the same room on its two sides (V-14). */
+async function expectTextCentred(page: Page) {
+	const lines = await page
+		.locator('.target-text .unit')
+		.evaluateAll((units) => new Set(units.map((unit) => (unit as HTMLElement).offsetTop)).size);
+	if (lines > 1) return;
+	const { left, right } = await textPlace(page);
+	expect(Math.abs(left - right), 'room on both sides of the text').toBeLessThanOrEqual(2);
+}
+
 /** Groups of the longest play of the train in the lesson of the digits (ADR-094). */
 const TRAIN_LONGEST_PLAY = 10;
 
@@ -1024,10 +1053,14 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 			await expectGroup(page);
 			const overflows = await window.evaluate((box) => box.scrollHeight > box.clientHeight + 1);
 			if (overflows) break;
+			await expectTextCentred(page);
 			const label = (await groupLabel(page).textContent()) ?? '';
 			await page.keyboard.type(GROUP_LABEL.exec(label)?.groups?.['text'] ?? '');
 			await expect(groupLabel(page)).not.toHaveText(label);
 		}
+		// A text of several lines starts at the left, where the eyes come back to.
+		const start = await textPlace(page);
+		expect(start.left).toBeLessThan(start.fontSize / 2);
 		const text = GROUP_LABEL.exec((await groupLabel(page).textContent()) ?? '')?.groups?.['text'];
 		const graphemes = [
 			...new Intl.Segmenter('fr', { granularity: 'grapheme' }).segment(text ?? '')
@@ -1045,6 +1078,24 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 		expect(inWindow).toBe(true);
 		expect(await window.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
 		await expectInSight(page, button(page, message('game_shared_pause')), 'Pause');
+	});
+
+	test('centres a text of one line, and never moves it while the child types, mistakes included', async ({
+		page
+	}) => {
+		await page.setViewportSize(SCREENS['short laptop']);
+		await openPage(page, '/dev/jeux');
+		await page.getByRole('radio', { name: message('game_recipe_title') }).check();
+		await page.getByRole('checkbox', { name: message('dev_games_backspace_label') }).check();
+		await button(page, message('dev_games_play')).click();
+		await expectGroup(page);
+		await expectTextCentred(page);
+		const text = GROUP_LABEL.exec((await groupLabel(page).textContent()) ?? '')?.groups?.['text'];
+		await page.keyboard.type(text?.[0] ?? '');
+		const before = (await textPlace(page)).left;
+		await page.keyboard.type('zzz');
+		await expect(page.locator('.target-text [data-state="wrong"]')).toHaveCount(3);
+		expect((await textPlace(page)).left).toBeCloseTo(before, 0);
 	});
 
 	test('keeps the focus clear of the bar that stays at the top of the map (2.4.11)', async ({
@@ -1128,6 +1179,33 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 		// Wider than the scene of a laptop (26rem, 416 pixels).
 		expect(room.scene).toBeGreaterThan(416);
 	});
+
+	// Six scenes out of eight were once smaller on a tablet than on a laptop (V-01).
+	for (const game of GAMES) {
+		test(`draws the scene of ${game.id} on a tablet and a tall screen at least as large as on a laptop, nothing to scroll`, async ({
+			page
+		}) => {
+			const sceneOn = async (screen: { width: number; height: number }, what: string) => {
+				await page.setViewportSize(screen);
+				await startDevGame(page, game.id);
+				await expectGameInSight(page, what);
+				const box = await page.locator('.stage > .scene').boundingBox();
+				await page.evaluate(() => {
+					document.documentElement.dataset['textScale'] = 'xl';
+				});
+				await expectGameInSight(page, `${what}, largest text`);
+				return { width: box?.width ?? 0, height: box?.height ?? 0 };
+			};
+			const laptop = await sceneOn(SCREENS['short laptop'], 'laptop');
+			for (const [name, screen] of Object.entries({ ...TABLETS, 'tall screen': TALL_SCREEN })) {
+				const scene = await sceneOn(screen, name);
+				expect(scene.height, `${name}: height`).toBeGreaterThanOrEqual(laptop.height);
+				expect(scene.width * scene.height, `${name}: surface`).toBeGreaterThan(
+					laptop.width * laptop.height
+				);
+			}
+		});
+	}
 
 	test('has no axe violation on the map, the lesson screen and a game of a short laptop, light and dark', async ({
 		page
