@@ -165,10 +165,21 @@ export function buildPicture(spec: PictureSpec): DrawingPicture {
 	return { id: spec.id, strokes, touches: spec.touches ?? [], ground: spec.ground };
 }
 
-export const DRAWINGS: readonly [DrawingPicture, ...DrawingPicture[]] = [
-	buildPicture(SUBJECTS[0]),
-	...SUBJECTS.slice(1).map(buildPicture)
-];
+export const DRAWING_COUNT = SUBJECTS.length;
+
+const built = new Map<number, DrawingPicture>();
+
+/**
+ * One of the drawings, measured the first time it is shown: measuring them all weighed on the
+ * opening of the game, for a child who sees one of them at a time (audit N-05).
+ */
+export function drawingAt(index: number): DrawingPicture {
+	const known = built.get(index);
+	if (known) return known;
+	const picture = buildPicture(SUBJECTS[index] ?? SUBJECTS[0]);
+	built.set(index, picture);
+	return picture;
+}
 
 /** The little pencil marks of the progress row, in a box of 36 x 36, picked in turn. */
 export const SQUIGGLES: readonly [string, ...string[]] = [

@@ -3,7 +3,9 @@ import type { NormalizedKeystroke } from '../../keyboard/types';
 import { createGame, reduce, type GameState } from '../shared/game-state';
 import { viewOf } from '../shared/game-view';
 import { drawnShare, isColored, locateShare, pictureFor, strokeFractions } from './draw';
-import { DRAWINGS, ellipseLength, paintOrder } from './shapes';
+import { DRAWING_COUNT, drawingAt, ellipseLength, paintOrder } from './shapes';
+
+const DRAWINGS = Array.from({ length: DRAWING_COUNT }, (_, index) => drawingAt(index));
 
 function press(state: GameState, value: string): GameState {
 	const keystroke: NormalizedKeystroke = {
@@ -19,6 +21,13 @@ function press(state: GameState, value: string): GameState {
 function typeAll(state: GameState, text: string): GameState {
 	return [...text].reduce(press, state);
 }
+
+describe('drawingAt', () => {
+	it('measures a drawing once, when it is first shown', () => {
+		expect(drawingAt(1)).toBe(drawingAt(1));
+		expect(drawingAt(1)).not.toBe(drawingAt(0));
+	});
+});
 
 describe('pictureFor', () => {
 	it('gives the same drawing to the same play of a lesson, never at random', () => {

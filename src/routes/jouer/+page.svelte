@@ -81,10 +81,13 @@
 	} from '$lib/state/types';
 	import { answerWithin } from '$lib/state/storage-wait';
 	import { createWriteQueue } from '$lib/state/write-queue';
+	import Button from '$lib/ui/components/Button.svelte';
+	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
+	import { loadInTurn } from '$lib/ui/lazy';
+	import { readDurationToken } from '$lib/ui/motion';
 	import { provideCompanionAppearance } from '$lib/ui/companion/appearance';
 	import { loadKeyboardAssets, type KeyboardAssets } from './assets';
 	import { loadBanks, settleWithin, type LoadedBanks } from './banks';
-	import BreakScreen from './BreakScreen.svelte';
 	import {
 		createPlayClock,
 		finishPlaying,
@@ -102,12 +105,9 @@
 		recordHelpOutcome,
 		tourPrizes
 	} from './companion';
-	import CompanionPanel from './CompanionPanel.svelte';
-	import HideoutPanel from './HideoutPanel.svelte';
 	import { belongingRules, HIDEOUT_RULES } from './hideout';
 	import { progressionFor } from './content';
 	import { INITIAL_SCREEN, transition, type FlowEvent, type Screen } from './flow';
-	import FreeIntro from './FreeIntro.svelte';
 	import {
 		FREE_PRACTICE_RULES,
 		freePracticeWorld,
@@ -115,27 +115,24 @@
 		recordFreePractice
 	} from './free-practice';
 	import { gameForLesson, gameOptions, selectedGame } from './game-choice';
-	import HelpThanks from './HelpThanks.svelte';
 	import { answerToBrowser, isPlayGuard, needsEntry, PLAY_GUARD, wayBackOf } from './history';
 	import { fadedKeysFor, hesitationFor, isMotionReduced, toGameSettings } from './game-settings';
 	import { SCENE_SCHEDULE } from './scenes';
 	import { screenTitle } from './screen-title';
 	import { gameTitle } from '$lib/games/labels';
 	import { findGame } from '$lib/games/registry';
-	import KeyboardCheck from './KeyboardCheck.svelte';
 	import {
 		forgetLastPlayerId,
 		readLastPlayerId,
 		returningPlayer,
 		writeLastPlayerId
 	} from './last-player';
+	import { LATER_SCREENS, laterScreen } from './later-screens';
 	import LessonIntro from './LessonIntro.svelte';
 	import { RESULT_RULES } from './lesson-outcome';
 	import { ghostGreetingFor, raceGhostFor } from './race';
-	import LessonResult from './LessonResult.svelte';
 	import LoadingNotice from './LoadingNotice.svelte';
 	import { focusLessonId, followingLessonId, layoutMap, worldOfLesson } from './map';
-	import NewPlayer from './NewPlayer.svelte';
 	import { resultOfPlay, unrecordedResult, type ResultView } from './play-result';
 	import { platformFromUserAgent } from './player';
 	import { createPlayRequests } from './play-requests';
@@ -143,12 +140,9 @@
 	import { PLAY_RULES } from './play-rules';
 	import RewardNews from './RewardNews.svelte';
 	import { HELP_QUEST_RULES, rewardCatalogueFor } from './rewards';
-	import SettingsPanel from './SettingsPanel.svelte';
 	import { createProfileSounds } from './sounds';
 	import { isAmbienceScreen } from './ambience';
 	import { notYetTold, openingArts, storyFor } from './story';
-	import StoryScreen from './StoryScreen.svelte';
-	import StorySoFar from './StorySoFar.svelte';
 	import TopBar from './TopBar.svelte';
 	import WorldMap from './WorldMap.svelte';
 
@@ -162,6 +156,8 @@
 		'free-intro',
 		'free-done'
 	]);
+	/** Moment left to the first screen to be drawn, before the others are fetched. */
+	const LATER_DELAY_TOKEN = '--dd-duration-base';
 	const NO_WORDS: readonly string[] = [];
 	const NO_REWARDS: ReadonlySet<string> = new Set();
 
@@ -312,6 +308,19 @@
 		window.scrollTo(0, 0);
 		syncHistory();
 	}
+
+	// The screen reached is fetched if it is not there yet; the others, while the child chooses.
+	$effect(() => void laterScreen(screen)?.load());
+	const choosing = $derived(screen.name === 'map' || screen.name === 'players');
+	$effect(() => {
+		if (!choosing) return;
+		// Once the screen is drawn: what the child sees comes first.
+		const timer = setTimeout(
+			() => void loadInTurn(new Set(Object.values(LATER_SCREENS))),
+			readDurationToken(LATER_DELAY_TOKEN)
+		);
+		return () => clearTimeout(timer);
+	});
 
 	/** The history of the browser is on the entry added for a screen with a way out (`history.ts`). */
 	let guarded = false;
@@ -1225,6 +1234,17 @@
 	/>
 {/snippet}
 
+<!-- A screen still on its way: a moment on a slow network, or a way out when it cannot come. -->
+{#snippet notYet()}
+	{#if laterScreen(screen)?.failed}
+		<ScreenFrame title={m.play_error_load()}>
+			<Button onclick={leave}>{m.play_help_back()}</Button>
+		</ScreenFrame>
+	{:else}
+		<p class="loading" role="status">{m.play_loading()}</p>
+	{/if}
+{/snippet}
+
 <svelte:document
 	onvisibilitychange={() => {
 		pageVisible = document.visibilityState === 'visible';
@@ -1263,22 +1283,32 @@
 			onforget={forgetUnreadable}
 		/>
 	{:else if screen.name === 'new-player'}
-		<NewPlayer
-			oncreate={createPlayer}
-			onback={() => go({ type: 'cancel-new-player' })}
-			takenNames={profiles.map((profile) => profile.name)}
-		/>
+		{@const Later = LATER_SCREENS['new-player'].current}
+		{#if Later}
+			<Later
+				oncreate={createPlayer}
+				onback={() => go({ type: 'cancel-new-player' })}
+				takenNames={profiles.map((profile) => profile.name)}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if !profile || !assets || !progression}
 		<p class="loading" role="alert">{m.play_error_content()}</p>
 	{:else if screen.name === 'keyboard-check'}
-		<KeyboardCheck
-			layoutId={profile.settings.layoutId}
-			codes={PLAY_RULES.keyboardCheckCodes}
-			{voice}
-			onlayout={chooseKeyboardLayout}
-			ondone={finishKeyboardCheck}
-			onchangeplayer={changePlayer}
-		/>
+		{@const Later = LATER_SCREENS['keyboard-check'].current}
+		{#if Later}
+			<Later
+				layoutId={profile.settings.layoutId}
+				codes={PLAY_RULES.keyboardCheckCodes}
+				{voice}
+				onlayout={chooseKeyboardLayout}
+				ondone={finishKeyboardCheck}
+				onchangeplayer={changePlayer}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'map'}
 		<WorldMap
 			{profile}
@@ -1297,39 +1327,54 @@
 			pictures={openingArts(story)}
 		/>
 	{:else if screen.name === 'settings'}
-		<SettingsPanel
-			settings={profile.settings}
-			{saveState}
-			onchange={changeSettings}
-			onback={closeSettings}
-		/>
+		{@const Later = LATER_SCREENS['settings'].current}
+		{#if Later}
+			<Later
+				settings={profile.settings}
+				{saveState}
+				onchange={changeSettings}
+				onback={closeSettings}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'companion'}
 		{#if catalogue}
-			<CompanionPanel
-				{catalogue}
-				{owned}
-				choice={profile.companion}
-				{wornIds}
-				inHideout={setDownIds}
-				saveFailed={companionSaveFailed}
-				onchange={saveCompanion}
-				onwear={(item, worn) => void wearOrTakeOff(item, worn)}
-				onback={() => go({ type: 'close-companion' })}
-			/>
+			{@const Later = LATER_SCREENS['companion'].current}
+			{#if Later}
+				<Later
+					{catalogue}
+					{owned}
+					choice={profile.companion}
+					{wornIds}
+					inHideout={setDownIds}
+					saveFailed={companionSaveFailed}
+					onchange={saveCompanion}
+					onwear={(item, worn) => void wearOrTakeOff(item, worn)}
+					onback={() => go({ type: 'close-companion' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
 		{/if}
 	{:else if screen.name === 'hideout'}
 		{#if catalogue}
-			<HideoutPanel
-				{catalogue}
-				{owned}
-				layout={profile.hideout}
-				{wornIds}
-				{sounds}
-				{voice}
-				saveFailed={hideoutSaveFailed}
-				onmove={(move) => void moveInHideout(move)}
-				onback={() => go({ type: 'close-hideout' })}
-			/>
+			{@const Later = LATER_SCREENS['hideout'].current}
+			{#if Later}
+				<Later
+					{catalogue}
+					{owned}
+					layout={profile.hideout}
+					{wornIds}
+					{sounds}
+					{voice}
+					saveFailed={hideoutSaveFailed}
+					onmove={(move) => void moveInHideout(move)}
+					onback={() => go({ type: 'close-hideout' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
 		{/if}
 	{:else if screen.name === 'intro'}
 		{@const lesson = findLesson(progression, screen.lessonId)}
@@ -1365,105 +1410,140 @@
 	{:else if screen.name === 'result' && result}
 		{@const lessonId = screen.lessonId}
 		{@const view = result}
-		<LessonResult
-			stars={view.stars}
-			summary={view.summary}
-			facts={{
-				passed: view.passed,
-				close: view.close,
-				hasOpenNext: view.hasOpenNext,
-				suggestBreak: view.suggestBreak,
-				tameKeys: view.tame,
-				worldDone: view.worldDone,
-				race: view.race,
-				asAccurateAsGhost: view.asAccurateAsGhost,
-				almost: view.almost,
-				perfect: view.summary.total > 0 && view.summary.correct === view.summary.total
-			}}
-			saveFailed={view.saveFailed}
-			tourOpened={view.tourOpened}
-			dance={lessonIds(progression).indexOf(lessonId)}
-			date={new Date()}
-			worldLessons={worldOfLesson(progression, lessonId)?.lessons.length ?? 0}
-			still={isMotionReduced(profile.settings, systemPrefersReduced)}
-			{sounds}
-			{voice}
-			rewards={view.rewards}
-			{wornIds}
-			askName={view.askName}
-			companionName={profile.companion.name}
-			suggestions={catalogue?.nameSuggestions ?? []}
-			bind:step={resultStep}
-			onwear={wear}
-			onname={nameCompanion}
-			onlater={() => (nameLater = true)}
-			onnext={playNext}
-			onreplay={() => replayLesson(lessonId)}
-			busy={gameLoading}
-			onmap={() => go({ type: 'back-to-map' })}
-			onbreak={takeBreak}
-		/>
+		{@const Later = LATER_SCREENS['result'].current}
+		{#if Later}
+			<Later
+				stars={view.stars}
+				summary={view.summary}
+				facts={{
+					passed: view.passed,
+					close: view.close,
+					hasOpenNext: view.hasOpenNext,
+					suggestBreak: view.suggestBreak,
+					tameKeys: view.tame,
+					worldDone: view.worldDone,
+					race: view.race,
+					asAccurateAsGhost: view.asAccurateAsGhost,
+					almost: view.almost,
+					perfect: view.summary.total > 0 && view.summary.correct === view.summary.total
+				}}
+				saveFailed={view.saveFailed}
+				tourOpened={view.tourOpened}
+				dance={lessonIds(progression).indexOf(lessonId)}
+				date={new Date()}
+				worldLessons={worldOfLesson(progression, lessonId)?.lessons.length ?? 0}
+				still={isMotionReduced(profile.settings, systemPrefersReduced)}
+				{sounds}
+				{voice}
+				rewards={view.rewards}
+				{wornIds}
+				askName={view.askName}
+				companionName={profile.companion.name}
+				suggestions={catalogue?.nameSuggestions ?? []}
+				bind:step={resultStep}
+				onwear={wear}
+				onname={nameCompanion}
+				onlater={() => (nameLater = true)}
+				onnext={playNext}
+				onreplay={() => replayLesson(lessonId)}
+				busy={gameLoading}
+				onmap={() => go({ type: 'back-to-map' })}
+				onbreak={takeBreak}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'story'}
 		{@const moment = screen.moments[screen.index]}
 		{#if moment}
 			{#key `${screen.index}-${moment.art}`}
-				<StoryScreen
-					{moment}
-					worldTitle={worldTitle(moment.worldId)}
-					{voice}
-					oncontinue={continueStory}
-				/>
+				{@const Later = LATER_SCREENS['story'].current}
+				{#if Later}
+					<Later
+						{moment}
+						worldTitle={worldTitle(moment.worldId)}
+						{voice}
+						oncontinue={continueStory}
+					/>
+				{:else}
+					{@render notYet()}
+				{/if}
 			{/key}
 		{/if}
 	{:else if screen.name === 'story-so-far' && story}
-		<StorySoFar
-			moments={storySoFar(story, progression, profile.progress)}
-			layout={layoutMap(
-				progression,
-				profile.progress,
-				profile.openedWorldIds,
-				profile.keptOpenLessonIds
-			)}
-			tourPrizes={tourPrizes(catalogue, owned)}
-			{voice}
-			onback={() => go({ type: 'back-to-map' })}
-		/>
+		{@const Later = LATER_SCREENS['story-so-far'].current}
+		{#if Later}
+			<Later
+				moments={storySoFar(story, progression, profile.progress)}
+				layout={layoutMap(
+					progression,
+					profile.progress,
+					profile.openedWorldIds,
+					profile.keptOpenLessonIds
+				)}
+				tourPrizes={tourPrizes(catalogue, owned)}
+				{voice}
+				onback={() => go({ type: 'back-to-map' })}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'break'}
-		<BreakScreen {voice} onreturn={() => go({ type: 'back-to-map' })} />
+		{@const Later = LATER_SCREENS['break'].current}
+		{#if Later}
+			<Later {voice} onreturn={() => go({ type: 'back-to-map' })} />
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'help-done' && helpDone}
 		{@const done = helpDone}
-		<HelpThanks
-			dance={done.dance}
-			saveFailed={done.saveFailed}
-			{voice}
-			onmap={() => go({ type: 'back-to-map' })}
-		>
-			{#snippet news()}
-				{@render rewardNews(done.rewards, false)}
-			{/snippet}
-		</HelpThanks>
+		{@const Later = LATER_SCREENS['help-done'].current}
+		{#if Later}
+			<Later
+				dance={done.dance}
+				saveFailed={done.saveFailed}
+				{voice}
+				onmap={() => go({ type: 'back-to-map' })}
+			>
+				{#snippet news()}
+					{@render rewardNews(done.rewards, false)}
+				{/snippet}
+			</Later>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'free-intro' && freeWorld}
-		<FreeIntro
-			games={gameOptions(freeWorld)}
-			gameId={selectedGame(freeWorld, profile.lastGameByWorld)?.id ?? ''}
-			loadFailed={gameLoadFailed}
-			busy={gameLoading}
-			onplay={startFree}
-			onback={() => go({ type: 'back-to-map' })}
-		/>
+		{@const Later = LATER_SCREENS['free-intro'].current}
+		{#if Later}
+			<Later
+				games={gameOptions(freeWorld)}
+				gameId={selectedGame(freeWorld, profile.lastGameByWorld)?.id ?? ''}
+				loadFailed={gameLoadFailed}
+				busy={gameLoading}
+				onplay={startFree}
+				onback={() => go({ type: 'back-to-map' })}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'free-done' && freeDone}
 		{@const done = freeDone}
-		<HelpThanks
-			title={m.play_free_done()}
-			dance={done.dance}
-			saveFailed={done.saveFailed}
-			{voice}
-			onmap={() => go({ type: 'back-to-map' })}
-		>
-			{#snippet news()}
-				{@render rewardNews(done.rewards, false)}
-			{/snippet}
-		</HelpThanks>
+		{@const Later = LATER_SCREENS['help-done'].current}
+		{#if Later}
+			<Later
+				title={m.play_free_done()}
+				dance={done.dance}
+				saveFailed={done.saveFailed}
+				{voice}
+				onmap={() => go({ type: 'back-to-map' })}
+			>
+				{#snippet news()}
+					{@render rewardNews(done.rewards, false)}
+				{/snippet}
+			</Later>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{/if}
 
 	<!--

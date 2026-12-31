@@ -1,6 +1,6 @@
 import type { GameView } from '../shared/game-view';
 import { groupRatio } from '../shared/stage';
-import { DRAWINGS, type DrawingPicture } from './shapes';
+import { DRAWING_COUNT, drawingAt, type DrawingPicture } from './shapes';
 
 /** Steps of the probe the tests read: it changes with each good key of the first group, never before. */
 export const PROBE_STEPS = 100;
@@ -15,7 +15,7 @@ export function pictureFor(lessonId: string, playCount = 0): DrawingPicture {
 	let hash = 0;
 	for (const char of lessonId) hash = (hash * HASH_BASE + (char.codePointAt(0) ?? 0)) >>> 0;
 	const turn = Number.isSafeInteger(playCount) && playCount > 0 ? playCount : 0;
-	return DRAWINGS[(hash + turn) % DRAWINGS.length] ?? DRAWINGS[0];
+	return drawingAt((hash + turn) % DRAWING_COUNT);
 }
 
 /**
