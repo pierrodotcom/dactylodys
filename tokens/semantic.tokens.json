@@ -2274,13 +2274,13 @@
 			"$description": "Room between two letters to type, measured on the screen from one to the next: nothing is added to it (V-08). The words are spaced along with the letters: letters alone further apart slow the reading down.",
 			"$type": "dimension",
 			"normal": {
-				"$value": "0.1em"
+				"$value": "0.12em"
 			},
 			"wide": {
-				"$value": "0.18em"
+				"$value": "0.2em"
 			},
 			"wider": {
-				"$value": "0.28em"
+				"$value": "0.3em"
 			},
 			"current": {
 				"$value": "{typing.letter-spacing.normal}"
@@ -2289,13 +2289,13 @@
 		"word-spacing": {
 			"$type": "dimension",
 			"normal": {
-				"$value": "0.2em"
+				"$value": "0.25em"
 			},
 			"wide": {
-				"$value": "0.4em"
+				"$value": "0.45em"
 			},
 			"wider": {
-				"$value": "0.6em"
+				"$value": "0.65em"
 			},
 			"current": {
 				"$value": "{typing.word-spacing.normal}"
@@ -2574,6 +2574,10 @@
 		},
 		"text-zone-side-min": {
 			"$value": "16rem"
+		},
+		"longest-word": {
+			"$description": "As wide as the longest word of the text to type, never narrower (ADR-085). A keyword of CSS, passed as it is.",
+			"$value": "min-content"
 		},
 		"hint-line": {
 			"$description": "A line of help that is never cut, « Touche F — index gauche »: as wide as its text, so that the column that holds it is never narrower; a maximum of the whole width lets it wrap on a narrow page only (2026-11-19). A keyword of CSS, passed as it is.",

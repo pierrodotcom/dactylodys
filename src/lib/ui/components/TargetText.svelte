@@ -74,31 +74,48 @@
 <div class="target-text">
 	<p class="dd-visually-hidden">{alternative}</p>
 	<div class="text" aria-hidden="true" data-lines={lines} bind:this={view}>
-		{#each units as unit (unit[0]?.cells[0]?.index)}
-			<span class="unit">
-				{#each unit as group (group.cells[0]?.index)}
-					<span class={group.kind}>
-						{#each group.cells as cell (cell.index)}
-							{#if cell.index === position}
-								{#each pending as wrong, rank (rank)}
-									<span class="cell" data-state="wrong">{shownGlyph(wrong)}</span>
-								{/each}
-							{/if}
-							<span
-								class="cell"
-								data-state={stateOf(cell.index)}
-								data-error={(cell.index === errorIndex && pending.length === 0) || undefined}
-								>{shownGlyph(cell.text)}</span
-							>
-						{/each}
-					</span>
-				{/each}
-			</span>
-			{#if endsLine(unit)}
-				<!-- Enter: what follows is typed on the next line. -->
-				<span class="line-end" data-line-end></span>
-			{/if}
-		{/each}
+		<!-- As wide as the text without what is to erase: it says where the text starts, once. -->
+		<div class="ruler">
+			{#each units as unit (unit[0]?.cells[0]?.index)}
+				<span class="ruler-unit">
+					{#each unit as group (group.cells[0]?.index)}
+						<span class={group.kind}>
+							{#each group.cells as cell (cell.index)}<span>{shownGlyph(cell.text)}</span>{/each}
+						</span>
+					{/each}
+				</span>
+				{#if endsLine(unit)}
+					<span class="line-end"></span>
+				{/if}
+			{/each}
+		</div>
+		<div class="lines">
+			{#each units as unit (unit[0]?.cells[0]?.index)}
+				<span class="unit">
+					{#each unit as group (group.cells[0]?.index)}
+						<span class={group.kind}>
+							{#each group.cells as cell (cell.index)}
+								{#if cell.index === position}
+									{#each pending as wrong, rank (rank)}
+										<span class="cell" data-state="wrong">{shownGlyph(wrong)}</span>
+									{/each}
+								{/if}
+								<span
+									class="cell"
+									data-state={stateOf(cell.index)}
+									data-error={(cell.index === errorIndex && pending.length === 0) || undefined}
+									>{shownGlyph(cell.text)}</span
+								>
+							{/each}
+						</span>
+					{/each}
+				</span>
+				{#if endsLine(unit)}
+					<!-- Enter: what follows is typed on the next line. -->
+					<span class="line-end" data-line-end></span>
+				{/if}
+			{/each}
+		</div>
 	</div>
 </div>
 
@@ -107,14 +124,16 @@
 		position: relative;
 	}
 
-	/* The lines are spaced by the margins of their units: a line break adds no room of its own. */
+	/*
+	 * A text of one line is centred, a longer one takes the whole width and starts at the left. The
+	 * ruler gives the middle column its width; the text starts with it and may go on to the right
+	 * edge: a letter to erase, which comes and goes, never moves the start of the line (V-14).
+	 */
 	.text {
 		position: relative;
 		isolation: isolate;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		column-gap: var(--dd-typing-letter-spacing-current);
+		display: grid;
+		grid-template-columns: 1fr fit-content(100%) 1fr;
 		font-family: var(--dd-font-family-base);
 		font-size: var(--dd-typing-size-current);
 		font-weight: var(--dd-font-weight-medium);
@@ -144,7 +163,30 @@
 		);
 	}
 
-	.unit {
+	/* The lines are spaced by the margins of their units: a line break adds no room of its own. */
+	.lines,
+	.ruler {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: var(--dd-typing-letter-spacing-current);
+	}
+
+	.ruler {
+		grid-area: 1 / 2;
+		block-size: 0;
+		overflow: clip;
+		visibility: hidden;
+	}
+
+	/* Never narrower than its longest word: the scene beside it gives way (ADR-085). */
+	.lines {
+		grid-area: 1 / 2 / 2 / -1;
+		min-inline-size: var(--dd-size-longest-word);
+	}
+
+	.unit,
+	.ruler-unit {
 		display: inline-flex;
 		align-items: center;
 		column-gap: var(--dd-typing-letter-spacing-current);

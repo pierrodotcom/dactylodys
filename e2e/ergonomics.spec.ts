@@ -792,6 +792,29 @@ async function expectWordsWhole(page: Page, what: string) {
 	expect(cut, `${what}: words cut`).toEqual([]);
 }
 
+/** Where the first letter of the text starts in its window, and what is left after its last one. */
+function textPlace(page: Page): Promise<{ left: number; right: number; fontSize: number }> {
+	return page.locator('.target-text .text').evaluate((text) => {
+		const window = text.getBoundingClientRect();
+		const cells = [...text.querySelectorAll('.cell')].map((cell) => cell.getBoundingClientRect());
+		return {
+			left: Math.min(...cells.map((cell) => cell.left)) - window.left,
+			right: window.right - Math.max(...cells.map((cell) => cell.right)),
+			fontSize: Number.parseFloat(getComputedStyle(text).fontSize)
+		};
+	});
+}
+
+/** A text of one line leaves the same room on its two sides (V-14). */
+async function expectTextCentred(page: Page) {
+	const lines = await page
+		.locator('.target-text .unit')
+		.evaluateAll((units) => new Set(units.map((unit) => (unit as HTMLElement).offsetTop)).size);
+	if (lines > 1) return;
+	const { left, right } = await textPlace(page);
+	expect(Math.abs(left - right), 'room on both sides of the text').toBeLessThanOrEqual(2);
+}
+
 /** Groups of the longest play of the train in the lesson of the digits (ADR-094). */
 const TRAIN_LONGEST_PLAY = 10;
 
@@ -1024,10 +1047,14 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 			await expectGroup(page);
 			const overflows = await window.evaluate((box) => box.scrollHeight > box.clientHeight + 1);
 			if (overflows) break;
+			await expectTextCentred(page);
 			const label = (await groupLabel(page).textContent()) ?? '';
 			await page.keyboard.type(GROUP_LABEL.exec(label)?.groups?.['text'] ?? '');
 			await expect(groupLabel(page)).not.toHaveText(label);
 		}
+		// A text of several lines starts at the left, where the eyes come back to.
+		const start = await textPlace(page);
+		expect(start.left).toBeLessThan(start.fontSize / 2);
 		const text = GROUP_LABEL.exec((await groupLabel(page).textContent()) ?? '')?.groups?.['text'];
 		const graphemes = [
 			...new Intl.Segmenter('fr', { granularity: 'grapheme' }).segment(text ?? '')
@@ -1045,6 +1072,24 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 		expect(inWindow).toBe(true);
 		expect(await window.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
 		await expectInSight(page, button(page, message('game_shared_pause')), 'Pause');
+	});
+
+	test('centres a text of one line, and never moves it while the child types, mistakes included', async ({
+		page
+	}) => {
+		await page.setViewportSize(SCREENS['short laptop']);
+		await openPage(page, '/dev/jeux');
+		await page.getByRole('radio', { name: message('game_recipe_title') }).check();
+		await page.getByRole('checkbox', { name: message('dev_games_backspace_label') }).check();
+		await button(page, message('dev_games_play')).click();
+		await expectGroup(page);
+		await expectTextCentred(page);
+		const text = GROUP_LABEL.exec((await groupLabel(page).textContent()) ?? '')?.groups?.['text'];
+		await page.keyboard.type(text?.[0] ?? '');
+		const before = (await textPlace(page)).left;
+		await page.keyboard.type('zzz');
+		await expect(page.locator('.target-text [data-state="wrong"]')).toHaveCount(3);
+		expect((await textPlace(page)).left).toBeCloseTo(before, 0);
 	});
 
 	test('keeps the focus clear of the bar that stays at the top of the map (2.4.11)', async ({
