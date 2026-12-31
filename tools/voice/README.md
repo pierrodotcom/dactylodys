@@ -1,8 +1,30 @@
 # Voix des consignes : de l'enregistrement aux fichiers publiés
 
-Les consignes sont dites par une personne, pas par une voix de synthèse (ADR-028). Rien n'est envoyé sur Internet : on enregistre dans le navigateur, on télécharge une archive, on la dépose dans le dépôt, et cet outil en fait les fichiers que le site publie.
+Deux façons de faire la voix du jeu :
+
+- **la voix de synthèse** (ADR-108, choix du porteur) : § 0 ;
+- **une personne qui enregistre** sur la page `/dev/voix` : § 1 et 2. Rien n'est alors envoyé sur Internet.
+
+Dans les deux cas, on obtient une archive, et `import.js` en fait les fichiers que le site publie. Le jeu, lui, ne contacte jamais le service de voix : il ne lit que des fichiers publiés avec lui.
 
 Un texte = un fichier, nommé par l'empreinte du texte (`voiceKey`). Un texte réécrit n'a donc plus d'enregistrement : l'outil le signale.
+
+## 0. Faire dire les textes par la voix de synthèse
+
+Il faut une offre du service qui permet l'usage public, et une clé. L'outil demande la clé au lancement, sans l'afficher ni l'enregistrer (ou la lit dans la variable d'environnement `GRADIUM_API_KEY`).
+
+```
+node "C:\Projets\DactyloDys\tools\voice\synthesize.js" --plan
+node "C:\Projets\DactyloDys\tools\voice\synthesize.js" --try
+node "C:\Projets\DactyloDys\tools\voice\synthesize.js" --all --variant posee
+```
+
+- `--plan` compte les textes et les caractères, sans clé.
+- `--try` fait dire quelques phrases dans chaque variante de `synthesis.json`, et crée une page `ecoute.html` pour comparer.
+- `--all` fait dire tous les textes qui manquent (un arrêt se reprend), crée la page d'écoute et l'archive. La page donne la liste des phrases cochées, à remettre après `--redo`.
+- Un mot mal dit se corrige dans `pronunciations` (texte affiché → texte envoyé), sans toucher au jeu, puis `--redo`.
+
+Publier : `import.js` avec l'option `--synthesis`, qui remplace **toute** la voix publiée. Deux voix ne se mélangent jamais.
 
 ## 1. Enregistrer
 

@@ -9,6 +9,8 @@ import {
 	planImport,
 	renderReport,
 	serializeManifest,
+	VOICE_LICENSE,
+	VOICE_SOURCE,
 	type ImportInput
 } from '../../../tools/voice/lib/import-plan';
 import { voiceKey } from './voice-key';
@@ -97,6 +99,18 @@ describe('planImport', () => {
 		expect(manifest.clips[A.key]).toEqual({ file: `${A.key}.mp3`, durationMs: 2000 });
 		expect(manifest.clips[B.key]).toEqual({ file: `${B.key}.mp3`, durationMs: 2001 });
 		expect(manifest.voice.license).toBe('CC BY-SA 4.0');
+	});
+
+	it('lets a synthetic voice take the place of the whole published one', () => {
+		const existing = published({ [C.key]: `${C.key}.mp3`, [OLD.key]: `${OLD.key}.mp3` });
+		const replacement = { name: 'Voix de synthèse', source: 'Un service', license: 'Conditions' };
+		const plan = planImport(input({ existing, replacement }));
+
+		expect(plan.manifest.voice).toEqual(replacement);
+		expect(Object.keys(plan.manifest.clips)).toEqual([A.key, B.key].sort());
+		expect(plan.deletes).toEqual([`${C.key}.mp3`, `${OLD.key}.mp3`].sort());
+		expect(plan.missing).toEqual([C]);
+		expect(plan.orphans).toEqual([]);
 	});
 
 	it('lists the keys of the manifest in a stable order', () => {
@@ -272,6 +286,10 @@ describe('formatBytes', () => {
 	});
 });
 
+function voiceOf(name: string): VoiceManifest['voice'] {
+	return { name, source: VOICE_SOURCE, license: VOICE_LICENSE };
+}
+
 describe('updateAttributions', () => {
 	// The shipped file, without the rows of voices already published: each test adds its own.
 	const shipped = readFileSync(ATTRIBUTIONS_PATH, 'utf8')
@@ -284,7 +302,7 @@ describe('updateAttributions', () => {
 	}
 
 	it('adds the voice at the end of the table, with its author, source and license', () => {
-		const updated = updateAttributions(shipped, 'fr', 'Camille');
+		const updated = updateAttributions(shipped, 'fr', voiceOf('Camille'));
 
 		const rows = rowsOf(updated);
 		expect(rows).toHaveLength(rowsOf(shipped).length + 1);
@@ -292,13 +310,13 @@ describe('updateAttributions', () => {
 			.at(-1)!
 			.split('|')
 			.map((cell) => cell.trim());
-		expect(cells.slice(1, -1)).toEqual(voiceAttributionRow('fr', 'Camille'));
+		expect(cells.slice(1, -1)).toEqual(voiceAttributionRow('fr', voiceOf('Camille')));
 		expect(cells[1]).toContain('`static/voice/fr/`');
 		expect(cells[4]).toBe('CC BY-SA 4.0');
 	});
 
 	it('keeps every other row and the text around the table', () => {
-		const updated = updateAttributions(shipped, 'fr', 'Camille');
+		const updated = updateAttributions(shipped, 'fr', voiceOf('Camille'));
 
 		const cellsOf = (markdown: string) =>
 			rowsOf(markdown).map((row) => row.split('|').map((cell) => cell.trim()));
@@ -310,39 +328,45 @@ describe('updateAttributions', () => {
 	it('leaves the file formatted the way Prettier wants it', async () => {
 		expect(await passesPrettier(shipped, ATTRIBUTIONS_PATH)).toBe(true);
 
-		const updated = updateAttributions(shipped, 'fr', 'Camille Dupont-Martin');
+		const updated = updateAttributions(shipped, 'fr', voiceOf('Camille Dupont-Martin'));
 
 		expect(await passesPrettier(updated, ATTRIBUTIONS_PATH)).toBe(true);
 	});
 
 	it('updates the row of the voice instead of adding a second one', async () => {
-		const once = updateAttributions(shipped, 'fr', 'Camille');
+		const once = updateAttributions(shipped, 'fr', voiceOf('Camille'));
 
-		const twice = updateAttributions(once, 'fr', 'Camille, Dominique');
+		const twice = updateAttributions(once, 'fr', voiceOf('Camille, Dominique'));
 
 		expect(rowsOf(twice)).toHaveLength(rowsOf(once).length);
 		expect(twice).toContain('Camille, Dominique');
-		expect(updateAttributions(twice, 'fr', 'Camille, Dominique')).toBe(twice);
+		expect(updateAttributions(twice, 'fr', voiceOf('Camille, Dominique'))).toBe(twice);
 		expect(await passesPrettier(twice, ATTRIBUTIONS_PATH)).toBe(true);
 	});
 
 	it('gives each language its own row', () => {
-		const both = updateAttributions(updateAttributions(shipped, 'fr', 'Camille'), 'en', 'Robin');
+		const both = updateAttributions(
+			updateAttributions(shipped, 'fr', voiceOf('Camille')),
+			'en',
+			voiceOf('Robin')
+		);
 
 		expect(rowsOf(both)).toHaveLength(rowsOf(shipped).length + 2);
 	});
 
 	it('keeps a name with a vertical bar from breaking the table', async () => {
-		const updated = updateAttributions(shipped, 'fr', 'Camille | Studio');
+		const updated = updateAttributions(shipped, 'fr', voiceOf('Camille | Studio'));
 
 		expect(updated).toContain('Camille \\| Studio');
-		expect(rowsOf(updateAttributions(updated, 'fr', 'Camille'))).toHaveLength(
+		expect(rowsOf(updateAttributions(updated, 'fr', voiceOf('Camille')))).toHaveLength(
 			rowsOf(shipped).length + 1
 		);
 		expect(await passesPrettier(updated, ATTRIBUTIONS_PATH)).toBe(true);
 	});
 
 	it('refuses a file without a table', () => {
-		expect(() => updateAttributions('# Attributions\n', 'fr', 'Camille')).toThrow('No table');
+		expect(() => updateAttributions('# Attributions\n', 'fr', voiceOf('Camille'))).toThrow(
+			'No table'
+		);
 	});
 });

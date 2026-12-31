@@ -11,6 +11,7 @@
 		CONTENT_LICENSE,
 		CREDIT_SOURCES,
 		VOICE_AUTHOR,
+		VOICE_SOURCE,
 		type CreditSourceId
 	} from './sources';
 
@@ -24,7 +25,10 @@
 		layout_mac: { text: m.credits_source_layout_mac, link: m.credits_source_layout_mac_link },
 		lexique: { text: m.credits_source_lexique, link: m.credits_source_lexique_link },
 		wiktionary: { text: m.credits_source_wiktionary, link: m.credits_source_wiktionary_link },
-		voice: { text: ({ license }) => m.credits_source_voice({ name: VOICE_AUTHOR, license }) }
+		voice: {
+			text: ({ license }) =>
+				m.credits_source_voice({ name: VOICE_AUTHOR, source: VOICE_SOURCE, license })
+		}
 	};
 </script>
 

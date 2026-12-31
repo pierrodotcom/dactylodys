@@ -8,24 +8,24 @@ import {
 	statSync,
 	writeFileSync
 } from 'node:fs';
-import * as nodeModule from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readZipEntry } from '../content/lib/zip.js';
+import { allowTypeScriptImports, readJson, readVoiceTexts, REPO_ROOT } from './lib/sources.js';
 
 const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(TOOL_DIR, '..', '..');
 const VOICE_CONFIG_FILE = 'content/common/voice.json';
 const ATTRIBUTIONS_FILE = 'static/ATTRIBUTIONS.md';
 const VOICE_FOLDER = 'static/voice';
 const MANIFEST_FILE = 'manifest.json';
 
-const USAGE = `Importe une archive d'enregistrements faite sur la page /dev/voix.
+const USAGE = `Importe une archive faite sur la page /dev/voix ou par synthesize.js.
 
-  node tools/voice/import.js <archive.zip> [--prune] [--no-ffmpeg] [--target <dossier>]
+  node tools/voice/import.js <archive.zip> [--prune] [--synthesis] [--no-ffmpeg] [--target <dossier>]
 
   --prune       supprime les enregistrements dont le texte n'existe plus
+  --synthesis   remplace toute la voix publiée par la voix de synthèse de l'archive
   --no-ffmpeg   garde les fichiers WAV, même si ffmpeg est installé
   --target      dossier où écrire à la place du dépôt (static/ y est créé au besoin)
 `;
@@ -34,6 +34,7 @@ function parseArguments(argv) {
 	const options = {
 		archive: undefined,
 		prune: false,
+		synthesis: false,
 		ffmpeg: true,
 		target: REPO_ROOT,
 		help: false
@@ -41,6 +42,7 @@ function parseArguments(argv) {
 	for (let i = 0; i < argv.length; i++) {
 		const argument = argv[i];
 		if (argument === '--prune') options.prune = true;
+		else if (argument === '--synthesis') options.synthesis = true;
 		else if (argument === '--no-ffmpeg') options.ffmpeg = false;
 		else if (argument === '--help' || argument === '-h') options.help = true;
 		else if (argument === '--target') {
@@ -52,31 +54,6 @@ function parseArguments(argv) {
 		else throw new Error('Une seule archive à la fois.');
 	}
 	return options;
-}
-
-/**
- * The key of a text, the list of the texts and the formats of the files are written once, in the
- * TypeScript of the app: the tool loads those very modules rather than a copy that could drift.
- * Node runs them by stripping their types; this hook finds their extensionless imports.
- */
-function allowTypeScriptImports() {
-	if (typeof nodeModule.registerHooks !== 'function' || !process.features.typescript) {
-		throw new Error(`Cet outil demande Node 24 ou plus récent (ici : ${process.version}).`);
-	}
-	nodeModule.registerHooks({
-		resolve(specifier, context, nextResolve) {
-			try {
-				return nextResolve(specifier, context);
-			} catch (error) {
-				if (!specifier.startsWith('.')) throw error;
-				return nextResolve(`${specifier}.ts`, context);
-			}
-		}
-	});
-}
-
-function readJson(path) {
-	return JSON.parse(readFileSync(path, 'utf8'));
 }
 
 function hasFfmpeg() {
@@ -109,9 +86,7 @@ async function main() {
 	const { VOICE_RECORDINGS_FILE, parseVoiceRecordings } =
 		await import('../../src/lib/audio/voice-recordings.ts');
 	const { readWavHeader } = await import('../../src/lib/audio/voice-signal.ts');
-	const { lookReminders, voiceLocale, voiceTexts } =
-		await import('../../src/lib/audio/voice-texts.ts');
-	const { spokenMessages } = await import('../../src/lib/audio/voice-messages.ts');
+	const { parseSynthesisConfig } = await import('./lib/synthesis.ts');
 	const { updateAttributions } = await import('./lib/attributions.ts');
 	const { planImport, renderReport, serializeManifest } = await import('./lib/import-plan.ts');
 
@@ -127,23 +102,10 @@ async function main() {
 		sounds.set(clip.key, wav);
 	}
 
-	// The reminders and the messages said by the games are listed by the page too: without them,
-	// --prune would delete their clips.
-	const messages = readJson(join(REPO_ROOT, 'messages', `${recordings.locale}.json`));
-	const reminders = lookReminders(messages);
-	const spoken = spokenMessages(messages);
-	const texts = new Map();
-	for (const source of readJson(join(TOOL_DIR, 'config.json')).sources) {
-		const progression = readJson(join(REPO_ROOT, source.progression));
-		if (voiceLocale(progression) !== recordings.locale) continue;
-		const story = source.story ? readJson(join(REPO_ROOT, source.story)) : undefined;
-		for (const text of voiceTexts(progression, story, reminders, spoken)) {
-			if (!texts.has(text.key)) texts.set(text.key, text);
-		}
-	}
-	if (texts.size === 0) {
-		throw new Error(`Aucun parcours pour la langue « ${recordings.locale} » dans config.json.`);
-	}
+	const texts = await readVoiceTexts(recordings.locale);
+	const replacement = options.synthesis
+		? parseSynthesisConfig(readJson(join(TOOL_DIR, 'synthesis.json'))).voice
+		: undefined;
 
 	const config = parseVoiceConfig(readJson(join(REPO_ROOT, VOICE_CONFIG_FILE)));
 	const voiceDir = join(options.target, VOICE_FOLDER, recordings.locale);
@@ -154,9 +116,10 @@ async function main() {
 		recordings,
 		durations,
 		existing,
-		texts: [...texts.values()],
+		texts,
 		format,
-		prune: options.prune
+		prune: options.prune,
+		replacement
 	});
 
 	// Everything is prepared aside first: a failed conversion leaves the published voice untouched.
@@ -186,7 +149,7 @@ async function main() {
 	);
 	writeFileSync(
 		attributionsPath,
-		updateAttributions(attributions, recordings.locale, plan.manifest.voice.name),
+		updateAttributions(attributions, recordings.locale, plan.manifest.voice),
 		'utf8'
 	);
 
