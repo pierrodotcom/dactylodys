@@ -1,12 +1,12 @@
-# DactyloDys — Pour les professionnels
+# Clavoyage — Pour les professionnels
 
-Cette fiche présente DactyloDys aux ergothérapeutes et aux enseignants : ce qu'il propose, ses choix et leurs raisons, ses limites. Elle se termine par un appel à relecture. On peut la joindre à un courriel ou la poser dans un forum ; la même fiche se lit et s'imprime dans le jeu, page « Pour les professionnels ».
+Cette fiche présente Clavoyage aux ergothérapeutes et aux enseignants : ce qu'il propose, ses choix et leurs raisons, ses limites. Elle se termine par un appel à relecture. On peut la joindre à un courriel ou la poser dans un forum ; la même fiche se lit et s'imprime dans le jeu, page « Pour les professionnels ».
 
 Adresse du jeu : <https://pierrodotcom.github.io/dactylodys/>
 
 ## Le jeu en bref
 
-DactyloDys est un jeu pour apprendre à taper au clavier avec les bons doigts, sans regarder ses mains. Il est libre et gratuit, sans compte, sans publicité et sans traceur. Aucune donnée n'est envoyée : les profils restent sur l'appareil. Il s'ouvre dans un navigateur, puis marche sans connexion. Il peut aussi s'installer comme une appli.
+Clavoyage est un jeu pour apprendre à taper au clavier avec les bons doigts, sans regarder ses mains. Il est libre et gratuit, sans compte, sans publicité et sans traceur. Aucune donnée n'est envoyée : les profils restent sur l'appareil. Il s'ouvre dans un navigateur, puis marche sans connexion. Il peut aussi s'installer comme une appli.
 
 ## Pour qui, et pour quoi faire
 

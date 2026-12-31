@@ -551,7 +551,7 @@ ${fileScript}	async function wireDatabase() {
 	}
 </script>`;
 
-const title = 'Relecture DactyloDys';
+const title = 'Relecture Clavoyage';
 const page =
 	mode === 'artifact'
 		? `<title>${title}</title>\n${fonts}\n${style}\n${body}\n${script}\n`
