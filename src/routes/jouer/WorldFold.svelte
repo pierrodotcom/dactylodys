@@ -22,9 +22,17 @@
 		/** What the line shows and hides, named while it is shown. */
 		controls: string;
 		ontoggle: () => void;
+		/**
+		 * A world still to come (audit V-04): the title of the world before it. Folded, it is a
+		 * postcard, its picture large and when it opens, without stars nor stamp.
+		 */
+		after?: string | undefined;
 	}
 
-	let { worldId, title, titleId, stars, stamp, art, open, controls, ontoggle }: Props = $props();
+	let { worldId, title, titleId, stars, stamp, art, open, controls, ontoggle, after }: Props =
+		$props();
+
+	const postcard = $derived(after !== undefined && !open);
 
 	const starsText = $derived(
 		new Intl.PluralRules(getLocale()).select(stars) === 'one'
@@ -36,11 +44,13 @@
 <!--
 	A finished world in one line (audit E-19): a disclosure button in the heading, its title, its
 	stars and its stamp as the map shows them, and what a press does. Folded, the lessons are not drawn.
+	A world still to come is a postcard while it is folded.
 -->
 <h2 class="fold-heading">
 	<button
 		type="button"
 		class="fold"
+		data-postcard={postcard || undefined}
 		aria-expanded={open}
 		aria-controls={open ? controls : undefined}
 		data-world-fold={worldId}
@@ -52,33 +62,45 @@
 			</span>
 		{/if}
 		<span class="title" id={titleId}>{title}</span>
-		<span class="summary">
-			<span class="stars" data-world-stars>
-				<svg class="star" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-					<path d={STAR_PATH} />
-				</svg>
-				<span>{starsText}</span>
-			</span>
-			{#if stamp}
-				<span class="prize" data-tour-prize={stamp.owned ? 'won' : 'to-win'}>
-					<svg
-						class="stamp"
-						viewBox="0 0 120 120"
-						aria-hidden="true"
-						focusable="false"
-						data-silhouette={stamp.owned ? undefined : ''}
-					>
-						<TrophyArt artId={stamp.reward.artId} />
-					</svg>
-					<span>{stamp.owned ? m.play_tour_prize_won() : m.play_tour_prize()}</span>
-				</span>
+		{#if after !== undefined}
+			{#if after !== ''}
+				<span class="after" data-world-after>{m.play_world_after({ title: after })}</span>
 			{/if}
-		</span>
+		{:else}
+			<span class="summary">
+				<span class="stars" data-world-stars>
+					<svg class="star" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+						<path d={STAR_PATH} />
+					</svg>
+					<span>{starsText}</span>
+				</span>
+				{#if stamp}
+					<span class="prize" data-tour-prize={stamp.owned ? 'won' : 'to-win'}>
+						<svg
+							class="stamp"
+							viewBox="0 0 120 120"
+							aria-hidden="true"
+							focusable="false"
+							data-silhouette={stamp.owned ? undefined : ''}
+						>
+							<TrophyArt artId={stamp.reward.artId} />
+						</svg>
+						<span>{stamp.owned ? m.play_tour_prize_won() : m.play_tour_prize()}</span>
+					</span>
+				{/if}
+			</span>
+		{/if}
 		<span class="action">
 			<svg class="chevron" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
 				<path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
 			</svg>
-			<span>{open ? m.play_world_close() : m.play_world_open()}</span>
+			<span>
+				{open
+					? m.play_world_close()
+					: after === undefined
+						? m.play_world_open()
+						: m.play_world_look()}
+			</span>
 		</span>
 	</button>
 </h2>
@@ -164,6 +186,36 @@
 		stroke-width: var(--dd-border-width-thick);
 		stroke-linejoin: round;
 		vector-effect: non-scaling-stroke;
+	}
+
+	.after {
+		color: var(--dd-color-text-secondary);
+		font-size: var(--dd-font-size-base);
+		font-weight: var(--dd-font-weight-regular);
+	}
+
+	/* A postcard: the picture over the whole width, what is written under it, in the middle. */
+	.fold[data-postcard] {
+		flex-direction: column;
+		flex-wrap: nowrap;
+		gap: var(--dd-space-xs);
+		block-size: 100%;
+		text-align: center;
+	}
+
+	.fold[data-postcard] .picture {
+		inline-size: var(--dd-size-map-postcard-picture);
+		margin-block-end: var(--dd-space-xs);
+	}
+
+	.fold[data-postcard] .title {
+		font-size: var(--dd-font-size-lg);
+		line-height: var(--dd-line-height-tight);
+	}
+
+	.fold[data-postcard] .action {
+		margin-block-start: auto;
+		margin-inline: auto;
 	}
 
 	/* What a press does, at the end of the line. */

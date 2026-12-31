@@ -2488,6 +2488,10 @@
 			"$description": "Width of a game: the wide page on a laptop, more of a large screen so that its scene can grow (E-20).",
 			"$value": "clamp({size.page-wide}, 70vw, 84rem)"
 		},
+		"page-roomy": {
+			"$description": "Width of a screen made of a large picture and its list, side by side (« Ma cabane »): most of a laptop.",
+			"$value": "84rem"
+		},
 		"control-min": {
 			"$value": "16rem"
 		},
@@ -2762,6 +2766,17 @@
 			"$description": "The picture of a finished world, at the start of its folded line.",
 			"$value": "4.5rem"
 		},
+		"map-postcard-picture": {
+			"$description": "The picture of a world still to come, on its postcard: the width of a card, two on a row of the map.",
+			"$value": "100%"
+		},
+		"map-postcard-min": {
+			"$description": "Narrowest postcard of a world still to come: two on a row where the page has the room, one on a phone.",
+			"$value": "min({size.map-postcard}, 100%)"
+		},
+		"map-postcard": {
+			"$value": "15rem"
+		},
 		"player-companion": {
 			"$description": "The companion of a player beside their nickname, in « Qui joue ? ».",
 			"$value": "3.5rem"
@@ -2794,8 +2809,17 @@
 			"$value": "min({size.text-zone-side-min}, 100%)"
 		},
 		"hideout-storage": {
-			"$description": "Width « Mes objets » starts from beside the hideout: three objects side by side.",
-			"$value": "16rem"
+			"$description": "Width « Mes objets » starts from beside the hideout: three objects side by side on a tablet, four on a laptop.",
+			"$value": "clamp({size.hideout-storage-min}, {size.hideout-storage-share}, {size.hideout-storage-max})"
+		},
+		"hideout-storage-share": {
+			"$value": "30%"
+		},
+		"hideout-storage-min": {
+			"$value": "17rem"
+		},
+		"hideout-storage-max": {
+			"$value": "24rem"
 		},
 		"hideout-tile": {
 			"$description": "Side of an object of « Mes objets », a target for a finger.",

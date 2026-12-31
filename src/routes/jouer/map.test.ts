@@ -27,6 +27,7 @@ import {
 	tourOfWorld,
 	worldOfLesson,
 	worldStars,
+	worldsToCome,
 	type LessonStatus,
 	type MapWorld,
 	type WorldMapLayout
@@ -584,6 +585,45 @@ describe('worlds folded on arrival (audit E-19)', () => {
 		expect(isFoldedOnArrival(empty)).toBe(false);
 	});
 
+	const toCome = (progress: ProgressState, opened: readonly string[] = [], kept: string[] = []) => [
+		...worldsToCome(layoutMap(progression, progress, opened, kept)).keys()
+	];
+
+	it('keeps every world but the first one as a postcard for a new player, after the one before', () => {
+		const cards = worldsToCome(layoutMap(progression, emptyProgress(), []));
+
+		expect([...cards.keys()]).toEqual(worldIds.slice(1));
+		expect([...cards.values()]).toEqual(
+			progression.worlds.slice(0, -1).map((world) => world.title)
+		);
+	});
+
+	it('never keeps as a postcard a world with a lesson open: the adult or an older order opened it', () => {
+		const ahead = worldIds[3] as string;
+		const kept = wayOf(4)[0] as string;
+
+		expect(toCome(emptyProgress(), [ahead])).not.toContain(ahead);
+		expect(toCome(emptyProgress(), [], [kept])).not.toContain(worldIds[4]);
+	});
+
+	it('shows whole the world of a lesson set aside, and that of the lesson after it', () => {
+		const way = [...wayOf(0), ...wayOf(1)];
+		const aside = wayOf(0).at(-1) as string;
+		const next = wayOf(1)[0] as string;
+		const progress = passing(way.slice(0, way.indexOf(aside)));
+		const layout = layoutMap(progression, progress, [], [next], [aside]);
+
+		expect(layout.focusId).toBe(next);
+		expect([...worldsToCome(layout).keys(), ...foldedOnArrival(layout)]).toEqual(worldIds.slice(2));
+	});
+
+	it('says the way is finished once every lesson on it is passed, detours apart', () => {
+		const way = worldIds.flatMap((_, index) => wayOf(index));
+
+		expect(layoutMap(progression, passing(way), []).finished).toBe(true);
+		expect(layoutMap(progression, passing(way.slice(0, -1)), []).finished).toBe(false);
+	});
+
 	it('counts the stars of every lesson of a world, and finds its grand tour', () => {
 		const world = mapOf([['done', 'done', 'current']]).worlds[0] as MapWorld;
 		const starred: MapWorld = {
@@ -626,6 +666,7 @@ function mapOf(statuses: readonly (readonly LessonStatus[])[]): WorldMapLayout {
 	let number = 0;
 	return {
 		focusId: null,
+		finished: false,
 		worlds: statuses.map((world, worldIndex) => ({
 			id: `w${worldIndex}`,
 			title: `World ${worldIndex}`,

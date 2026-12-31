@@ -182,6 +182,8 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			}
 			return screen;
 		case 'keyboard-check':
+			// A new child goes straight on to the first lesson, its story first (audit V-13).
+			if (event.type === 'tell') return tell(event.moments, event.then);
 			return event.type === 'keyboard-checked' ? { name: 'map' } : screen;
 		case 'map':
 			if (event.type === 'open-lesson' && event.unlocked) {

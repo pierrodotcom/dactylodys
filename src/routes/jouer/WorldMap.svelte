@@ -27,6 +27,7 @@
 		showsKeysHint,
 		tourOfWorld,
 		worldStars,
+		worldsToCome,
 		type MapLesson,
 		type MapWorld
 	} from './map';
@@ -99,11 +100,13 @@
 
 	/** The finished worlds, folded in one line on arrival (audit E-19); never the world to play. */
 	const foldable = $derived(foldedOnArrival(layout));
-	/** The finished worlds the child opened during this visit: nothing is kept in the profile. */
+	/** The worlds still to come, postcards on arrival (audit V-04), each with the title before it. */
+	const toCome = $derived(worldsToCome(layout));
+	/** The folded worlds the child opened during this visit: nothing is kept in the profile. */
 	let unfolded = $state<readonly string[]>([]);
 
 	function isFolded(worldId: string): boolean {
-		return foldable.has(worldId) && !unfolded.includes(worldId);
+		return (foldable.has(worldId) || toCome.has(worldId)) && !unfolded.includes(worldId);
 	}
 
 	/** The lesson chosen with the arrows, Tab or the mouse; `null`: the lesson the map proposes. */
@@ -261,14 +264,16 @@
 			{#each layout.worlds as world (world.id)}
 				{@const folded = isFolded(world.id)}
 				{@const art = pictures.get(world.id)}
+				{@const underWay = world.current && !layout.finished}
 				<section
 					class="world"
-					data-current={world.current || undefined}
+					data-current={underWay || undefined}
 					data-folded={folded || undefined}
+					data-to-come={toCome.has(world.id) || undefined}
 					data-world-theme={themes.get(world.id)}
 					aria-labelledby="world-{world.id}"
 				>
-					{#if foldable.has(world.id)}
+					{#if foldable.has(world.id) || toCome.has(world.id)}
 						<WorldFold
 							worldId={world.id}
 							title={world.title}
@@ -276,6 +281,7 @@
 							stars={worldStars(world)}
 							stamp={stampOf(world)}
 							{art}
+							after={toCome.get(world.id)}
 							open={!folded}
 							controls="world-path-{world.id}"
 							ontoggle={() => toggleWorld(world.id)}
@@ -290,7 +296,7 @@
 							{/if}
 							<div class="world-name">
 								<h2 id="world-{world.id}">{world.title}</h2>
-								{#if world.current}
+								{#if underWay}
 									<p class="current-badge">{m.play_world_current()}</p>
 								{/if}
 							</div>
@@ -299,7 +305,7 @@
 
 					{#if !folded}
 						<ol class="path" id="world-path-{world.id}" aria-labelledby="world-{world.id}">
-							{#each world.lessons as lesson (lesson.id)}
+							{#each world.lessons as lesson, index (lesson.id)}
 								<li
 									class="stop"
 									data-status={lesson.status}
@@ -309,6 +315,9 @@
 									data-companion={lesson.id === companionId || undefined}
 									{@attach lesson.id === layout.focusId && !asking ? revealInView : undefined}
 								>
+									{#if index < world.lessons.length - 1}
+										{@render steps(lesson.side)}
+									{/if}
 									{#if lesson.status === 'locked'}
 										<div class="node">
 											<svg class="lock" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
@@ -405,6 +414,20 @@
 			<span>{stamp.owned ? m.play_tour_prize_won() : m.play_tour_prize()}</span>
 		</span>
 	{/if}
+{/snippet}
+
+<!-- The way from a lesson to the next, dotted: decorative, the list says the order. -->
+{#snippet steps(side: 0 | 1)}
+	<svg
+		class="steps"
+		viewBox="0 0 100 100"
+		preserveAspectRatio="none"
+		focusable="false"
+		aria-hidden="true"
+		data-map-steps
+	>
+		<path d={side === 0 ? 'M44 0C44 60 56 40 56 100' : 'M56 0C56 60 44 40 44 100'} />
+	</svg>
 {/snippet}
 
 {#snippet arrow(direction: 'up' | 'down')}
@@ -530,6 +553,7 @@
 	.trail {
 		position: relative;
 		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--dd-size-map-postcard-min), 1fr));
 		gap: var(--dd-space-lg);
 		justify-items: center;
 		inline-size: 100%;
@@ -568,6 +592,7 @@
 	/* On a narrow page the path zigzags less, so that nothing scrolls sideways (1.4.10). */
 	.world {
 		display: grid;
+		grid-column: 1 / -1;
 		gap: var(--dd-space-md);
 		justify-items: center;
 		inline-size: 100%;
@@ -581,6 +606,14 @@
 	/* A finished world folded in one line: its button takes the whole frame. */
 	.world[data-folded] {
 		padding: var(--dd-space-xs);
+	}
+
+	/* A world still to come: a postcard, beside another one where the page has the room. */
+	.world[data-to-come][data-folded] {
+		grid-column: auto;
+		align-content: stretch;
+		border-style: dashed;
+		border-color: var(--dd-color-border-strong);
 	}
 
 	.world[data-current] {
@@ -636,7 +669,7 @@
 
 	.path {
 		display: grid;
-		gap: var(--dd-space-lg);
+		gap: var(--dd-space-xl);
 		inline-size: 100%;
 		margin: 0;
 		padding: 0;
@@ -644,7 +677,27 @@
 	}
 
 	.stop {
+		position: relative;
 		display: grid;
+	}
+
+	/* In the gap under the lesson, as wide as it: from its middle to the middle of the next one. */
+	.steps {
+		position: absolute;
+		inset-block-start: 100%;
+		inset-inline-start: 0;
+		inline-size: 100%;
+		block-size: var(--dd-space-xl);
+		pointer-events: none;
+	}
+
+	.steps path {
+		fill: transparent;
+		stroke: var(--dd-color-border-strong);
+		stroke-width: var(--dd-border-width-target);
+		stroke-linecap: round;
+		stroke-dasharray: 0 var(--dd-space-sm);
+		vector-effect: non-scaling-stroke;
 	}
 
 	.stop[data-side='1'] {
