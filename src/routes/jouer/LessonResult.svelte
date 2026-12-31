@@ -47,6 +47,8 @@
 		onlater: () => void;
 		onnext: () => void;
 		onreplay: () => void;
+		/** A game is on its way: its button, busy, asks for nothing more. */
+		busy?: boolean;
 		onmap: () => void;
 		onbreak: () => void;
 	}
@@ -74,6 +76,7 @@
 		onlater,
 		onnext,
 		onreplay,
+		busy = false,
 		onmap,
 		onbreak
 	}: Props = $props();
@@ -133,6 +136,7 @@
 			{voice}
 			{onnext}
 			{onreplay}
+			{busy}
 			{onmap}
 			{onbreak}
 		/>

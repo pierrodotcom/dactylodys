@@ -35,6 +35,13 @@ export interface PlayRules extends WordLimitRules {
 	readonly earlyWorlds: number;
 	/** Longest wait for the banks when a game starts; after that the child plays without them. */
 	readonly bankLoadTimeoutMs: number;
+	/** Longest wait for the profiles kept on the device; after that the child plays without them. */
+	readonly storageTimeoutMs: number;
+	/**
+	 * Time without a key after which the game pauses by itself: the child went away. The time away
+	 * is not counted as typing (audit N-07).
+	 */
+	readonly idlePauseMs: number;
 	/**
 	 * Pace of the ghost against the play it was recorded from: under 1 it is slower, so that a
 	 * child who types as last time finishes ahead. Never above 1.
@@ -69,7 +76,7 @@ function expectCount(value: unknown, path: string): number {
 	return value;
 }
 
-function expectMinutes(value: unknown, path: string): number {
+function expectPositive(value: unknown, path: string): number {
 	if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
 		fail(path, 'expected a positive number');
 	}
@@ -101,8 +108,8 @@ function parseSessionLength(data: unknown, path: string): SessionLengthRules {
 	for (const name of Object.keys(data)) {
 		if (!names.includes(name)) fail(`${path}.${name}`, 'unknown property');
 	}
-	const typingMinutes = expectMinutes(data['typingMinutes'], `${path}.typingMinutes`);
-	const clockMinutes = expectMinutes(data['clockMinutes'], `${path}.clockMinutes`);
+	const typingMinutes = expectPositive(data['typingMinutes'], `${path}.typingMinutes`);
+	const clockMinutes = expectPositive(data['clockMinutes'], `${path}.clockMinutes`);
 	if (clockMinutes < typingMinutes) {
 		fail(`${path}.clockMinutes`, 'expected at least the minutes spent typing (typingMinutes)');
 	}
@@ -126,6 +133,8 @@ export function parsePlayRules(data: unknown): PlayRules {
 				'wordLevels',
 				'shortWords',
 				'bankLoadTimeoutMs',
+				'storageTimeoutMs',
+				'idlePauseMs',
 				'ghostPaceFactor',
 				'lookReminder',
 				'keyboardCheckCodes'
@@ -165,14 +174,12 @@ export function parsePlayRules(data: unknown): PlayRules {
 
 	const wordLimitRules = parseWordLimitRules(data, 'playRules');
 
-	const bankLoadTimeoutMs = data['bankLoadTimeoutMs'];
-	if (
-		typeof bankLoadTimeoutMs !== 'number' ||
-		!Number.isFinite(bankLoadTimeoutMs) ||
-		bankLoadTimeoutMs <= 0
-	) {
-		fail('playRules.bankLoadTimeoutMs', 'expected a positive number');
-	}
+	const bankLoadTimeoutMs = expectPositive(
+		data['bankLoadTimeoutMs'],
+		'playRules.bankLoadTimeoutMs'
+	);
+	const storageTimeoutMs = expectPositive(data['storageTimeoutMs'], 'playRules.storageTimeoutMs');
+	const idlePauseMs = expectPositive(data['idlePauseMs'], 'playRules.idlePauseMs');
 
 	const ghostPaceFactor = data['ghostPaceFactor'];
 	if (
@@ -203,6 +210,8 @@ export function parsePlayRules(data: unknown): PlayRules {
 		earlyWorlds,
 		...wordLimitRules,
 		bankLoadTimeoutMs,
+		storageTimeoutMs,
+		idlePauseMs,
 		ghostPaceFactor,
 		lookReminder,
 		keyboardCheckCodes: codes

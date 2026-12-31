@@ -43,6 +43,8 @@ export interface GameSettings {
 	readonly guide: GameGuide;
 	/** When the child is reminded to look at the screen; absent: never. */
 	readonly lookReminder?: LookReminderRule;
+	/** Milliseconds without a key after which the game pauses by itself; absent: never. */
+	readonly idlePauseMs?: number;
 	/** The surprise scenes of this game the child has unlocked, in order (ADR-032). */
 	readonly scenes: readonly string[];
 	/**
@@ -95,6 +97,12 @@ export interface GameProps {
 	readonly ghostGreeting?: number;
 	/** Plays of this game the child has finished: a game may change its picture from one to the next. */
 	readonly playCount?: number;
+	/**
+	 * Told once, as soon as the last group is typed, before its reward: the route keeps the play
+	 * then, whatever becomes of the page. Called by the shell shared by the games.
+	 */
+	readonly onTyped?: (outcome: GameOutcome) => void;
+	/** The last reward, and the final picture of the games that have one, are over. */
 	readonly onComplete: (outcome: GameOutcome) => void;
 	readonly onQuit: () => void;
 	/** Says the reminders of the game aloud; absent: they are only shown. */

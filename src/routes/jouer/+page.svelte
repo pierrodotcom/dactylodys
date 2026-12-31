@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack, type Component } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate, pushState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -11,37 +12,24 @@
 		type VoicePlayer
 	} from '$lib/audio';
 	import { voiceLocale } from '$lib/audio/voice-texts';
-	import { almostNextStar, isLessonUnlocked } from '$lib/engine/progression/progress';
+	import { isLessonUnlocked } from '$lib/engine/progression/progress';
 	import {
 		findLesson,
 		freshChars,
-		isTour,
 		lessonIds,
 		lessonNumber
 	} from '$lib/engine/progression/definition';
-	import { keysToTame } from '$lib/engine/progression/consolidation';
 	import { errorPolicyFor, isErasingNew } from '$lib/engine/progression/error-policy';
 	import { guideMode } from '$lib/engine/progression/guide';
-	import {
-		aidedContext,
-		isCloseToPassing,
-		supportLevel,
-		type SupportLevel
-	} from '$lib/engine/progression/support';
+	import { aidedContext, supportLevel, type SupportLevel } from '$lib/engine/progression/support';
 	import { passedLessonCount, unlockedScenes } from '$lib/engine/rewards/scenes';
 	import { generateExercise } from '$lib/engine/progression/exercise';
 	import { keyNeighbors } from '$lib/engine/progression/repair';
 	import { wordLimits } from '$lib/engine/progression/word-limits';
 	import { generateFreeExercise } from '$lib/engine/free-practice/exercise';
 	import type { ErrorPolicy } from '$lib/engine/types';
-	import type { RaceWinner } from '$lib/engine/ghost/race';
 	import type { GhostRun } from '$lib/engine/ghost/types';
-	import {
-		storyAfterLesson,
-		storyBeforeLesson,
-		storySoFar,
-		type StoryMoment
-	} from '$lib/engine/story';
+	import { storyBeforeLesson, storySoFar, type StoryMoment } from '$lib/engine/story';
 	import {
 		generateHelpExercise,
 		helpQuestFor,
@@ -55,7 +43,6 @@
 		Exercise,
 		ExerciseContext,
 		ProgressionDefinition,
-		StarCount,
 		WorldDefinition
 	} from '$lib/engine/progression/types';
 	import { providePauseRequests } from '$lib/games/shared/pause-request';
@@ -76,14 +63,7 @@
 		withGamePlayed,
 		withLastGame
 	} from '$lib/state/profile';
-	import {
-		sessionPaces,
-		toSessionRecord,
-		utcOffsetAt,
-		withPracticeDay,
-		withSessionRecorded
-	} from '$lib/state/journal';
-	import { JOURNAL_RULES } from '$lib/state/journal-rules';
+	import { sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
 	import {
 		createProfileNotices,
 		withNotices,
@@ -99,10 +79,15 @@
 		Settings,
 		UnreadableProfile
 	} from '$lib/state/types';
+	import { answerWithin } from '$lib/state/storage-wait';
+	import { createWriteQueue } from '$lib/state/write-queue';
+	import Button from '$lib/ui/components/Button.svelte';
+	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
+	import { loadInTurn } from '$lib/ui/lazy';
+	import { readDurationToken } from '$lib/ui/motion';
 	import { provideCompanionAppearance } from '$lib/ui/companion/appearance';
 	import { loadKeyboardAssets, type KeyboardAssets } from './assets';
 	import { loadBanks, settleWithin, type LoadedBanks } from './banks';
-	import BreakScreen from './BreakScreen.svelte';
 	import {
 		createPlayClock,
 		finishPlaying,
@@ -118,15 +103,11 @@
 		keyLabel,
 		prizeOfLesson,
 		recordHelpOutcome,
-		shouldAskName,
 		tourPrizes
 	} from './companion';
-	import CompanionPanel from './CompanionPanel.svelte';
-	import HideoutPanel from './HideoutPanel.svelte';
 	import { belongingRules, HIDEOUT_RULES } from './hideout';
 	import { progressionFor } from './content';
 	import { INITIAL_SCREEN, transition, type FlowEvent, type Screen } from './flow';
-	import FreeIntro from './FreeIntro.svelte';
 	import {
 		FREE_PRACTICE_RULES,
 		freePracticeWorld,
@@ -134,41 +115,34 @@
 		recordFreePractice
 	} from './free-practice';
 	import { gameForLesson, gameOptions, selectedGame } from './game-choice';
-	import HelpThanks from './HelpThanks.svelte';
 	import { answerToBrowser, isPlayGuard, needsEntry, PLAY_GUARD, wayBackOf } from './history';
 	import { fadedKeysFor, hesitationFor, isMotionReduced, toGameSettings } from './game-settings';
 	import { SCENE_SCHEDULE } from './scenes';
+	import { screenTitle } from './screen-title';
+	import { gameTitle } from '$lib/games/labels';
 	import { findGame } from '$lib/games/registry';
-	import KeyboardCheck from './KeyboardCheck.svelte';
 	import {
 		forgetLastPlayerId,
 		readLastPlayerId,
 		returningPlayer,
 		writeLastPlayerId
 	} from './last-player';
+	import { LATER_SCREENS, laterScreen } from './later-screens';
 	import LessonIntro from './LessonIntro.svelte';
-	import {
-		asAccurateAsGhost,
-		evaluationOrNone,
-		recordLessonOutcome,
-		RESULT_RULES
-	} from './lesson-outcome';
+	import { RESULT_RULES } from './lesson-outcome';
 	import { ghostGreetingFor, raceGhostFor } from './race';
-	import LessonResult from './LessonResult.svelte';
+	import LoadingNotice from './LoadingNotice.svelte';
 	import { focusLessonId, followingLessonId, layoutMap, worldOfLesson } from './map';
-	import NewPlayer from './NewPlayer.svelte';
+	import { resultOfPlay, unrecordedResult, type ResultView } from './play-result';
 	import { platformFromUserAgent } from './player';
+	import { createPlayRequests } from './play-requests';
 	import PlayerSelect from './PlayerSelect.svelte';
 	import { PLAY_RULES } from './play-rules';
 	import RewardNews from './RewardNews.svelte';
 	import { HELP_QUEST_RULES, rewardCatalogueFor } from './rewards';
-	import SettingsPanel from './SettingsPanel.svelte';
 	import { createProfileSounds } from './sounds';
 	import { isAmbienceScreen } from './ambience';
 	import { notYetTold, openingArts, storyFor } from './story';
-	import StoryScreen from './StoryScreen.svelte';
-	import StorySoFar from './StorySoFar.svelte';
-	import { summarizeMetrics, type ResultSummary } from './summary';
 	import TopBar from './TopBar.svelte';
 	import WorldMap from './WorldMap.svelte';
 
@@ -182,38 +156,10 @@
 		'free-intro',
 		'free-done'
 	]);
+	/** Moment left to the first screen to be drawn, before the others are fetched. */
+	const LATER_DELAY_TOKEN = '--dd-duration-base';
 	const NO_WORDS: readonly string[] = [];
 	const NO_REWARDS: ReadonlySet<string> = new Set();
-
-	interface ResultView {
-		readonly lessonId: string;
-		readonly stars: StarCount;
-		readonly summary: ResultSummary;
-		readonly hasOpenNext: boolean;
-		readonly worldDone: boolean;
-		readonly suggestBreak: boolean;
-		/** Stopped just short of the next star. */
-		readonly almost: boolean;
-		readonly saveFailed: boolean;
-		/** What this play earned, announced one card after the other. */
-		readonly rewards: readonly RewardDefinition[];
-		/** The lesson is passed and the companion has no name yet. */
-		readonly askName: boolean;
-		/** What this play won of the story, told when the child leaves the result (ADR-042). */
-		readonly story: readonly StoryMoment[];
-		/** Who was done first, when the child raced the ghost to the end. */
-		readonly race: RaceWinner | null;
-		/** The play reached the accuracy that opens the next lesson. */
-		readonly passed: boolean;
-		/** Under that accuracy by a few points only. */
-		readonly close: boolean;
-		/** New keys of the lesson still to tame (`keysToTame`). */
-		readonly tame: readonly string[];
-		/** Typed at least as accurately as the play the ghost copies: a race is praised for that. */
-		readonly asAccurateAsGhost: boolean;
-		/** This play opened the grand tour of its world: one sentence says so, nothing more. */
-		readonly tourOpened: boolean;
-	}
 
 	interface HelpDoneView {
 		readonly rewards: readonly RewardDefinition[];
@@ -225,6 +171,7 @@
 	/** Pictures of the story already told during this visit (ADR-051). */
 	let toldThisVisit: ReadonlySet<string> = new Set();
 	let store: ProfileStore = createMemoryProfileStore();
+	let writes = createWriteQueue(store);
 	/** What the other pages of the app say of the profiles (the adult space in another tab). */
 	let notices: ProfileNotices | null = null;
 	/** Changes on their way to the device, and how many were ever started. */
@@ -242,6 +189,14 @@
 	let raceGhost = $state.raw<GhostRun | null>(null);
 	let raceGreeting = $state(0);
 	let result = $state.raw<ResultView | null>(null);
+	/** The play on screen is typed to its end, and already kept: what it typed, else `null`. */
+	let keptPlay: GameOutcome | null = null;
+	/**
+	 * What the child had done when the game started. The play is kept while its last reward still
+	 * shows: nothing of the game may change for it (its decor, its scenes, its faded keys).
+	 */
+	let doneBefore = $state.raw<Pick<Profile, 'progress' | 'gamePlays'> | null>(null);
+	const gameProfile = $derived(profile && doneBefore ? { ...profile, ...doneBefore } : profile);
 	/** The step of the result on screen (E-04), kept while the settings are open over it. */
 	let resultStep = $state(0);
 	/** The game on screen is an aided play of its lesson (P-11): decided when it starts. */
@@ -256,10 +211,14 @@
 	let forgetFailed = $state(false);
 	let loadFailed = $state(false);
 	let saveState = $state<'idle' | 'saved' | 'error'>('idle');
-	let systemPrefersReduced = $state(false);
+	/** Followed while the page is open: a child may turn it on during the visit (audit N-08). */
+	const systemPrefersReduced = $derived(prefersReducedMotion.current);
 	let ActiveGame = $state.raw<Component<GameProps> | null>(null);
 	let activeGameId = $state('');
 	let gameLoadFailed = $state(false);
+	/** The files of a game asked for are on their way: the buttons that start one are busy. */
+	let gameLoading = $state(false);
+	const playRequests = createPlayRequests((waiting) => (gameLoading = waiting));
 	/** The help quest being played. */
 	let helpRun = $state.raw<HelpQuest | null>(null);
 	let helpDone = $state.raw<HelpDoneView | null>(null);
@@ -314,6 +273,15 @@
 		profile && progression ? freePracticeWorld(progression, profile) : undefined
 	);
 
+	/** Each screen has its own title, for a screen reader and among the tabs (audit N-09). */
+	const pageTitle = $derived(
+		screenTitle(screen, {
+			lesson: (id) => (progression ? findLesson(progression, id)?.title : undefined),
+			world: (id) => progression?.worlds.find((world) => world.id === id)?.title,
+			game: activeGameId === '' ? undefined : gameTitle(activeGameId)
+		})
+	);
+
 	let banksRequest: { progression: ProgressionDefinition; ready: Promise<LoadedBanks> } | null =
 		null;
 
@@ -332,12 +300,34 @@
 	function go(event: FlowEvent) {
 		const next = transition(screen, event);
 		if (next === screen) return;
+		// A game still on its way was asked for on the screen the child leaves.
+		playRequests.giveUp();
 		screen = next;
 		// Each screen opens at its top, whatever the one before was scrolled to; the map and the
 		// lesson screen then bring the lesson to play and its games into view themselves.
 		window.scrollTo(0, 0);
 		syncHistory();
 	}
+
+	// The screen reached is fetched if it is not there yet; the others, while the child chooses.
+	$effect(() => void laterScreen(screen)?.load());
+	/** A game can be asked for: only there, a region says the wait; a game has its own, alone. */
+	const startsGames = $derived(
+		screen.name === 'map' ||
+			screen.name === 'intro' ||
+			screen.name === 'result' ||
+			screen.name === 'free-intro'
+	);
+	const choosing = $derived(screen.name === 'map' || screen.name === 'players');
+	$effect(() => {
+		if (!choosing) return;
+		// Once the screen is drawn: what the child sees comes first.
+		const timer = setTimeout(
+			() => void loadInTurn(new Set(Object.values(LATER_SCREENS))),
+			readDurationToken(LATER_DELAY_TOKEN)
+		);
+		return () => clearTimeout(timer);
+	});
 
 	/** The history of the browser is on the entry added for a screen with a way out (`history.ts`). */
 	let guarded = false;
@@ -431,16 +421,23 @@
 		return performance.now();
 	}
 
+	function useStore(next: ProfileStore) {
+		store = next;
+		writes = createWriteQueue(next);
+	}
+
 	onMount(async () => {
-		systemPrefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		notices = createProfileNotices();
 		notices.listen(() => void readAgain());
-		store = withNotices(createIndexedDbProfileStore(), notices);
+		useStore(withNotices(createIndexedDbProfileStore(), notices));
 		try {
-			profiles = await store.list();
-			unreadable = await store.listUnreadable();
+			[profiles, unreadable] = await answerWithin(
+				Promise.all([store.list(), store.listUnreadable()]),
+				PLAY_RULES.storageTimeoutMs
+			);
 		} catch {
-			store = createMemoryProfileStore();
+			// Refused, or silent for too long: the game is played without it, and says so.
+			useStore(createMemoryProfileStore());
 			memoryOnly = true;
 		}
 		if (!(await resumeLastPlayer())) go({ type: 'profiles-loaded' });
@@ -508,7 +505,8 @@
 	/**
 	 * Shows the change at once, so that the game goes on even if the device refuses to store it,
 	 * then stores it from the profile as the device holds it now, never from the copy kept here:
-	 * what another page stored meanwhile (the adult space in another tab) is not written over.
+	 * what another page stored meanwhile (the adult space in another tab) is not written over. A
+	 * change the device refuses is made again before the next one (`createWriteQueue`).
 	 */
 	async function commit(change: (current: Profile) => Profile): Promise<boolean> {
 		if (!profile) return false;
@@ -520,17 +518,11 @@
 		}
 		pendingWrites += 1;
 		startedWrites += 1;
-		let stored: Profile | null;
-		try {
-			stored = await store.update(id, (current) => change(withEarnedSoFar(current)));
-		} catch {
-			return false;
-		} finally {
-			pendingWrites -= 1;
-		}
-		if (stored === null) return false;
+		const outcome = await writes.write(id, (current) => change(withEarnedSoFar(current)));
+		pendingWrites -= 1;
+		if (outcome.kind !== 'stored') return false;
 		// The last change on its way gives the profile as the device holds it, the others included.
-		if (pendingWrites === 0) void showStored(stored);
+		if (pendingWrites === 0) void showStored(outcome.profile);
 		return true;
 	}
 
@@ -565,7 +557,8 @@
 		const writesBefore = startedWrites;
 		let fresh: readonly Profile[];
 		try {
-			fresh = await store.list();
+			// What the device has not taken yet stays on screen.
+			fresh = (await store.list()).map(writes.withWaiting);
 			unreadable = await store.listUnreadable();
 		} catch {
 			return;
@@ -834,6 +827,7 @@
 
 	/** A picture of a game was chosen on the lesson screen: it is kept, and the lesson starts with it. */
 	function playLesson(worldId: string, lessonId: string, gameId: string, race: boolean) {
+		if (playRequests.isWaiting()) return;
 		chooseGame(worldId, lessonId, gameId);
 		void beginGame(lessonId, { type: 'start' }, gameId, race);
 	}
@@ -899,29 +893,47 @@
 		};
 	}
 
-	/** Loads the game and the banks; `null` when the game could not be loaded. */
+	/**
+	 * Loads the game and the banks, while the child is told to wait. `given-up`: the child went to
+	 * another screen meanwhile, or a game is already on its way; nothing must happen then.
+	 */
 	async function loadGame(
 		definition: GameDefinition,
 		source: ProgressionDefinition
-	): Promise<LoadedBanks | null> {
+	): Promise<LoadedBanks | 'failed' | 'given-up'> {
+		const request = playRequests.ask();
+		if (request === null) return 'given-up';
 		try {
 			const [module, loaded] = await Promise.all([
 				definition.load(),
 				settleWithin(requestBanks(source), PLAY_RULES.bankLoadTimeoutMs, {})
 			]);
+			if (!request.isWanted()) return 'given-up';
 			ActiveGame = module.default;
 			activeGameId = definition.id;
 			gameLoadFailed = false;
 			return loaded;
 		} catch {
+			if (!request.isWanted()) return 'given-up';
 			gameLoadFailed = true;
-			return null;
+			return 'failed';
+		} finally {
+			request.close();
 		}
 	}
 
-	/** `gameId`: the picture the child took; without it (a replay) the game proposed for the lesson. */
-	async function beginGame(lessonId: string, event: FlowEvent, gameId?: string, race = false) {
-		if (!profile || !progression) return;
+	/**
+	 * `gameId`: the picture the child took; without it (a replay) the game proposed for the lesson.
+	 * `putOff`: what the play before won of the story, kept for after this one.
+	 */
+	async function beginGame(
+		lessonId: string,
+		event: FlowEvent,
+		gameId?: string,
+		race = false,
+		putOff: readonly StoryMoment[] = []
+	) {
+		if (!profile || !progression || playRequests.isWaiting()) return;
 		const world = worldOfLesson(progression, lessonId);
 		const definition = world
 			? ((gameId === undefined ? undefined : findGame(gameId)) ?? gameFor(world, lessonId, profile))
@@ -936,7 +948,8 @@
 			void commit((current) => withGames(current, worldId, lessonId, gameChosen));
 		}
 		const banks = await loadGame(definition, progression);
-		if (banks === null) {
+		if (banks === 'given-up') return;
+		if (banks === 'failed') {
 			if (event.type === 'replay') go({ type: 'back-to-map' });
 			return;
 		}
@@ -971,14 +984,32 @@
 			: null;
 		raceGreeting = ghostGreetingFor(profile, lessonId);
 		gameSupport = support;
-		if (storyPutOff?.lessonId !== lessonId) storyPutOff = null;
-		gamePaused = false;
-		playClock = startPlaying(playClock, now());
+		storyPutOff = putOff.length > 0 ? { lessonId, moments: putOff } : null;
+		openGame(profile);
 		go(event);
 	}
 
+	/** What every game starts with, whatever it is played for. */
+	function openGame({ progress, gamePlays }: Profile) {
+		doneBefore = { progress, gamePlays };
+		keptPlay = null;
+		gamePaused = false;
+		playClock = startPlaying(playClock, now());
+	}
+
+	/** The game leaves the screen: its time is counted, and what it typed if it went to its end. */
+	function stopGameClock() {
+		const typedMs = keptPlay?.metrics.elapsedMs ?? 0;
+		playClock =
+			keptPlay !== null && screen.name === 'game'
+				? finishPlaying(playClock, now(), typedMs)
+				: withTyping(stopPlaying(playClock, now()), typedMs);
+		keptPlay = null;
+	}
+
+	/** Left during the last reward, the play is kept already: only its result is not shown. */
 	function quitGame() {
-		playClock = stopPlaying(playClock, now());
+		stopGameClock();
 		storyPutOff = null;
 		go({ type: 'quit' });
 	}
@@ -989,141 +1020,56 @@
 	 * proposed first, and the story must not be lost to it.
 	 */
 	function replayLesson(lessonId: string) {
-		if (result?.lessonId === lessonId && result.story.length > 0) {
-			storyPutOff = { lessonId, moments: result.story };
-		}
-		void beginGame(lessonId, { type: 'replay' });
+		const putOff = result?.lessonId === lessonId ? result.story : [];
+		void beginGame(lessonId, { type: 'replay' }, undefined, false, putOff);
 	}
 
-	async function finishGame(lessonId: string, outcome: GameOutcome) {
+	/** The last group is typed: the play is kept at once, before its last reward (N-04). */
+	async function keepLesson(lessonId: string, outcome: GameOutcome) {
 		if (!profile || !progression) return;
-		playClock = finishPlaying(playClock, now(), outcome.metrics.elapsedMs);
-		const source = progression;
-		const rewards = catalogue;
-		const gameId = activeGameId;
-		let record: ((current: Profile) => Profile) | null = null;
-		try {
-			record = showResult(profile, source, rewards, gameId, lessonId, outcome);
-		} catch {
-			// The child is never left on a finished game: the result is shown, said not to be kept.
-			result = unrecordedResult(source, lessonId, outcome);
-		}
-		resultStep = 0;
-		go({ type: 'completed' });
-		if (record !== null && !(await commit(record)) && result) {
-			result = { ...result, saveFailed: true };
-		}
-		// Asked once, after a first lesson: never on the first screen, and nothing waits for the answer.
-		if (!memoryOnly) void requestStorageProtectionOnce();
-	}
-
-	/** What is shown of a play that could not be recorded: its stars and its numbers, nothing won. */
-	function unrecordedResult(
-		source: ProgressionDefinition,
-		lessonId: string,
-		outcome: GameOutcome
-	): ResultView {
-		const { stars, unlocksNext } = evaluationOrNone(source.rules, outcome.metrics);
-		return {
-			lessonId,
-			stars,
-			summary: summarizeMetrics(outcome.metrics),
-			hasOpenNext: false,
-			worldDone: false,
-			suggestBreak: false,
-			almost: false,
-			saveFailed: true,
-			rewards: [],
-			askName: false,
-			story: [],
-			race: outcome.race ?? null,
-			passed: unlocksNext,
-			close: isCloseToPassing(source.rules, RESULT_RULES.support, outcome.metrics.accuracy),
-			tame: [],
-			asAccurateAsGhost: false,
-			tourOpened: false
-		};
-	}
-
-	/**
-	 * Prepares the result of a finished play and gives how the play changes a profile: the one on
-	 * screen now, then the one the device holds when it is stored.
-	 */
-	function showResult(
-		before: Profile,
-		source: ProgressionDefinition,
-		rewards: typeof catalogue,
-		gameId: string,
-		lessonId: string,
-		outcome: GameOutcome
-	): (current: Profile) => Profile {
-		const finishedAt = Date.now();
-		const played = (current: Profile) => {
-			const recorded = recordLessonOutcome(current, source.rules, lessonId, outcome, finishedAt);
-			const earned = earnRewards(recorded.profile, rewards, source);
-			const session = toSessionRecord({
-				lessonId,
-				gameId,
-				finishedAt,
-				utcOffsetMinutes: utcOffsetAt(finishedAt),
-				metrics: outcome.metrics,
-				evaluation: recorded.evaluation
-			});
-			return {
-				evaluation: recorded.evaluation,
-				announced: earned.announced,
-				profile: withSessionRecorded(withGamePlayed(earned.profile, gameId), session, JOURNAL_RULES)
-			};
-		};
-		const { evaluation, announced, profile: next } = played(before);
-		const progress = next.progress;
+		keptPlay = outcome;
 		const putOff = storyPutOff?.lessonId === lessonId ? storyPutOff.moments : [];
 		storyPutOff = null;
-		const told = [
-			...putOff,
-			...(story ? storyAfterLesson(story, source, before.progress, progress, lessonId) : [])
-		];
-		const followingId = followingFor(next, lessonId);
-		const hasOpenNext = followingId !== null && isOpenFor(next, followingId);
-		const ids = lessonIds(source);
-		// The end of a world opens its grand tour: the result says it once, nothing proposes it.
-		const tour = worldOfLesson(source, lessonId)?.lessons.find(isTour);
-		const tourOpened =
-			tour !== undefined &&
-			tour.id !== lessonId &&
-			!isOpenFor(before, tour.id) &&
-			isOpenFor(next, tour.id);
+		resultStep = 0;
+		let record: (current: Profile) => Profile;
+		try {
+			const played = resultOfPlay(profile, {
+				progression,
+				catalogue,
+				story,
+				lessonId,
+				gameId: activeGameId,
+				outcome,
+				finishedAt: Date.now(),
+				putOff,
+				nameLater
+			});
+			result = played.view;
+			record = played.record;
+		} catch {
+			// The child is never left on a finished game: the result is shown, said not to be kept.
+			result = unrecordedResult(progression, lessonId, outcome);
+			return;
+		}
+		if (!(await commit(record)) && result) result = { ...result, saveFailed: true };
+	}
+
+	/** The last reward is over: the result of the play kept meanwhile opens. */
+	function showLessonResult(lessonId: string) {
+		if (!profile || !progression || !result) return;
+		stopGameClock();
 		result = {
-			lessonId,
-			stars: evaluation.stars,
-			summary: summarizeMetrics(outcome.metrics),
-			hasOpenNext,
-			worldDone: followingId === null && ids.includes(lessonId) && evaluation.unlocksNext,
+			...result,
 			suggestBreak: shouldSuggestBreak(
 				playClock,
 				now(),
-				PLAY_RULES.sessionLengths[before.settings.sessionLength],
-				isEarlyLesson(PLAY_RULES, source, lessonId)
-			),
-			almost: almostNextStar(
-				source.rules,
-				(100 * outcome.metrics.correctKeystrokes) / Math.max(1, outcome.metrics.totalKeystrokes),
-				evaluation.stars
-			),
-			saveFailed: false,
-			rewards: announced,
-			askName: shouldAskName(evaluation.unlocksNext, next.companion.name, nameLater),
-			story: told,
-			race: outcome.race ?? null,
-			passed: evaluation.unlocksNext,
-			close: isCloseToPassing(source.rules, RESULT_RULES.support, outcome.metrics.accuracy),
-			tame: keysToTame(source, progress, lessonId, RESULT_RULES.consolidation),
-			// The ghost raced is the one of the profile before this play: a play passed replaces it.
-			asAccurateAsGhost:
-				outcome.race === 'child' && asAccurateAsGhost(before, lessonId, outcome.metrics.accuracy),
-			tourOpened
+				PLAY_RULES.sessionLengths[profile.settings.sessionLength],
+				isEarlyLesson(PLAY_RULES, progression, lessonId)
+			)
 		};
-		return (current) => played(current).profile;
+		go({ type: 'completed' });
+		// Asked once, after a first lesson: never on the first screen, and nothing waits for the answer.
+		if (!memoryOnly) void requestStorageProtectionOnce();
 	}
 
 	/** "Yes!" to the companion: a short game on the key it lost, in the game of the lesson of that key. */
@@ -1134,7 +1080,7 @@
 		const definition = world ? gameFor(world, quest.lessonId, profile) : undefined;
 		if (!world || !definition) return;
 		const banks = await loadGame(definition, progression);
-		if (banks === null) return;
+		if (banks === 'given-up' || banks === 'failed') return;
 		try {
 			exercise = generateHelpExercise(progression, quest, HELP_QUEST_RULES, Math.random, {
 				...banks,
@@ -1148,16 +1094,15 @@
 		}
 		helpRun = quest;
 		raceGhost = null;
-		gamePaused = false;
-		playClock = startPlaying(playClock, now());
+		openGame(profile);
 		go({ type: 'start-help' });
 	}
 
 	/** Whatever the result, the companion thanks the child: no stars, no lesson, no ghost. */
-	async function finishHelp(outcome: GameOutcome) {
+	async function keepHelp(outcome: GameOutcome) {
 		if (!profile || !progression || !helpRun) return;
 		const quest = helpRun;
-		playClock = withTyping(stopPlaying(playClock, now()), outcome.metrics.elapsedMs);
+		keptPlay = outcome;
 		const source = progression;
 		const rewards = catalogue;
 		const gameId = activeGameId;
@@ -1172,7 +1117,6 @@
 			dance: lessonIds(progression).indexOf(quest.lessonId),
 			saveFailed: false
 		};
-		go({ type: 'completed' });
 		const stored = await commit((current) =>
 			withPracticeDay(withGamePlayed(helped(current).profile, gameId), day)
 		);
@@ -1185,18 +1129,18 @@
 		const definition = findGame(gameId);
 		if (!definition) return;
 		const words = freeWords;
-		if ((await loadGame(definition, progression)) === null) return;
+		const loaded = await loadGame(definition, progression);
+		if (loaded === 'given-up' || loaded === 'failed') return;
 		exercise = generateFreeExercise(words, FREE_PRACTICE_RULES, Math.random);
 		raceGhost = null;
-		gamePaused = false;
-		playClock = startPlaying(playClock, now());
+		openGame(profile);
 		go({ type: 'start' });
 	}
 
 	/** Whatever the result, the child is told well done: the keys and the day count, nothing else. */
-	async function finishFree(outcome: GameOutcome) {
+	async function keepFree(outcome: GameOutcome) {
 		if (!profile || !progression) return;
-		playClock = withTyping(stopPlaying(playClock, now()), outcome.metrics.elapsedMs);
+		keptPlay = outcome;
 		const finishedAt = Date.now();
 		const source = progression;
 		const rewards = catalogue;
@@ -1212,9 +1156,14 @@
 			dance: freeWorld ? progression.worlds.indexOf(freeWorld) : 0,
 			saveFailed: false
 		};
-		go({ type: 'completed' });
 		const stored = await commit((current) => practised(current).profile);
 		if (!stored && freeDone) freeDone = { ...freeDone, saveFailed: true };
+	}
+
+	/** The last reward of a help quest or of a free practice is over: the child is thanked. */
+	function showThanks() {
+		stopGameClock();
+		go({ type: 'completed' });
 	}
 
 	function openFree() {
@@ -1234,7 +1183,8 @@
 {#snippet playing(
 	current: Profile,
 	guide: GameGuide,
-	oncomplete: (outcome: GameOutcome) => void,
+	ontyped: (outcome: GameOutcome) => void,
+	oncomplete: () => void,
 	suspended: boolean,
 	faded: readonly KeyCode[],
 	errorPolicy: ErrorPolicy
@@ -1247,25 +1197,29 @@
 			charIndex={assets.charIndex}
 			geometry={assets.geometry}
 			fingering={assets.fingering}
-			settings={toGameSettings(
-				current.settings,
-				systemPrefersReduced,
-				guide,
-				PLAY_RULES.lookReminder,
-				unlockedScenes(
-					SCENE_SCHEDULE,
-					activeGameId,
-					passedLessonCount(progression, current.progress)
+			settings={{
+				...toGameSettings(
+					current.settings,
+					systemPrefersReduced,
+					guide,
+					PLAY_RULES.lookReminder,
+					unlockedScenes(
+						SCENE_SCHEDULE,
+						activeGameId,
+						passedLessonCount(progression, current.progress)
+					),
+					faded,
+					errorPolicy
 				),
-				faded,
-				errorPolicy
-			)}
+				idlePauseMs: PLAY_RULES.idlePauseMs
+			}}
 			{sounds}
 			playCount={Object.hasOwn(current.gamePlays, activeGameId)
 				? current.gamePlays[activeGameId]
 				: 0}
 			ghost={raceGhost ?? undefined}
 			ghostGreeting={raceGreeting}
+			onTyped={ontyped}
 			onComplete={oncomplete}
 			onSettings={openSettings}
 			onPauseChange={(paused) => (gamePaused = paused)}
@@ -1287,6 +1241,17 @@
 	/>
 {/snippet}
 
+<!-- A screen still on its way: a moment on a slow network, or a way out when it cannot come. -->
+{#snippet notYet()}
+	{#if laterScreen(screen)?.failed}
+		<ScreenFrame title={m.play_error_load()}>
+			<Button onclick={leave}>{m.play_help_back()}</Button>
+		</ScreenFrame>
+	{:else}
+		<p class="loading" role="status">{m.play_loading()}</p>
+	{/if}
+{/snippet}
+
 <svelte:document
 	onvisibilitychange={() => {
 		pageVisible = document.visibilityState === 'visible';
@@ -1296,7 +1261,7 @@
 />
 
 <svelte:head>
-	<title>{m.play_page_title({ appName: m.app_name() })}</title>
+	<title>{pageTitle}</title>
 </svelte:head>
 
 {#if profile && TOP_BAR_SCREENS.has(screen.name)}
@@ -1325,22 +1290,32 @@
 			onforget={forgetUnreadable}
 		/>
 	{:else if screen.name === 'new-player'}
-		<NewPlayer
-			oncreate={createPlayer}
-			onback={() => go({ type: 'cancel-new-player' })}
-			takenNames={profiles.map((profile) => profile.name)}
-		/>
+		{@const Later = LATER_SCREENS['new-player'].current}
+		{#if Later}
+			<Later
+				oncreate={createPlayer}
+				onback={() => go({ type: 'cancel-new-player' })}
+				takenNames={profiles.map((profile) => profile.name)}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if !profile || !assets || !progression}
 		<p class="loading" role="alert">{m.play_error_content()}</p>
 	{:else if screen.name === 'keyboard-check'}
-		<KeyboardCheck
-			layoutId={profile.settings.layoutId}
-			codes={PLAY_RULES.keyboardCheckCodes}
-			{voice}
-			onlayout={chooseKeyboardLayout}
-			ondone={finishKeyboardCheck}
-			onchangeplayer={changePlayer}
-		/>
+		{@const Later = LATER_SCREENS['keyboard-check'].current}
+		{#if Later}
+			<Later
+				layoutId={profile.settings.layoutId}
+				codes={PLAY_RULES.keyboardCheckCodes}
+				{voice}
+				onlayout={chooseKeyboardLayout}
+				ondone={finishKeyboardCheck}
+				onchangeplayer={changePlayer}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'map'}
 		<WorldMap
 			{profile}
@@ -1351,6 +1326,7 @@
 			{voice}
 			onopen={openLesson}
 			onhelp={startHelp}
+			busy={gameLoading}
 			onstory={story ? () => go({ type: 'open-story-so-far' }) : undefined}
 			onfree={freeWords.length > 0 && freeWorld ? openFree : undefined}
 			onchangeplayer={changePlayer}
@@ -1358,39 +1334,54 @@
 			pictures={openingArts(story)}
 		/>
 	{:else if screen.name === 'settings'}
-		<SettingsPanel
-			settings={profile.settings}
-			{saveState}
-			onchange={changeSettings}
-			onback={closeSettings}
-		/>
+		{@const Later = LATER_SCREENS['settings'].current}
+		{#if Later}
+			<Later
+				settings={profile.settings}
+				{saveState}
+				onchange={changeSettings}
+				onback={closeSettings}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'companion'}
 		{#if catalogue}
-			<CompanionPanel
-				{catalogue}
-				{owned}
-				choice={profile.companion}
-				{wornIds}
-				inHideout={setDownIds}
-				saveFailed={companionSaveFailed}
-				onchange={saveCompanion}
-				onwear={(item, worn) => void wearOrTakeOff(item, worn)}
-				onback={() => go({ type: 'close-companion' })}
-			/>
+			{@const Later = LATER_SCREENS['companion'].current}
+			{#if Later}
+				<Later
+					{catalogue}
+					{owned}
+					choice={profile.companion}
+					{wornIds}
+					inHideout={setDownIds}
+					saveFailed={companionSaveFailed}
+					onchange={saveCompanion}
+					onwear={(item, worn) => void wearOrTakeOff(item, worn)}
+					onback={() => go({ type: 'close-companion' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
 		{/if}
 	{:else if screen.name === 'hideout'}
 		{#if catalogue}
-			<HideoutPanel
-				{catalogue}
-				{owned}
-				layout={profile.hideout}
-				{wornIds}
-				{sounds}
-				{voice}
-				saveFailed={hideoutSaveFailed}
-				onmove={(move) => void moveInHideout(move)}
-				onback={() => go({ type: 'close-hideout' })}
-			/>
+			{@const Later = LATER_SCREENS['hideout'].current}
+			{#if Later}
+				<Later
+					{catalogue}
+					{owned}
+					layout={profile.hideout}
+					{wornIds}
+					{sounds}
+					{voice}
+					saveFailed={hideoutSaveFailed}
+					onmove={(move) => void moveInHideout(move)}
+					onback={() => go({ type: 'close-hideout' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
 		{/if}
 	{:else if screen.name === 'intro'}
 		{@const lesson = findLesson(progression, screen.lessonId)}
@@ -1409,6 +1400,7 @@
 				still={isMotionReduced(profile.settings, systemPrefersReduced)}
 				{voice}
 				loadFailed={gameLoadFailed}
+				busy={gameLoading}
 				prize={prizeOfLesson(catalogue, lessonId, owned)}
 				erasingNew={isErasingNew(
 					profile.settings.errorPolicy,
@@ -1425,149 +1417,192 @@
 	{:else if screen.name === 'result' && result}
 		{@const lessonId = screen.lessonId}
 		{@const view = result}
-		<LessonResult
-			stars={view.stars}
-			summary={view.summary}
-			facts={{
-				passed: view.passed,
-				close: view.close,
-				hasOpenNext: view.hasOpenNext,
-				suggestBreak: view.suggestBreak,
-				tameKeys: view.tame,
-				worldDone: view.worldDone,
-				race: view.race,
-				asAccurateAsGhost: view.asAccurateAsGhost,
-				almost: view.almost,
-				perfect: view.summary.total > 0 && view.summary.correct === view.summary.total
-			}}
-			saveFailed={view.saveFailed}
-			tourOpened={view.tourOpened}
-			dance={lessonIds(progression).indexOf(lessonId)}
-			date={new Date()}
-			worldLessons={worldOfLesson(progression, lessonId)?.lessons.length ?? 0}
-			still={isMotionReduced(profile.settings, systemPrefersReduced)}
-			{sounds}
-			{voice}
-			rewards={view.rewards}
-			{wornIds}
-			askName={view.askName}
-			companionName={profile.companion.name}
-			suggestions={catalogue?.nameSuggestions ?? []}
-			bind:step={resultStep}
-			onwear={wear}
-			onname={nameCompanion}
-			onlater={() => (nameLater = true)}
-			onnext={playNext}
-			onreplay={() => replayLesson(lessonId)}
-			onmap={() => go({ type: 'back-to-map' })}
-			onbreak={takeBreak}
-		/>
+		{@const Later = LATER_SCREENS['result'].current}
+		{#if Later}
+			<Later
+				stars={view.stars}
+				summary={view.summary}
+				facts={{
+					passed: view.passed,
+					close: view.close,
+					hasOpenNext: view.hasOpenNext,
+					suggestBreak: view.suggestBreak,
+					tameKeys: view.tame,
+					worldDone: view.worldDone,
+					race: view.race,
+					asAccurateAsGhost: view.asAccurateAsGhost,
+					almost: view.almost,
+					perfect: view.summary.total > 0 && view.summary.correct === view.summary.total
+				}}
+				saveFailed={view.saveFailed}
+				tourOpened={view.tourOpened}
+				dance={lessonIds(progression).indexOf(lessonId)}
+				date={new Date()}
+				worldLessons={worldOfLesson(progression, lessonId)?.lessons.length ?? 0}
+				still={isMotionReduced(profile.settings, systemPrefersReduced)}
+				{sounds}
+				{voice}
+				rewards={view.rewards}
+				{wornIds}
+				askName={view.askName}
+				companionName={profile.companion.name}
+				suggestions={catalogue?.nameSuggestions ?? []}
+				bind:step={resultStep}
+				onwear={wear}
+				onname={nameCompanion}
+				onlater={() => (nameLater = true)}
+				onnext={playNext}
+				onreplay={() => replayLesson(lessonId)}
+				busy={gameLoading}
+				onmap={() => go({ type: 'back-to-map' })}
+				onbreak={takeBreak}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'story'}
 		{@const moment = screen.moments[screen.index]}
 		{#if moment}
 			{#key `${screen.index}-${moment.art}`}
-				<StoryScreen
-					{moment}
-					worldTitle={worldTitle(moment.worldId)}
-					{voice}
-					oncontinue={continueStory}
-				/>
+				{@const Later = LATER_SCREENS['story'].current}
+				{#if Later}
+					<Later
+						{moment}
+						worldTitle={worldTitle(moment.worldId)}
+						{voice}
+						oncontinue={continueStory}
+					/>
+				{:else}
+					{@render notYet()}
+				{/if}
 			{/key}
 		{/if}
 	{:else if screen.name === 'story-so-far' && story}
-		<StorySoFar
-			moments={storySoFar(story, progression, profile.progress)}
-			layout={layoutMap(
-				progression,
-				profile.progress,
-				profile.openedWorldIds,
-				profile.keptOpenLessonIds
-			)}
-			tourPrizes={tourPrizes(catalogue, owned)}
-			{voice}
-			onback={() => go({ type: 'back-to-map' })}
-		/>
+		{@const Later = LATER_SCREENS['story-so-far'].current}
+		{#if Later}
+			<Later
+				moments={storySoFar(story, progression, profile.progress)}
+				layout={layoutMap(
+					progression,
+					profile.progress,
+					profile.openedWorldIds,
+					profile.keptOpenLessonIds
+				)}
+				tourPrizes={tourPrizes(catalogue, owned)}
+				{voice}
+				onback={() => go({ type: 'back-to-map' })}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'break'}
-		<BreakScreen {voice} onreturn={() => go({ type: 'back-to-map' })} />
+		{@const Later = LATER_SCREENS['break'].current}
+		{#if Later}
+			<Later {voice} onreturn={() => go({ type: 'back-to-map' })} />
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'help-done' && helpDone}
 		{@const done = helpDone}
-		<HelpThanks
-			dance={done.dance}
-			saveFailed={done.saveFailed}
-			{voice}
-			onmap={() => go({ type: 'back-to-map' })}
-		>
-			{#snippet news()}
-				{@render rewardNews(done.rewards, false)}
-			{/snippet}
-		</HelpThanks>
+		{@const Later = LATER_SCREENS['help-done'].current}
+		{#if Later}
+			<Later
+				dance={done.dance}
+				saveFailed={done.saveFailed}
+				{voice}
+				onmap={() => go({ type: 'back-to-map' })}
+			>
+				{#snippet news()}
+					{@render rewardNews(done.rewards, false)}
+				{/snippet}
+			</Later>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'free-intro' && freeWorld}
-		<FreeIntro
-			games={gameOptions(freeWorld)}
-			gameId={selectedGame(freeWorld, profile.lastGameByWorld)?.id ?? ''}
-			loadFailed={gameLoadFailed}
-			onplay={startFree}
-			onback={() => go({ type: 'back-to-map' })}
-		/>
+		{@const Later = LATER_SCREENS['free-intro'].current}
+		{#if Later}
+			<Later
+				games={gameOptions(freeWorld)}
+				gameId={selectedGame(freeWorld, profile.lastGameByWorld)?.id ?? ''}
+				loadFailed={gameLoadFailed}
+				busy={gameLoading}
+				onplay={startFree}
+				onback={() => go({ type: 'back-to-map' })}
+			/>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{:else if screen.name === 'free-done' && freeDone}
 		{@const done = freeDone}
-		<HelpThanks
-			title={m.play_free_done()}
-			dance={done.dance}
-			saveFailed={done.saveFailed}
-			{voice}
-			onmap={() => go({ type: 'back-to-map' })}
-		>
-			{#snippet news()}
-				{@render rewardNews(done.rewards, false)}
-			{/snippet}
-		</HelpThanks>
+		{@const Later = LATER_SCREENS['help-done'].current}
+		{#if Later}
+			<Later
+				title={m.play_free_done()}
+				dance={done.dance}
+				saveFailed={done.saveFailed}
+				{voice}
+				onmap={() => go({ type: 'back-to-map' })}
+			>
+				{#snippet news()}
+					{@render rewardNews(done.rewards, false)}
+				{/snippet}
+			</Later>
+		{:else}
+			{@render notYet()}
+		{/if}
 	{/if}
 
 	<!--
 		Outside the chain of screens: a game paused for the settings stays mounted, hidden, and comes
 		back as it was when they close.
 	-->
-	{#if profile && progression}
+	{#if profile && gameProfile && progression}
 		{@const settingsOver = screen.name === 'settings'}
 		{@const shown = settingsOver && screen.name === 'settings' ? screen.back : screen}
 		{#if shown.name === 'game'}
 			{@const lessonId = shown.lessonId}
 			<div hidden={settingsOver}>
 				{@render playing(
-					profile,
-					guideFor(profile, lessonId, gameSupport),
-					(outcome) => finishGame(lessonId, outcome),
+					gameProfile,
+					guideFor(gameProfile, lessonId, gameSupport),
+					(outcome) => void keepLesson(lessonId, outcome),
+					() => showLessonResult(lessonId),
 					settingsOver,
-					fadedFor(profile, lessonId),
+					fadedFor(gameProfile, lessonId),
 					errorPolicyFor(profile.settings.errorPolicy, progression, lessonId)
 				)}
 			</div>
 		{:else if shown.name === 'help-game' && helpRun}
 			<div hidden={settingsOver}>
 				{@render playing(
-					profile,
-					guideFor(profile, helpRun.lessonId),
-					finishHelp,
+					gameProfile,
+					guideFor(gameProfile, helpRun.lessonId),
+					(outcome) => void keepHelp(outcome),
+					showThanks,
 					settingsOver,
-					fadedFor(profile, helpRun.lessonId),
+					fadedFor(gameProfile, helpRun.lessonId),
 					errorPolicyFor(profile.settings.errorPolicy, progression, helpRun.lessonId)
 				)}
 			</div>
 		{:else if shown.name === 'free-game'}
 			<div hidden={settingsOver}>
 				{@render playing(
-					profile,
-					freeGuideFor(profile),
-					finishFree,
+					gameProfile,
+					freeGuideFor(gameProfile),
+					(outcome) => void keepFree(outcome),
+					showThanks,
 					settingsOver,
-					freeFadedFor(profile),
+					freeFadedFor(gameProfile),
 					errorPolicyFor(profile.settings.errorPolicy, progression)
 				)}
 			</div>
 		{/if}
 	{/if}
 </main>
+{#if startsGames}
+	<LoadingNotice loading={gameLoading} />
+{/if}
 
 <style>
 	main {

@@ -8,6 +8,7 @@ import {
 	createGame,
 	exerciseMetrics,
 	exerciseOutcome,
+	isTypedToTheEnd,
 	reduce,
 	type GameAction,
 	type GameState
@@ -73,6 +74,17 @@ describe('createGame', () => {
 
 	it('refuses an exercise without group', () => {
 		expect(() => createGame([], 'retry')).toThrow(RangeError);
+	});
+});
+
+describe('isTypedToTheEnd', () => {
+	it('is true from the last character on, before the last reward is over', () => {
+		const first = typeText(createGame(['fj', 'jf'], 'retry', { finale: true }), 'fj');
+		expect(isTypedToTheEnd(first)).toBe(false);
+		const last = typeText(play(first, [{ type: 'advance' }]), 'jf');
+		expect(last.phase).toBe('celebrating');
+		expect(isTypedToTheEnd(last)).toBe(true);
+		expect(isTypedToTheEnd(play(last, [{ type: 'advance' }]))).toBe(true);
 	});
 });
 

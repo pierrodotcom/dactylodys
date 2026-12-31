@@ -3,7 +3,7 @@
 	import DrawingArt from './DrawingArt.svelte';
 	import Figure from './Figure.svelte';
 	import { PENCIL } from './scenery';
-	import { DRAWINGS } from './shapes';
+	import { drawingAt } from './shapes';
 
 	/** The sheet leans a little; the 200 x 200 box of the drawing sits on it. */
 	const SHEET_PLACE = 'rotate(-4 50 50)';
@@ -17,7 +17,7 @@
 		<rect class="shadow" x="9" y="7" width="82" height="88" rx="3" />
 		<rect class="paper" x="7" y="5" width="82" height="88" rx="3" />
 		<g transform={PICTURE_PLACE}>
-			<DrawingArt picture={DRAWINGS[0]} share={1} colored={true} still={true} />
+			<DrawingArt picture={drawingAt(0)} share={1} colored={true} still={true} />
 		</g>
 		<path class="tape" d="M-11 -3.5L11 -3.5L11 3.5L-11 3.5Z" transform={TAPE_PLACE} />
 	</g>

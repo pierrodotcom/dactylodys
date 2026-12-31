@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
 	createProfile,
 	PROFILE_SCHEMA_VERSION,
@@ -194,6 +194,49 @@ describe('IndexedDB profile store', () => {
 
 		expect(await game.update('a', (current) => withGamePlayed(current, 'rocket'))).toBeNull();
 		expect(await getRaw(databaseName, 'a')).toBeUndefined();
+	});
+
+	describe('when the browser cuts its connection', () => {
+		/** The connections opened by the store, as the browser holds them. */
+		function watchConnections() {
+			const opened: IDBDatabase[] = [];
+			const open = indexedDB.open.bind(indexedDB);
+			const spy = vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
+				const request = open(name, version);
+				request.addEventListener('success', () => opened.push(request.result));
+				return request;
+			});
+			onTestFinished(() => spy.mockRestore());
+			return opened;
+		}
+
+		it.each([
+			['says so', true],
+			['says nothing', false]
+		])('opens another one and keeps the next change (the browser %s)', async (_label, told) => {
+			const opened = watchConnections();
+			const store = createIndexedDbProfileStore({ databaseName: freshDatabaseName() });
+			await store.save(profile);
+			const [database] = opened;
+			database?.close();
+			if (told) database?.onclose?.(new Event('close'));
+
+			await store.update('a', (current) => withGamePlayed(current, 'rocket'));
+
+			expect(await store.get('a')).toEqual(withGamePlayed(profile, 'rocket'));
+			expect(opened).toHaveLength(2);
+		});
+
+		it('leaves the new connection alone when the old one says late that it was closed', async () => {
+			const opened = watchConnections();
+			const store = createIndexedDbProfileStore({ databaseName: freshDatabaseName() });
+			await store.save(profile);
+			opened[0]?.close();
+			await store.get('a');
+			opened[0]?.onclose?.(new Event('close'));
+			await store.get('a');
+			expect(opened).toHaveLength(2);
+		});
 	});
 
 	it('reopens its connection after close', async () => {

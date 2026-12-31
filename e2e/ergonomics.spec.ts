@@ -1,6 +1,5 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 import type { StarCount } from '../src/lib/engine/progression/types';
-import { seededRng } from '../src/lib/engine/progression/test-support';
 import { GAMES } from '../src/lib/games/registry';
 import { updateSettings, withAdultWords, withGhost } from '../src/lib/state/profile';
 import type { Profile, SessionRecord } from '../src/lib/state/types';
@@ -17,6 +16,7 @@ import {
 	passReward,
 	readJson,
 	reloadPage,
+	seedExercises,
 	setRewards,
 	throughStory
 } from './support';
@@ -653,16 +653,6 @@ async function startDevGame(
 	}
 	await button(page, message('dev_games_play')).click();
 	await expectGroup(page);
-}
-
-/** Makes the exercises of the page the same at every run. */
-async function seedExercises(page: Page, seed: number) {
-	await page.evaluate(
-		([source, value]) => {
-			Math.random = new Function(`return (${source})`)()(value);
-		},
-		[seededRng.toString(), seed] as const
-	);
 }
 
 /** Opens the game of the lesson, race on, with the exercise of this seed. */

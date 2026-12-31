@@ -269,6 +269,11 @@ export function completedCount(state: GameState): number {
 	return state.phase === 'typing' ? state.groupIndex : state.groupIndex + 1;
 }
 
+/** Every group is typed: only the last reward, and maybe a final picture, are still to come. */
+export function isTypedToTheEnd(state: GameState): boolean {
+	return state.finished.length === state.groups.length;
+}
+
 /** Metrics of the whole exercise, once every group has been typed. */
 export function exerciseMetrics(state: GameState): SessionMetrics {
 	return combineMetrics(state.finished);

@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { onMount, type Component } from 'svelte';
-	import { STORY_ART_HEIGHT, STORY_ART_WIDTH, storyArtGroup, type StoryArtGroup } from './art-ids';
-	import { isMotionReduced, storyPhases, type StoryPhase, type StoryPictureSize } from './phase';
-	import CircuitArt from './art/CircuitArt.svelte';
-	import DinosaursArt from './art/DinosaursArt.svelte';
-	import KitchenArt from './art/KitchenArt.svelte';
-	import PostArt from './art/PostArt.svelte';
-	import SpaceArt from './art/SpaceArt.svelte';
-	import ZooArt from './art/ZooArt.svelte';
+	import { onMount } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { STORY_DRAWINGS } from './drawings';
+	import { STORY_ART_HEIGHT, STORY_ART_WIDTH, storyArtGroup } from './art-ids';
+	import {
+		isMotionReduced,
+		storyPhases,
+		type MotionRoot,
+		type StoryPhase,
+		type StoryPictureSize
+	} from './phase';
 
 	interface Props {
 		/** `StoryMoment.art`. */
@@ -18,32 +20,25 @@
 		phase?: StoryPhase;
 	}
 
-	const DRAWINGS: Readonly<Record<StoryArtGroup, Component<{ art: string; phase: StoryPhase }>>> = {
-		dinosaurs: DinosaursArt,
-		kitchen: KitchenArt,
-		zoo: ZooArt,
-		space: SpaceArt,
-		circuit: CircuitArt,
-		post: PostArt
-	};
 	const CORNER = 6;
 
 	let { art, size = 'large', phase }: Props = $props();
 
-	// Read once mounted, as prerendered pages know nothing of it. In calm motion the style sheet
-	// already shows `after` at once (app.css); this only spares drawing `before` under it.
-	let still = $state(false);
+	// The root is read once mounted, as prerendered pages know nothing of it; the setting of the
+	// system is followed. In calm motion the style sheet already shows `after` at once (app.css);
+	// this only spares drawing `before` under it.
+	let root = $state.raw<MotionRoot | null>(null);
 	onMount(() => {
-		still = isMotionReduced(
-			document.documentElement,
-			matchMedia('(prefers-reduced-motion: reduce)').matches
-		);
+		root = document.documentElement;
 	});
+	const still = $derived(root !== null && isMotionReduced(root, prefersReducedMotion.current));
 
 	const uid = $props.id();
 	const clipId = `story-page-${uid}`;
 	const group = $derived(storyArtGroup(art));
-	const Drawing = $derived(group === undefined ? undefined : DRAWINGS[group]);
+	const drawing = $derived(group === undefined ? undefined : STORY_DRAWINGS[group]);
+	const Drawing = $derived(drawing?.current);
+	$effect(() => void drawing?.load());
 	const phases = $derived(phase === undefined ? storyPhases(size, still) : [phase]);
 </script>
 
@@ -61,20 +56,23 @@
 		</clipPath>
 	</defs>
 	<g clip-path="url(#{clipId})">
-		<!-- Keyed by the picture too: another picture in the same place fades again. `after` covers
-			`before` with its own paper as it fades in, so what stays is never dimmed. -->
-		{#each phases as shown (`${art}-${shown}`)}
-			<g
-				class="state"
-				data-story-phase={shown}
-				data-story-change={(shown === 'after' && phases.length > 1) || undefined}
-			>
-				<rect class="paper" width={STORY_ART_WIDTH} height={STORY_ART_HEIGHT} />
-				{#if Drawing}
+		<!-- The blank page until its drawing is there: the change the story tells starts with it. -->
+		{#if Drawing}
+			<!-- Keyed by the picture too: another picture in the same place fades again. `after` covers
+				`before` with its own paper as it fades in, so what stays is never dimmed. -->
+			{#each phases as shown (`${art}-${shown}`)}
+				<g
+					class="state"
+					data-story-phase={shown}
+					data-story-change={(shown === 'after' && phases.length > 1) || undefined}
+				>
+					<rect class="paper" width={STORY_ART_WIDTH} height={STORY_ART_HEIGHT} />
 					<Drawing {art} phase={shown} />
-				{/if}
-			</g>
-		{/each}
+				</g>
+			{/each}
+		{:else}
+			<rect class="paper" width={STORY_ART_WIDTH} height={STORY_ART_HEIGHT} />
+		{/if}
 	</g>
 	<rect class="edge" width={STORY_ART_WIDTH} height={STORY_ART_HEIGHT} rx={CORNER} />
 </svg>

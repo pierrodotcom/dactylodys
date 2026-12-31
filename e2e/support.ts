@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
 import type { ProgressState, StarCount } from '../src/lib/engine/progression/types';
+import { seededRng } from '../src/lib/engine/progression/test-support';
 import { createProfile, markCalibrated, withProgress } from '../src/lib/state/profile';
 import { createIndexedDbProfileStore } from '../src/lib/state/stores';
 import { asVersion1, asVersion2, asVersion4, asVersion14 } from '../src/lib/state/test-support';
@@ -489,5 +490,24 @@ export async function storedRecord(
 			}
 		},
 		{ databaseName: snapshot.name, storeName: holder.name, id: profile.id }
+	);
+}
+
+/** With a clock installed: time goes by with a child who is there, or the game pauses by itself. */
+export async function stayAtTheKeyboard(page: Page, minutes: number) {
+	const SIGN_EVERY_S = 50;
+	for (let passed = 0; passed < minutes * 60; passed += SIGN_EVERY_S) {
+		await page.clock.fastForward(SIGN_EVERY_S * 1000);
+		await page.keyboard.press('Shift');
+	}
+}
+
+/** Makes the exercises drawn from now on the same at every run (L-204). */
+export async function seedExercises(page: Page, seed: number) {
+	await page.evaluate(
+		([source, value]) => {
+			Math.random = new Function(`return (${source})`)()(value);
+		},
+		[seededRng.toString(), seed] as const
 	);
 }

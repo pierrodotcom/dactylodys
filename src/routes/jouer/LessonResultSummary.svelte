@@ -46,6 +46,8 @@
 		voice: VoicePlayer;
 		onnext: () => void;
 		onreplay: () => void;
+		/** A game is on its way: its button, busy, asks for nothing more. */
+		busy?: boolean;
 		onmap: () => void;
 		onbreak: () => void;
 	}
@@ -65,6 +67,7 @@
 		voice,
 		onnext,
 		onreplay,
+		busy = false,
 		onmap,
 		onbreak
 	}: Props = $props();
@@ -229,7 +232,7 @@
 				{:else if action === 'next'}
 					<Button {variant} onclick={onnext}>{m.play_result_next()}</Button>
 				{:else if tameSentence}
-					<Button {variant} onclick={onreplay} data-result-replay>
+					<Button {variant} onclick={onreplay} aria-disabled={busy || undefined} data-result-replay>
 						<span class="tame"
 							>{tameSentence.before}{#each tameSentence.keys as part, index (index)}{#if part.key}<kbd
 										class="key">{part.text}</kbd
@@ -237,7 +240,9 @@
 						>
 					</Button>
 				{:else}
-					<Button {variant} onclick={onreplay} data-result-replay>{m.play_result_replay()}</Button>
+					<Button {variant} onclick={onreplay} aria-disabled={busy || undefined} data-result-replay
+						>{m.play_result_replay()}</Button
+					>
 				{/if}
 			{/each}
 		</div>

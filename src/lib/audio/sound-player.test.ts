@@ -144,8 +144,9 @@ describe('createSoundPlayer', () => {
 		expect(param?.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, 10 + (note?.duration ?? 0));
 	});
 
-	it('resumes a suspended context', () => {
-		const context = fakeContext('suspended');
+	// `interrupted`: an iPhone or an iPad after a call, or once its screen was locked.
+	it.each(['suspended', 'interrupted'])('resumes a context that is %s', (state) => {
+		const context = fakeContext(state);
 		const player = createSoundPlayer({ isEnabled: () => true, createContext: () => context });
 		player.play('correct');
 		expect(context.resume).toHaveBeenCalledTimes(1);

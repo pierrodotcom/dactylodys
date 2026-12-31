@@ -19,6 +19,7 @@ import {
 	readJson,
 	reloadPage,
 	setRewards,
+	stayAtTheKeyboard,
 	storedRecord,
 	throughResult,
 	throughStory
@@ -478,7 +479,7 @@ test.describe('result in steps', () => {
 				await page.locator('button[data-proposed]').click();
 				const group = await currentGroup(page);
 				await page.keyboard.type(group.slice(0, 1));
-				await page.clock.fastForward(`${playRules.sessionLengths.normal.clockMinutes + 1}:00`);
+				await stayAtTheKeyboard(page, playRules.sessionLengths.normal.clockMinutes + 1);
 				await page.keyboard.type(group.slice(1));
 				await typeToResult(page);
 				await throughResult(page);

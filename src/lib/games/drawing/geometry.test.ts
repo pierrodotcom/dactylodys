@@ -10,9 +10,11 @@ import {
 	subpaths,
 	visiblePieces
 } from './geometry';
-import { DRAWINGS, paintOrder } from './shapes';
+import { DRAWING_COUNT, drawingAt, paintOrder } from './shapes';
 
 const SQUARE = 'M0 0L10 0L10 10L0 10Z';
+
+const DRAWINGS = Array.from({ length: DRAWING_COUNT }, (_, index) => drawingAt(index));
 
 describe('paths of the drawings', () => {
 	it('refuse relative commands and arcs, which could not be moved', () => {

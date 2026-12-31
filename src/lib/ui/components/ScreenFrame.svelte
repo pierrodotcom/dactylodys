@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	/**
+	 * The title of the screen: a screen that opens on a button gives it as the description of that
+	 * button (`aria-describedby`), so that a screen reader says where the child is (audit N-09).
+	 */
+	export const SCREEN_TITLE_ID = 'screen-title';
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { focusOnMount } from '$lib/ui/focus';
@@ -35,9 +43,9 @@
 
 <section class="frame" data-wide={wide || undefined}>
 	{#if focusHeading}
-		<h1 tabindex="-1" {@attach focusOnMount}>{title}</h1>
+		<h1 id={SCREEN_TITLE_ID} tabindex="-1" {@attach focusOnMount}>{title}</h1>
 	{:else}
-		<h1>{title}</h1>
+		<h1 id={SCREEN_TITLE_ID}>{title}</h1>
 	{/if}
 	<!--
 		Shown above the title, but after it for the keyboard: from the title the screen opens on,

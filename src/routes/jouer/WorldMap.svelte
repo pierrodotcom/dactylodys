@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import type { VoicePlayer } from '$lib/audio/voice-types';
 	import type { ProgressionDefinition } from '$lib/engine/progression/types';
 	import type { Profile } from '$lib/state/types';
@@ -8,7 +9,7 @@
 	import Button from '$lib/ui/components/Button.svelte';
 	import Companion from '$lib/ui/components/Companion.svelte';
 	import ListenButton from '$lib/ui/components/ListenButton.svelte';
-	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
+	import ScreenFrame, { SCREEN_TITLE_ID } from '$lib/ui/components/ScreenFrame.svelte';
 	import Stars from '$lib/ui/components/Stars.svelte';
 	import TrophyArt from '$lib/ui/companion/TrophyArt.svelte';
 	import { isInView, revealInView } from '$lib/ui/focus';
@@ -43,6 +44,8 @@
 		voice: VoicePlayer;
 		onopen: (lessonId: string) => void;
 		onhelp: () => void;
+		/** A game is on its way: its button, busy, asks for nothing more. */
+		busy?: boolean;
 		/** Opens the travel notebook; absent when the progression has no story. */
 		onstory?: () => void;
 		/** Opens the free practice of the words of the adult; absent without any word. */
@@ -61,6 +64,7 @@
 		voice,
 		onopen,
 		onhelp,
+		busy = false,
 		onstory,
 		onfree,
 		onchangeplayer,
@@ -133,11 +137,9 @@
 
 	/** Shown, and allowed to walk, once it stands somewhere: it never walks in from a corner. */
 	let placed = $state(false);
-	let systemPrefersReduced = $state(false);
-	const still = $derived(isMotionReduced(profile.settings, systemPrefersReduced));
+	const still = $derived(isMotionReduced(profile.settings, prefersReducedMotion.current));
 
 	onMount(() => {
-		systemPrefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		// The bubble of a help quest keeps the focus it has; otherwise the proposed lesson takes it.
 		if (!asking && companionId !== null) lessonButtons[companionId]?.focus({ preventScroll: true });
 	});
@@ -228,7 +230,7 @@
 						<kbd id="help-key" class="key lost-key" data-help-key>{helpKey}</kbd>
 					</div>
 					<div class="help-actions">
-						<Button onclick={onhelp}>{m.play_help_yes()}</Button>
+						<Button onclick={onhelp} aria-disabled={busy || undefined}>{m.play_help_yes()}</Button>
 						<Button variant="secondary" onclick={postponeHelp}>{m.play_help_later()}</Button>
 					</div>
 				</section>
@@ -319,6 +321,7 @@
 											type="button"
 											class="node"
 											tabindex={lesson.id === companionId ? 0 : -1}
+											aria-describedby={lesson.id === layout.focusId ? SCREEN_TITLE_ID : undefined}
 											bind:this={lessonButtons[lesson.id]}
 											onclick={() => onopen(lesson.id)}
 											onfocus={() => (chosenId = lesson.id)}
