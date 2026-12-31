@@ -365,7 +365,7 @@ export function generateExercise(
 	// A grand tour goes over the keys of its world with words and phrases only (ADR-075, choice 3).
 	if (lesson.tour !== undefined) return generateTourExercise(progression, lesson, rng, context);
 
-	const { progress } = context;
+	const { progress, aid } = context;
 	// What a detour brought is asked of the child who passed it, and of no other.
 	const learned = [
 		...learnedChars(progression, lessonId),
@@ -534,13 +534,26 @@ export function generateExercise(
 	// The end of the exercise: the lesson's text, else its story phrase when one is due.
 	const text = dueText(progression, lessonId, learned, context);
 	const story =
-		text === undefined ? dueStoryPhrase(progression, lessonId, learned, context) : undefined;
+		text === undefined && aid === undefined
+			? dueStoryPhrase(progression, lessonId, learned, context)
+			: undefined;
 	const ending = text ?? (story === undefined ? undefined : [story]);
 	const endingGraphemes = (ending ?? []).flatMap((group) => toGraphemes(group));
 	// Without a slack, the ending and what comes before it keep to the target length.
 	const endingLength = endingGraphemes.length;
 	const endingRoom =
 		ending === undefined ? 0 : lesson.targetLength + (lengthSlack ?? 0) - endingLength;
+	/**
+	 * Most graphemes of an aided play: the length of the lesson, its text included when it ends with
+	 * one, and the slack. Any other play only follows the target length.
+	 */
+	const mostGraphemes =
+		aid === undefined
+			? Number.POSITIVE_INFINITY
+			: Math.max(
+					lesson.targetLength,
+					(lesson.warmUp ?? []).flatMap((group) => toGraphemes(group)).length + endingLength
+				) + (lengthSlack ?? 0);
 	const groups: string[] = [];
 	const asked = new Map<string, number>();
 	let total = 0;
@@ -571,7 +584,9 @@ export function generateExercise(
 			: weakCharsOf(
 					progress,
 					learned.filter((char) => (holders.get(char) ?? 0) >= MIN_REVIEW_WORDS),
-					weakRules
+					aid === undefined
+						? weakRules
+						: { ...weakRules, maxChars: Math.min(weakRules.maxChars, aid.reviewedChars) }
 				);
 	const capitalsWanted = lesson.unlocks.includes('uppercase') ? (rules.uppercaseMinCount ?? 0) : 0;
 	const endingCapitals = endingGraphemes.filter(isCapital).length;
@@ -585,6 +600,8 @@ export function generateExercise(
 	const minCount = lesson.warmUp === undefined ? newCharMinCount : 0;
 	// A warm-up made of words is longer than suites: what the story phrase holds counts for it.
 	const countsEnding = wordWarmUp !== undefined && !lesson.newChars.includes(LINE_BREAK);
+	/** An aided play has no room left for its warm-up: every new character was asked already. */
+	let warmUpFull = false;
 	const askedOf = (char: string): number =>
 		(asked.get(char) ?? 0) + (countsEnding ? countIn(endingGraphemes, char) : 0);
 
@@ -666,9 +683,10 @@ export function generateExercise(
 		const pieces: string[] = [];
 		const picked: string[] = [];
 		let last = lastWord;
+		let room = mostGraphemes - total - endingLength;
 		while (pieces.length < perGroup && (needs.size > 0 || capitals > 0)) {
 			const item = pickPracticeWord(
-				practicePool,
+				practicePool.filter((word) => word.graphemes.length <= room),
 				needs.size > 0
 					? (word) => density(word, needs)
 					: (word) => (capitalOf(word.graphemes[0], known) === undefined ? 0 : 1),
@@ -689,6 +707,7 @@ export function generateExercise(
 			pieces.push(upper ?? item.text);
 			picked.push(item.text);
 			last = item.text;
+			room -= item.graphemes.length + 1;
 			for (const grapheme of toGraphemes(upper ?? item.text)) {
 				const count = needs.get(grapheme);
 				if (count === undefined) continue;
@@ -710,7 +729,7 @@ export function generateExercise(
 
 	while (groups.length < lesson.groupCount) {
 		// Warm-up: groups that hold the new characters open the exercise until each was asked enough.
-		const lacking = lesson.newChars.filter((char) => askedOf(char) < minCount);
+		const lacking = warmUpFull ? [] : lesson.newChars.filter((char) => askedOf(char) < minCount);
 		const previous = groups[groups.length - 1];
 		let accepted: Candidate | undefined = lacking.length === 0 ? buildReview(previous) : undefined;
 
@@ -742,6 +761,14 @@ export function generateExercise(
 			}
 			if (accepted === undefined) {
 				throw new Error(`Lesson ${lessonId}: cannot build two different consecutive groups`);
+			}
+			if (
+				lacking.length > 0 &&
+				missing.length === 0 &&
+				toGraphemes(accepted.text).length > mostGraphemes - total - endingLength
+			) {
+				warmUpFull = true;
+				continue;
 			}
 		}
 
@@ -822,8 +849,9 @@ export function generateExercise(
 	let whole = wholeWanted === 0 ? 0 : groups.filter((group) => isWhole(toGraphemes(group))).length;
 	while (whole < wholeWanted && groups.length < (rules.maxGroupCount ?? lesson.groupCount)) {
 		const item =
-			drawNew(phrases, fresh, lesson.targetLength, (phrase) => isWhole(phrase.graphemes)) ??
-			drawNew(phrases, fresh, Number.POSITIVE_INFINITY, (phrase) => isWhole(phrase.graphemes));
+			drawNew(phrases, fresh, Math.min(lesson.targetLength, mostGraphemes - length), (phrase) =>
+				isWhole(phrase.graphemes)
+			) ?? drawNew(phrases, fresh, mostGraphemes - length, (phrase) => isWhole(phrase.graphemes));
 		if (item === undefined) break;
 		const at = endingFrom ?? groups.length;
 		groups.splice(at, 0, item.text);

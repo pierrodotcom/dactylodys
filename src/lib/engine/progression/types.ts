@@ -535,6 +535,17 @@ export interface ExerciseContext {
 	 * median. Absent or too few: the length of the lesson.
 	 */
 	readonly paces?: readonly number[];
+	/** The play is aided (`aidedContext`): shorter and simpler than the lesson, never longer. */
+	readonly aid?: ExerciseAid;
+}
+
+/**
+ * What an aided play leaves out (audit D-03): it never ends with a story phrase, reviews fewer weak
+ * keys, and never runs past the length of its lesson and `ProgressionRules.lengthSlack`.
+ */
+export interface ExerciseAid {
+	/** Weak keys reviewed at most, whatever `WeakCharRules.maxChars` says; 0: none. */
+	readonly reviewedChars: number;
 }
 
 /** What a mini-game receives: short targets typed one after the other. */

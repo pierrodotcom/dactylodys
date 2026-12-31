@@ -17,6 +17,8 @@ export interface SupportRules {
 	readonly closeMargin: number;
 	/** Highest level of the words, phrases and texts of an aided play. */
 	readonly wordLevel: WordLevel;
+	/** Weak keys an aided play reviews at most: fewer things at once than an ordinary play. */
+	readonly reviewedChars: number;
 }
 
 /** `aided`: the hand shows every key, the simplest words, never longer than the lesson. */
@@ -53,11 +55,17 @@ export function supportLevel(
 /**
  * What an aided play draws from: the simplest words, phrases and texts (never harder than the
  * context allowed), and the length of the lesson, whatever the pace of the child: the help wins over
- * an exercise that grows with the pace (ADR-084).
+ * an exercise that grows with the pace (ADR-084), over its story phrase and over most of the review
+ * (audit D-03).
  */
 export function aidedContext(context: ExerciseContext, rules: SupportRules): ExerciseContext {
 	const maxLevel = Math.min(context.maxLevel ?? rules.wordLevel, rules.wordLevel) as WordLevel;
-	return { ...context, maxLevel, paces: undefined };
+	return {
+		...context,
+		maxLevel,
+		paces: undefined,
+		aid: { reviewedChars: rules.reviewedChars }
+	};
 }
 
 /** Whether a play under the accuracy that opens the next lesson stopped within `closeMargin` of it. */

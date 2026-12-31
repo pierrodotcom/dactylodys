@@ -8,6 +8,7 @@
 	"support": {
 		"afterFailedPlays": 2,
 		"closeMargin": 3,
-		"wordLevel": 1
+		"wordLevel": 1,
+		"reviewedChars": 1
 	}
 }

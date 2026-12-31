@@ -9,7 +9,7 @@ import {
 } from './support';
 import type { ExerciseContext, ProgressionRules } from './types';
 
-const RULES: SupportRules = { afterFailedPlays: 2, closeMargin: 3, wordLevel: 1 };
+const RULES: SupportRules = { afterFailedPlays: 2, closeMargin: 3, wordLevel: 1, reviewedChars: 1 };
 const PROGRESSION_RULES: ProgressionRules = {
 	unlockAccuracy: 80,
 	starThresholds: [80, 90, 95],
@@ -95,6 +95,7 @@ describe('aidedContext', () => {
 		expect(aided.maxWordLength).toBe(7);
 		expect(aided.themeId).toBe('animaux');
 		expect(aided.ageBand).toBe('10-12');
+		expect(aided.aid).toEqual({ reviewedChars: 1 });
 	});
 
 	it('never allows harder words than the context it is given', () => {

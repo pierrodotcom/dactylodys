@@ -262,6 +262,7 @@ export function generateTourExercise(
 	if (lesson.tour === undefined || tourRules === undefined) {
 		throw new RangeError(`Lesson ${lesson.id}: not a grand tour`);
 	}
+	const { aid } = context;
 	const progress = context.progress ?? emptyProgress();
 	const learned = [
 		...learnedChars(progression, lesson.id),
@@ -292,7 +293,9 @@ export function generateTourExercise(
 			: weakCharsOf(
 					progress,
 					learned.filter((char) => (holders.get(char) ?? 0) >= MIN_REVIEW_WORDS),
-					weakRules
+					aid === undefined
+						? weakRules
+						: { ...weakRules, maxChars: Math.min(weakRules.maxChars, aid.reviewedChars) }
 				);
 	const owed: Needs = {
 		lacking: new Map(reviewed.map((char) => [char, weakRules?.minCount ?? 0])),
@@ -485,13 +488,18 @@ export function generateTourExercise(
 		return any === undefined ? [] : [any];
 	};
 
+	const base = lesson.targetLength + slack;
 	// First the weak keys of the child, by short words side by side as the groups left require:
-	// every play reviews them, whatever the length it takes.
+	// every play reviews them, whatever the length it takes; an aided play, as long as it has room.
 	while (lacks(owed) && groups.length < lesson.groupCount) {
 		const slots = lesson.groupCount - groups.length;
 		const owing = [...owed.lacking.values()].reduce((sum, need) => sum + Math.max(0, need), 0);
 		const count = known.has(SPACE) ? Math.max(wordsPerGroup, Math.ceil(owing / slots)) : 1;
-		const pieces = wordsGroup(count, Number.POSITIVE_INFINITY, owed);
+		const pieces = wordsGroup(
+			count,
+			aid === undefined ? Number.POSITIVE_INFINITY : base - length,
+			owed
+		);
 		if (pieces.length === 0) break;
 		record(pieces);
 	}
@@ -504,7 +512,6 @@ export function generateTourExercise(
 
 	// Then the keys of the world, round after round, one entry a group as in its other lessons. The
 	// whole phrase owed comes last: room and a group are kept for one that holds a key of the world.
-	const base = lesson.targetLength + slack;
 	const holdingKey = wholes.filter((entry) => keys.some((char) => entry.counts.has(char)));
 	const finals = holdingKey.length > 0 ? holdingKey : wholes;
 	const shortestFinal = Math.min(...finals.map((entry) => entry.graphemes.length));
@@ -524,7 +531,7 @@ export function generateTourExercise(
 		// Any of those that fit, for variety: a whole phrase is long, its keys are few anyway.
 		const phrase = drawAny(
 			finals,
-			Math.max(base - length, shortestFinal),
+			aid === undefined ? Math.max(base - length, shortestFinal) : base - length,
 			new Set(groups.slice(-1))
 		);
 		if (phrase === undefined) break;

@@ -1,10 +1,28 @@
 import { readFileSync } from 'node:fs';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { parsePhraseBank, parseTextBank, parseWordBank, usableWordCuts } from './banks';
+import { toGraphemes } from '../graphemes';
+import {
+	lessonTexts,
+	parsePhraseBank,
+	parseTextBank,
+	parseWordBank,
+	storyPhrases,
+	textGroups,
+	typableTexts,
+	usableWordCuts
+} from './banks';
 import { findLesson, learnedChars, parseProgression } from './definition';
 import { generateExercise } from './exercise';
+import { parseResultRules } from './result-rules';
+import { aidedContext } from './support';
 import { seededRng } from './test-support';
-import type { ExerciseContext, ProgressionDefinition, ProgressState } from './types';
+import type {
+	ExerciseContext,
+	LessonDefinition,
+	ProgressionDefinition,
+	ProgressState
+} from './types';
 
 /*
  * What the audit of December 2026 asks of the shipped lessons and banks (« Des parties plus
@@ -17,11 +35,9 @@ function readJson(path: string): unknown {
 
 const PROGRESSION = parseProgression(readJson('progression/azerty-decouverte.json'));
 const WORDS = parseWordBank(readJson('words/base.json'));
-const BANKS: ExerciseContext = {
-	words: WORDS,
-	phrases: parsePhraseBank(readJson('phrases/base.json')),
-	texts: parseTextBank(readJson('texts/base.json'))
-};
+const PHRASES = parsePhraseBank(readJson('phrases/base.json'));
+const TEXTS = parseTextBank(readJson('texts/base.json'));
+const BANKS: ExerciseContext = { words: WORDS, phrases: PHRASES, texts: TEXTS };
 const YOUNGER: ExerciseContext = { ...BANKS, ageBand: '8-9', maxLevel: 2 };
 
 function progressWith(
@@ -91,5 +107,74 @@ describe('review of the weak keys, on the shipped words (D-02)', () => {
 		['fr.lesson.yak-y-x', 'b']
 	])('never brings one word back over and over in %s for « %s »', (lessonId, char) => {
 		expect(mostRepeated(PROGRESSION, lessonId, char)).toBeLessThanOrEqual(0.03);
+	});
+});
+
+describe('an aided play is never longer than its lesson (D-03)', () => {
+	const LESSONS = PROGRESSION.worlds.flatMap((world) => world.lessons);
+	const SUPPORT = parseResultRules(
+		JSON.parse(readFileSync('content/common/result-rules.json', 'utf8'))
+	).support;
+	const length = (groups: readonly string[]) =>
+		groups.reduce((sum, group) => sum + toGraphemes(group).length, 0);
+
+	/** What the lesson asks: its target, or its text and its written warm-up when they are longer. */
+	function lessonLength(lesson: LessonDefinition, plays: number): number {
+		const texts = typableTexts(
+			lessonTexts(TEXTS, lesson.id, '8-9'),
+			learnedChars(PROGRESSION, lesson.id)
+		).filter((text) => text.level === 1);
+		const text = texts[plays % Math.max(1, texts.length)];
+		return Math.max(
+			lesson.targetLength,
+			length(lesson.warmUp ?? []) + (text === undefined ? 0 : length(textGroups(text)))
+		);
+	}
+
+	it.each(LESSONS.map((lesson) => [lesson.id, lesson] as const))('%s', (lessonId, lesson) => {
+		const slack = PROGRESSION.rules.lengthSlack ?? 0;
+		const learned = learnedChars(PROGRESSION, lessonId);
+		const stories = new Set(storyPhrases(PHRASES, lessonId).map((phrase) => phrase.text));
+		fc.assert(
+			fc.property(
+				fc.nat(),
+				fc.nat({ max: 7 }),
+				fc.array(fc.constantFrom(...learned), { maxLength: 4 }),
+				(seed, plays, weakKeys) => {
+					const progress = progressWith(
+						lessonId,
+						plays,
+						Object.fromEntries(weakKeys.map((char) => [char, 0.5]))
+					);
+					const context = aidedContext(
+						{ ...YOUNGER, maxLevel: 3, paces: [90, 90, 90], progress },
+						SUPPORT
+					);
+					const { groups } = generateExercise(PROGRESSION, lessonId, seededRng(seed), context);
+
+					expect(length(groups)).toBeLessThanOrEqual(lessonLength(lesson, plays) + slack);
+					expect(groups.filter((group) => stories.has(group))).toEqual([]);
+					const typed = toGraphemes(groups.join(''));
+					for (const char of lesson.newChars) expect(typed).toContain(char);
+				}
+			),
+			{ numRuns: 40 }
+		);
+	});
+
+	it('reviews one weak key only, the weakest', () => {
+		const lessonId = 'fr.lesson.reparer-message';
+		const progress = progressWith(lessonId, 2, { g: 0.8, f: 0.6 });
+		const count = (context: ExerciseContext, char: string) =>
+			Array.from({ length: 20 }, (_, seed) =>
+				toGraphemes(
+					generateExercise(PROGRESSION, lessonId, seededRng(seed), context).groups.join('')
+				)
+			).filter((typed) => typed.includes(char)).length;
+		const context = { ...YOUNGER, texts: undefined, progress };
+
+		expect(count(context, 'f')).toBe(20);
+		expect(count(aidedContext(context, SUPPORT), 'g')).toBe(20);
+		expect(count(aidedContext(context, SUPPORT), 'f')).toBeLessThan(20);
 	});
 });
