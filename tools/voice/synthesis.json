@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"locale": "fr",
+	"endpoint": "https://api.gradium.ai/api/speech/tts",
+	"voiceId": "wdpWBtcPIzpNd1vo",
+	"model": "default",
+	"outputFormat": "pcm_48000",
+	"sampleRate": 48000,
+	"keyVariable": "GRADIUM_API_KEY",
+	"timeoutMs": 60000,
+	"attempts": 3,
+	"retryDelayMs": 2000,
+	"outputFolder": "docs/voix/ombeline",
+	"defaultVariant": "naturelle",
+	"variants": {
+		"naturelle": { "title": "Naturelle (réglages d'origine)", "settings": {} },
+		"posee": {
+			"title": "Posée (un peu plus lente, plus régulière)",
+			"settings": { "temp": 0.4, "padding_bonus": 0.7 }
+		},
+		"lente": { "title": "Lente (nuances d'origine)", "settings": { "padding_bonus": 1.4 } }
+	},
+	"samples": [
+		"Les œufs éclosent. Les bébés réclament déjà leur goûter.",
+		"C'est gagné !",
+		"Ça arrive. On réessaie ?",
+		"W est en bas, sous Q.",
+		"Puis E : voilà Ë.",
+		"J, à droite, a le même trait.",
+		"Le T-rex rugit si fort que sa casquette s'envole."
+	],
+	"pronunciations": {},
+	"voice": {
+		"name": "Ombeline, voix de synthèse de Gradium",
+		"source": "Voix de synthèse créée pour le projet avec Gradium, aucune personne enregistrée",
+		"license": "usage et redistribution avec le jeu, sans entraînement de modèles de voix"
+	}
+}

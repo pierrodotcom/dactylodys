@@ -22,6 +22,11 @@ export interface ImportInput {
 	readonly format: ClipFormat;
 	/** Whether clips whose text no longer exists are removed. */
 	readonly prune: boolean;
+	/**
+	 * How a voice that takes the place of the whole published one is declared: two voices are never
+	 * mixed, and nobody stays credited for clips that are gone.
+	 */
+	readonly replacement?: VoiceManifest['voice'] | undefined;
 }
 
 export interface ClipWrite {
@@ -92,7 +97,13 @@ export function planImport(input: ImportInput): ImportPlan {
 	const deletes: string[] = [];
 	const orphans: OrphanClip[] = [];
 
+	const archived = new Set(recordings.clips.map((clip) => clip.key));
 	for (const [key, clip] of Object.entries(published)) {
+		if (input.replacement !== undefined && !archived.has(key)) {
+			clips.delete(key);
+			deletes.push(clip.file);
+			continue;
+		}
 		if (expected.has(key)) continue;
 		orphans.push({ key, file: clip.file, text: null });
 		if (input.prune) {
@@ -124,7 +135,7 @@ export function planImport(input: ImportInput): ImportPlan {
 		manifest: {
 			schemaVersion: 1,
 			locale: recordings.locale,
-			voice: {
+			voice: input.replacement ?? {
 				name: mergeCredits(existing?.voice.name, recordings.credit),
 				source: VOICE_SOURCE,
 				license: VOICE_LICENSE

@@ -60,3 +60,6 @@ export type CreditSourceId = (typeof CREDIT_SOURCES)[number]['id'];
 
 /** The name the person who lent their voice asked to be credited with, or that they stay anonymous. */
 export const VOICE_AUTHOR = voice.name;
+
+/** How the voice was made: a person recorded for the project, or a synthetic voice, which must be said. */
+export const VOICE_SOURCE = voice.source;
