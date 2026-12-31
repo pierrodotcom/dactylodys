@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { SessionMetrics } from '../engine/types';
 import {
 	addPracticeDay,
+	isFirstOfDay,
 	sessionPaces,
 	toSessionRecord,
 	utcOffsetAt,
@@ -278,5 +279,19 @@ describe('sessionPaces', () => {
 				for (const pace of paces) expect(pace).toBeGreaterThanOrEqual(0);
 			})
 		);
+	});
+});
+
+describe('isFirstOfDay', () => {
+	const at = (finishedAt: number, utcOffsetMinutes: number) => ({ finishedAt, utcOffsetMinutes });
+
+	it('is the first play until one is finished on the same local day', () => {
+		expect(isFirstOfDay([], NOV_5_2026_0030_UTC, 0)).toBe(true);
+		expect(isFirstOfDay([at(NOV_4_2026_2330_UTC, 0)], NOV_5_2026_0030_UTC, 0)).toBe(true);
+		expect(isFirstOfDay([at(NOV_5_2026_0030_UTC, 0)], NOV_5_2026_0030_UTC + 1, 0)).toBe(false);
+	});
+
+	it('counts the days where the child was, not those of UTC', () => {
+		expect(isFirstOfDay([at(NOV_4_2026_2330_UTC, 60)], NOV_5_2026_0030_UTC, 60)).toBe(false);
 	});
 });

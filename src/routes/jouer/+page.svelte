@@ -63,7 +63,7 @@
 		withGamePlayed,
 		withLastGame
 	} from '$lib/state/profile';
-	import { sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
+	import { isFirstOfDay, sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
 	import {
 		createProfileNotices,
 		withNotices,
@@ -965,6 +965,7 @@
 		// After plays under the threshold, this one is aided: every key shown, the simplest words,
 		// never longer than the lesson (audit P-11). Read from the plays kept, nothing is stored.
 		const support = supportLevel(profile.sessions, lessonId, RESULT_RULES.support);
+		const startsAt = Date.now();
 		try {
 			const context: ExerciseContext = {
 				...banks,
@@ -974,7 +975,9 @@
 				ageBand: profile.settings.ageBand,
 				neighbors,
 				// The exercise grows with the pace of the latest plays; nothing on screen says so.
-				paces: sessionPaces(profile.sessions)
+				paces: sessionPaces(profile.sessions),
+				// The keys hardly typed so far come back once a day; nothing on screen says so either.
+				firstOfDay: isFirstOfDay(profile.sessions, startsAt, utcOffsetAt(startsAt))
 			};
 			exercise = generateExercise(
 				progression,

@@ -229,3 +229,67 @@ describe('words side by side never look like a mistake (D-07)', () => {
 		for (const word of ['les', 'des', 'ses', 'je', 'il', 'elle']) expect(LAST_ONLY).toContain(word);
 	});
 });
+
+describe('the first play of the day brings rare keys back (D-05)', () => {
+	const DRAWS = 20;
+	const rules = PROGRESSION.rules.rareChars;
+	if (rules === undefined) throw new Error('no rule for the rare keys');
+	const LESSONS = PROGRESSION.worlds.flatMap((world) => world.lessons);
+	const later = LESSONS.slice(1).filter(
+		(lesson) => lesson.tour === undefined && lesson.optional !== true
+	);
+
+	/** Every key learned typed 100 times without a mistake, but those of `rare`. */
+	function typedWell(lessonId: string, rare: readonly string[]): ProgressState {
+		const chars = Object.fromEntries(
+			learnedChars(PROGRESSION, lessonId).map((char) => {
+				const attempts = rare.includes(char) ? 2 : 100;
+				return [
+					char,
+					{
+						attempts,
+						errors: 0,
+						recent: [{ attempts: Math.min(30, attempts), errors: 0, latencyMs: 500 }]
+					}
+				];
+			})
+		);
+		return { lessons: {}, chars };
+	}
+
+	it.each(later.map((lesson) => [lesson.id, lesson] as const))(
+		'%s: one of the least typed keys comes back, and the exercise keeps its size',
+		(_id, lesson) => {
+			const index = LESSONS.indexOf(lesson);
+			const before = LESSONS.slice(0, index)
+				.filter((one) => one.optional !== true && one.tour === undefined)
+				.flatMap((one) => one.newChars)
+				.filter((char) => !/\s/u.test(char) && !lesson.newChars.includes(char));
+			for (let draw = 0; draw < DRAWS; draw++) {
+				const rare = before[(draw * 7) % before.length] as string;
+				const { groups } = generateExercise(PROGRESSION, lesson.id, seededRng(draw), {
+					...YOUNGER,
+					progress: typedWell(lesson.id, [rare]),
+					firstOfDay: true
+				});
+				expect(toGraphemes(groups.join('')), groups.join(' | ')).toContain(rare);
+				expect(groups.length).toBeLessThanOrEqual(
+					lesson.groupCount + 1 + (PROGRESSION.rules.wholePhraseMinCount ?? 0)
+				);
+			}
+		}
+	);
+
+	it('changes nothing after the first play of the day, nor in an aided play', () => {
+		const lesson = later.at(-1) as LessonDefinition;
+		const progress = typedWell(lesson.id, ['w', 'q', 'k']);
+		const groupsOf = (more: Partial<ExerciseContext>) =>
+			generateExercise(PROGRESSION, lesson.id, seededRng(3), { ...YOUNGER, progress, ...more })
+				.groups;
+		const aid = { reviewedChars: 1 };
+
+		expect(groupsOf({ firstOfDay: false })).toEqual(groupsOf({}));
+		expect(groupsOf({ firstOfDay: true })).not.toEqual(groupsOf({}));
+		expect(groupsOf({ aid, firstOfDay: true })).toEqual(groupsOf({ aid }));
+	});
+});

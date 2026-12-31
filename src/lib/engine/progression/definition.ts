@@ -12,6 +12,7 @@ import type {
 	MasteryRules,
 	ProgressionDefinition,
 	ProgressionRules,
+	RareCharRules,
 	RepairRules,
 	TourKeyMastery,
 	TourRules,
@@ -178,6 +179,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 			'suiteFreeMinWords',
 			'uppercaseMinCount',
 			'weakChars',
+			'rareChars',
 			'phraseEnd',
 			'wholePhraseMinCount',
 			'tour',
@@ -269,6 +271,10 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		record['weakChars'] === undefined
 			? undefined
 			: parseWeakChars(record['weakChars'], `${path}.weakChars`);
+	const rareChars =
+		record['rareChars'] === undefined
+			? undefined
+			: parseRareChars(record['rareChars'], `${path}.rareChars`);
 	const phraseEnd =
 		record['phraseEnd'] === undefined
 			? undefined
@@ -313,6 +319,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		...(suiteFreeMinWords === undefined ? {} : { suiteFreeMinWords }),
 		...(uppercaseMinCount === undefined ? {} : { uppercaseMinCount }),
 		...(weakChars === undefined ? {} : { weakChars }),
+		...(rareChars === undefined ? {} : { rareChars }),
 		...(phraseEnd === undefined ? {} : { phraseEnd }),
 		...(wholePhraseMinCount === undefined ? {} : { wholePhraseMinCount }),
 		...pacedLength,
@@ -451,6 +458,15 @@ function parseWeakChars(value: unknown, path: string): WeakCharRules {
 		minAttempts: expectAtLeastOne(record['minAttempts'], `${path}.minAttempts`),
 		minErrorRate: expectRate(record['minErrorRate'], `${path}.minErrorRate`),
 		...(scoreShare === undefined ? {} : { scoreShare })
+	};
+}
+
+function parseRareChars(value: unknown, path: string): RareCharRules {
+	const record = expectRecord(value, path);
+	rejectUnknown(record, ['maxAttempts', 'maxGroups'], path);
+	return {
+		maxAttempts: expectAtLeastOne(record['maxAttempts'], `${path}.maxAttempts`),
+		maxGroups: expectAtLeastOne(record['maxGroups'], `${path}.maxGroups`)
 	};
 }
 

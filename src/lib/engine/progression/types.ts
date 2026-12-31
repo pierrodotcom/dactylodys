@@ -95,6 +95,8 @@ export interface ProgressionRules {
 	 * `weakCharBoost` brings them back.
 	 */
 	readonly weakChars?: WeakCharRules;
+	/** Keys hardly typed since they were learned, brought back once a day. Absent: none. */
+	readonly rareChars?: RareCharRules;
 	/**
 	 * Mark that ends a sentence: once it and the capitals are learned, a phrase of the bank written
 	 * without them gets its capital first letter (when the capital is learned) and this mark at its
@@ -234,6 +236,17 @@ export interface WeakCharRules {
 	 * (audit D-02). Absent or 1: only the best words.
 	 */
 	readonly scoreShare?: number;
+}
+
+/**
+ * Keys learned and hardly typed since: the first play of each day brings some of them back (audit
+ * D-05). Nothing on the screen says so: no reminder, no lateness.
+ */
+export interface RareCharRules {
+	/** Keystrokes of a key, over all its plays, under which it is rare. */
+	readonly maxAttempts: number;
+	/** Groups of the exercise that bring rare keys back, at most. */
+	readonly maxGroups: number;
 }
 
 /** Thresholds of `charMastery`: data, never constants in the code. */
@@ -541,6 +554,8 @@ export interface ExerciseContext {
 	 * median. Absent or too few: the length of the lesson.
 	 */
 	readonly paces?: readonly number[];
+	/** The first play of a lesson of the day: it brings rare keys back (`rules.rareChars`). */
+	readonly firstOfDay?: boolean;
 	/** The play is aided (`aidedContext`): shorter and simpler than the lesson, never longer. */
 	readonly aid?: ExerciseAid;
 }

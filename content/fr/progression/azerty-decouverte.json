@@ -91,6 +91,10 @@
 			"minErrorRate": 0.2,
 			"scoreShare": 0.4
 		},
+		"rareChars": {
+			"maxAttempts": 20,
+			"maxGroups": 2
+		},
 		"phraseEnd": ".",
 		"wholePhraseMinCount": 1,
 		"targetMinutes": 2,

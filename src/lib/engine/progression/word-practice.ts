@@ -1,6 +1,6 @@
 import { toGraphemes } from '../graphemes';
 import { recentCharStats } from './progress';
-import type { ProgressState, Rng, WeakCharRules } from './types';
+import type { LessonDefinition, ProgressState, RareCharRules, Rng, WeakCharRules } from './types';
 
 const CAPITAL_PATTERN = /^\p{Lu}$/u;
 const LETTER_OR_DIGIT_PATTERN = /^[\p{L}\p{N}]$/u;
@@ -99,6 +99,26 @@ export function weakCharsOf(
 		.filter((entry) => entry.attempts >= rules.minAttempts && entry.rate > rules.minErrorRate)
 		.sort((a, b) => b.rate - a.rate || a.index - b.index)
 		.slice(0, rules.maxChars)
+		.map((entry) => entry.char);
+}
+
+/**
+ * The keys of `lessons` typed less than `rules.maxAttempts` times over all their plays, the least
+ * typed first: `lessons` are those the child went through, in the order of the progression.
+ */
+export function rareCharsOf(
+	progress: ProgressState,
+	lessons: readonly Pick<LessonDefinition, 'newChars'>[],
+	rules: RareCharRules
+): string[] {
+	return [...new Set(lessons.flatMap((lesson) => lesson.newChars))]
+		.map((char, index) => ({
+			char,
+			index,
+			attempts: Object.hasOwn(progress.chars, char) ? (progress.chars[char]?.attempts ?? 0) : 0
+		}))
+		.filter((entry) => entry.attempts < rules.maxAttempts)
+		.sort((a, b) => a.attempts - b.attempts || a.index - b.index)
 		.map((entry) => entry.char);
 }
 

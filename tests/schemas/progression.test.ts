@@ -276,7 +276,9 @@ describe('azerty-decouverte', () => {
 			drillPatterns: progression.rules.drillPatterns,
 			suiteFreeMinWords: 60,
 			uppercaseMinCount: 10,
-			weakChars: { minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 0.2 },
+			weakChars: { minCount: 4, maxChars: 2, minAttempts: 5, minErrorRate: 0.2, scoreShare: 0.4 },
+			// The keys hardly typed since they were learned, once a day (audit D-05).
+			rareChars: { maxAttempts: 20, maxGroups: 2 },
 			phraseEnd: '.',
 			// A whole phrase in every exercise from the lesson of the full stop (ADR-075, F1).
 			wholePhraseMinCount: 1,

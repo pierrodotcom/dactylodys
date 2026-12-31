@@ -59,6 +59,18 @@ export function sessionPaces(sessions: readonly SessionRecord[]): number[] {
 		.map((session) => session.correctCharsPerMinute);
 }
 
+/** Whether no play of a lesson was finished yet on the local day of `now`. */
+export function isFirstOfDay(
+	sessions: readonly Pick<SessionRecord, 'finishedAt' | 'utcOffsetMinutes'>[],
+	now: number,
+	utcOffsetMinutes: number
+): boolean {
+	const today = localDay(now, utcOffsetMinutes);
+	return !sessions.some(
+		(session) => localDay(session.finishedAt, session.utcOffsetMinutes) === today
+	);
+}
+
 /** The days with this one added in its place; the same list when it is already there. */
 export function addPracticeDay(days: readonly string[], day: string): readonly string[] {
 	if (!isLocalDay(day)) throw new RangeError(`not a day written YYYY-MM-DD: ${String(day)}`);
