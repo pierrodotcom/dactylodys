@@ -123,7 +123,8 @@ export interface SessionMetrics {
 	readonly speedRule?: 2;
 	/**
 	 * Character and Enter keystrokes; Backspace is not counted, nor what is typed over a mistake
-	 * that is not erased yet.
+	 * that is not erased yet, nor the mistakes after the first one on a same character of the text:
+	 * a child who looks for a key by trial makes one error (audit D-08).
 	 */
 	readonly totalKeystrokes: number;
 	readonly correctKeystrokes: number;

@@ -14,7 +14,15 @@ import type {
 	Rng,
 	TourRules
 } from './types';
-import { completedGraphemes, isCapital, isLetterOrDigit, weakCharsOf } from './word-practice';
+import {
+	completedGraphemes,
+	earlyPhraseFactor,
+	inGroupOrder,
+	isCapital,
+	isLetterOrDigit,
+	joinsGroup,
+	weakCharsOf
+} from './word-practice';
 
 /*
  * The exercise of a grand tour (ADR-075, choice 3): words and phrases only, never a suite. It goes
@@ -42,7 +50,7 @@ interface Entry {
 	readonly counts: ReadonlyMap<string, number>;
 	/** Its words as the banks write them, those long enough to tire when they come back. */
 	readonly counted: readonly string[];
-	/** How much more it is preferred for holding the theme of the world (`rules.themeBoost`). */
+	/** How much more it is preferred: the theme of the world, less for an early phrase further on. */
 	readonly theme: number;
 }
 
@@ -155,7 +163,8 @@ export function writtenGroupsOf(
 /**
  * What a tour may type: its words picked by hand and the bank's, the bank's phrases and the
  * warm-ups written for its world (`writtenGroupsOf`), typed as phrases; `wholes`: the phrases of
- * the bank only, a whole phrase being a sentence.
+ * the bank only, those that are sentences once capitals and the full stop are learned, any of them
+ * before (audit D-15).
  */
 function entriesOf(
 	progression: ProgressionDefinition,
@@ -186,14 +195,16 @@ function entriesOf(
 	const { phraseEnd } = rules;
 	const completes = phraseEnd !== undefined && known.has(phraseEnd) && learned.some(isCapital);
 	const phrases = new Map<string, Entry>();
+	const earlyFactor = earlyPhraseFactor(progression, lesson.id);
 	if (context.phrases !== undefined) {
 		for (const { entry, graphemes } of usablePhraseCuts(context.phrases, learned, options)) {
 			const typed = completes ? completedGraphemes(graphemes, known, phraseEnd) : graphemes;
 			const text = completes ? typed.join('') : entry.text;
-			if (!phrases.has(text)) phrases.set(text, entryOf(text, typed, themeOf(entry.themes)));
+			const weight = themeOf(entry.themes) * earlyFactor(graphemes);
+			if (!phrases.has(text)) phrases.set(text, entryOf(text, typed, weight));
 		}
 	}
-	const wholes = [...phrases.values()].filter((entry) => isWhole(entry.graphemes));
+	const wholes = [...phrases.values()].filter((entry) => !completes || isWhole(entry.graphemes));
 	for (const text of writtenGroupsOf(progression, lesson, learned)) {
 		if (!phrases.has(text)) phrases.set(text, entryOf(text, toGraphemes(text), 1));
 	}
@@ -247,7 +258,7 @@ function countsOf(entries: readonly Entry[]): Map<string, number> {
  * as in every play; then rounds over the keys of the world, among the entries that score near the
  * best (`TourRules.scoreShare`), none twice while another one can do and no long word a third
  * time. It holds at least `TourRules.minWorldKeystrokes` keystrokes of these keys when the lesson
- * leaves room for them, a whole phrase once one can be written, and grows with the pace of the
+ * leaves room for them, a phrase of the bank, whole once one can be written, and grows with the pace of the
  * child like any play, by groups added after those a beginner gets. The same seed and the same
  * progress give the same exercise.
  */
@@ -262,6 +273,7 @@ export function generateTourExercise(
 	if (lesson.tour === undefined || tourRules === undefined) {
 		throw new RangeError(`Lesson ${lesson.id}: not a grand tour`);
 	}
+	const { aid } = context;
 	const progress = context.progress ?? emptyProgress();
 	const learned = [
 		...learnedChars(progression, lesson.id),
@@ -292,13 +304,17 @@ export function generateTourExercise(
 			: weakCharsOf(
 					progress,
 					learned.filter((char) => (holders.get(char) ?? 0) >= MIN_REVIEW_WORDS),
-					weakRules
+					aid === undefined
+						? weakRules
+						: { ...weakRules, maxChars: Math.min(weakRules.maxChars, aid.reviewedChars) }
 				);
 	const owed: Needs = {
 		lacking: new Map(reviewed.map((char) => [char, weakRules?.minCount ?? 0])),
 		weights: new Map(reviewed.map((char) => [char, 1]))
 	};
 
+	/** Words that no other one may follow in a group (`WordBank.lastInGroup`). */
+	const lastOnly = new Set(context.words?.lastInGroup);
 	const groups: string[] = [];
 	const used = new Set<string>();
 	const seen = new Map<string, number>();
@@ -417,11 +433,12 @@ export function generateTourExercise(
 	 * first one may bring nothing new.
 	 */
 	const wordsGroup = (count: number, room: number, needs: Needs, target?: string): Entry[] => {
-		const pool = needs === owed ? short : words;
+		const all = needs === owed ? short : words;
 		const pieces: Entry[] = [];
 		let left = room;
 		while (pieces.length < count) {
 			const avoid = new Set([...groups.slice(-1), ...pieces.map((piece) => piece.text)]);
+			const pool = all.filter((entry) => joinsGroup(pieces, entry.text, lastOnly));
 			const word =
 				draw(pool, left, avoid, needs, pieces, pieces.length === 0 ? target : undefined) ??
 				(needs === round && pieces.length > 0 ? drawAny(pool, left, avoid) : undefined);
@@ -431,8 +448,9 @@ export function generateTourExercise(
 		}
 		// Two words side by side never give the group just typed: the second one starts it then.
 		const joined = (list: readonly Entry[]) => list.map((piece) => piece.text).join(SPACE);
-		if (joined(pieces) !== groups.at(-1)) return pieces;
-		const turned = [...pieces.slice(1), ...pieces.slice(0, 1)];
+		const ordered = inGroupOrder(pieces, lastOnly);
+		if (joined(ordered) !== groups.at(-1)) return ordered;
+		const turned = inGroupOrder([...ordered.slice(1), ...ordered.slice(0, 1)], lastOnly);
 		return joined(turned) === groups.at(-1) ? [] : turned;
 	};
 
@@ -485,18 +503,23 @@ export function generateTourExercise(
 		return any === undefined ? [] : [any];
 	};
 
+	const base = lesson.targetLength + slack;
 	// First the weak keys of the child, by short words side by side as the groups left require:
-	// every play reviews them, whatever the length it takes.
+	// every play reviews them, whatever the length it takes; an aided play, as long as it has room.
 	while (lacks(owed) && groups.length < lesson.groupCount) {
 		const slots = lesson.groupCount - groups.length;
 		const owing = [...owed.lacking.values()].reduce((sum, need) => sum + Math.max(0, need), 0);
 		const count = known.has(SPACE) ? Math.max(wordsPerGroup, Math.ceil(owing / slots)) : 1;
-		const pieces = wordsGroup(count, Number.POSITIVE_INFINITY, owed);
+		const pieces = wordsGroup(
+			count,
+			aid === undefined ? Number.POSITIVE_INFINITY : base - length,
+			owed
+		);
 		if (pieces.length === 0) break;
 		record(pieces);
 	}
 
-	// Once whole phrases can be written, a tour whose mix has phrases holds one, like any play.
+	// A tour whose mix has phrases holds one, a whole one once it can be written, like any play.
 	const wholeWanted =
 		lesson.mix.phrases > 0 && wholes.length > 0 ? (rules.wholePhraseMinCount ?? 0) : 0;
 	const wholeTexts = new Set(wholes.map((entry) => entry.text));
@@ -504,7 +527,6 @@ export function generateTourExercise(
 
 	// Then the keys of the world, round after round, one entry a group as in its other lessons. The
 	// whole phrase owed comes last: room and a group are kept for one that holds a key of the world.
-	const base = lesson.targetLength + slack;
 	const holdingKey = wholes.filter((entry) => keys.some((char) => entry.counts.has(char)));
 	const finals = holdingKey.length > 0 ? holdingKey : wholes;
 	const shortestFinal = Math.min(...finals.map((entry) => entry.graphemes.length));
@@ -524,7 +546,7 @@ export function generateTourExercise(
 		// Any of those that fit, for variety: a whole phrase is long, its keys are few anyway.
 		const phrase = drawAny(
 			finals,
-			Math.max(base - length, shortestFinal),
+			aid === undefined ? Math.max(base - length, shortestFinal) : base - length,
 			new Set(groups.slice(-1))
 		);
 		if (phrase === undefined) break;

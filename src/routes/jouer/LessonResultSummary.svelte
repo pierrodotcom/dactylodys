@@ -85,6 +85,7 @@
 		m.play_result_note_3
 	];
 	const SENTENCES: Readonly<Record<Exclude<ResultSentence, 'note'>, () => string>> = {
+		'set-aside': m.play_result_set_aside,
 		'retry-close': m.play_result_retry_close,
 		'retry-far': m.play_result_retry,
 		'world-done': m.play_result_world_done,

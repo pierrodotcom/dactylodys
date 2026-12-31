@@ -86,7 +86,13 @@
 	}
 
 	const layout = $derived(
-		layoutMap(progression, profile.progress, profile.openedWorldIds, profile.keptOpenLessonIds)
+		layoutMap(
+			progression,
+			profile.progress,
+			profile.openedWorldIds,
+			profile.keptOpenLessonIds,
+			profile.setAsideLessonIds
+		)
 	);
 	/** The map scrolls to the bubble rather than to the lesson, so that the child sees the request. */
 	const asking = $derived(helpKey !== null && !helpLater);

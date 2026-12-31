@@ -190,6 +190,64 @@ describe('viewOf', () => {
 	});
 });
 
+describe('viewOf with a rhythm (D-11)', () => {
+	const RHYTHM = { scenes: 3 };
+	const GROUPS = Array.from({ length: 8 }, () => 'fj');
+	const FLAVOR = { rank: 20, themeId: 'espace' };
+	const SCENES = ['a', 'b', 'c', 'd', 'e'];
+
+	/** What each group of a play shows once typed, then while the next one is typed. */
+	function playThrough(plays: number, calm = false) {
+		let state = createGame(GROUPS, 'retry');
+		return GROUPS.map((group) => {
+			state = type(state, group);
+			const rewarded = viewOf(state, calm, SCENES, plays, FLAVOR, RHYTHM);
+			state = reduce(state, { type: 'advance' }).state;
+			return { rewarded, after: viewOf(state, calm, SCENES, plays, FLAVOR, RHYTHM) };
+		});
+	}
+
+	it('keeps a whole scene for the third, two thirds and the end, a short reward elsewhere', () => {
+		const shown = playThrough(0);
+		const full = shown.map(({ rewarded }) => !rewarded.shortReward);
+		expect(full).toEqual([false, false, true, false, false, true, false, true]);
+		expect(shown.map(({ rewarded }) => rewarded.scene.kind === 'scene')).toEqual(full);
+		// What has moved keeps its pace while the next group is typed: nothing starts again.
+		for (const { rewarded, after } of shown) expect(after.shortReward).toBe(rewarded.shortReward);
+		// The guest comes by with a whole scene, never with a short reward.
+		const guests = shown.filter(({ rewarded }) => rewarded.guest !== null);
+		expect(guests).toHaveLength(1);
+		expect(guests[0]?.rewarded.shortReward).toBe(false);
+	});
+
+	it('goes through the scenes in order, from one play to the next', () => {
+		const ids = [0, 1, 2, 3, 4].flatMap((plays) =>
+			playThrough(plays).flatMap(({ rewarded }) =>
+				rewarded.scene.kind === 'scene' ? [rewarded.scene.id] : []
+			)
+		);
+		expect(ids).toHaveLength(15);
+		ids.forEach((id, index) => {
+			const next = ids[index + 1];
+			if (next === undefined) return;
+			expect(SCENES.indexOf(next)).toBe((SCENES.indexOf(id) + 1) % SCENES.length);
+		});
+	});
+
+	it('keeps the same rhythm in calm motion, without a scene', () => {
+		const shown = playThrough(0, true);
+		expect(shown.map(({ rewarded }) => !rewarded.shortReward)).toEqual(
+			playThrough(0).map(({ rewarded }) => !rewarded.shortReward)
+		);
+		expect(shown.every(({ rewarded }) => rewarded.scene.kind === 'variant')).toBe(true);
+	});
+
+	it('gives every group its whole reward without a rhythm', () => {
+		const state = type(createGame(GROUPS, 'retry'), 'fj');
+		expect(viewOf(state, false, SCENES, 0, FLAVOR).shortReward).toBe(false);
+	});
+});
+
 describe('pickCyclic', () => {
 	it('takes the items in order, then starts over', () => {
 		const list = ['a', 'b', 'c'];

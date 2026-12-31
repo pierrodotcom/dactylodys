@@ -95,6 +95,10 @@ export interface ProgressionRules {
 	 * `weakCharBoost` brings them back.
 	 */
 	readonly weakChars?: WeakCharRules;
+	/** Phrases of the first worlds drawn less often further on. Absent: as often as the others. */
+	readonly earlyPhrases?: EarlyPhraseRules;
+	/** Keys hardly typed since they were learned, brought back once a day. Absent: none. */
+	readonly rareChars?: RareCharRules;
 	/**
 	 * Mark that ends a sentence: once it and the capitals are learned, a phrase of the bank written
 	 * without them gets its capital first letter (when the capital is learned) and this mark at its
@@ -228,6 +232,33 @@ export interface WeakCharRules {
 	readonly minAttempts: number;
 	/** Recent error rate (0 to 1) above which a character is weak. */
 	readonly minErrorRate: number;
+	/**
+	 * Share (above 0, up to 1) of the best score a word must reach to be drawn for a review, as for a
+	 * warm-up (`WordWarmUpRules.scoreShare`): under 1, the shortest words do not always come back
+	 * (audit D-02). Absent or 1: only the best words.
+	 */
+	readonly scoreShare?: number;
+}
+
+/**
+ * Keys learned and hardly typed since: the first play of each day brings some of them back (audit
+ * D-05). Nothing on the screen says so: no reminder, no lateness.
+ */
+export interface RareCharRules {
+	/** Keystrokes of a key, over all its plays, under which it is rare. */
+	readonly maxAttempts: number;
+	/** Groups of the exercise that bring rare keys back, at most. */
+	readonly maxGroups: number;
+}
+
+/** Phrases of the first worlds, plain ones, drawn less often further on (audit D-12). */
+export interface EarlyPhraseRules {
+	/** First worlds whose phrases, typed with their keys alone, are the early ones. */
+	readonly worlds: number;
+	/** World, counted from 1, from which they are drawn less often. */
+	readonly fromWorld: number;
+	/** What their weight is multiplied by then: above 0, never above 1. */
+	readonly weight: number;
 }
 
 /** Thresholds of `charMastery`: data, never constants in the code. */
@@ -452,6 +483,12 @@ export interface WordBank {
 	readonly sources: readonly BankSource[];
 	readonly themes: readonly ThemeDefinition[];
 	readonly words: readonly WordEntry[];
+	/**
+	 * Words of the language, of the bank or picked by hand for a lesson, that no word drawn beside
+	 * them may follow: « les » before « fille » would show a mistake as a model (audit D-07). Side
+	 * by side with others, such a word comes last, and only one of them is in a group. Absent: none.
+	 */
+	readonly lastInGroup?: readonly string[];
 }
 
 export interface PhraseEntry {
@@ -529,6 +566,19 @@ export interface ExerciseContext {
 	 * median. Absent or too few: the length of the lesson.
 	 */
 	readonly paces?: readonly number[];
+	/** The first play of a lesson of the day: it brings rare keys back (`rules.rareChars`). */
+	readonly firstOfDay?: boolean;
+	/** The play is aided (`aidedContext`): shorter and simpler than the lesson, never longer. */
+	readonly aid?: ExerciseAid;
+}
+
+/**
+ * What an aided play leaves out (audit D-03): it never ends with a story phrase, reviews fewer weak
+ * keys, and never runs past the length of its lesson and `ProgressionRules.lengthSlack`.
+ */
+export interface ExerciseAid {
+	/** Weak keys reviewed at most, whatever `WeakCharRules.maxChars` says; 0: none. */
+	readonly reviewedChars: number;
 }
 
 /** What a mini-game receives: short targets typed one after the other. */

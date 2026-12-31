@@ -156,7 +156,7 @@ describe('defaultSettings', () => {
 describe('createProfile', () => {
 	it('builds an uncalibrated profile with empty progress and injected id and date', () => {
 		expect(sampleProfile()).toEqual({
-			schemaVersion: 20,
+			schemaVersion: 21,
 			id: 'p-1',
 			name: 'Léa',
 			createdAt: 1_700_000_000_000,
@@ -175,6 +175,7 @@ describe('createProfile', () => {
 			adultWords: [],
 			openedWorldIds: [],
 			keptOpenLessonIds: [],
+			setAsideLessonIds: [],
 			hideout: {},
 			charDays: {}
 		});
@@ -483,8 +484,8 @@ describe('parseProfile', () => {
 
 	it.each<[string, string[], unknown, RegExp]>([
 		['the first schema version', ['schemaVersion'], 1, /schemaVersion/],
-		['the schema version before', ['schemaVersion'], 19, /schemaVersion/],
-		['the schema version after', ['schemaVersion'], 21, /schemaVersion/],
+		['the schema version before', ['schemaVersion'], 20, /schemaVersion/],
+		['the schema version after', ['schemaVersion'], 22, /schemaVersion/],
 		['days of keys that are not a record', ['charDays'], 'none', /charDays/],
 		[
 			'a day of a key written otherwise',
@@ -501,6 +502,7 @@ describe('parseProfile', () => {
 		],
 		['a lesson kept open twice', ['keptOpenLessonIds'], ['a', 'a'], /keptOpenLessonIds/],
 		['missing lessons kept open', ['keptOpenLessonIds'], REMOVE, /keptOpenLessonIds/],
+		['missing lessons set aside', ['setAsideLessonIds'], REMOVE, /setAsideLessonIds/],
 		['a missing id', ['id'], REMOVE, /profile\.id/],
 		['an empty id', ['id'], '', /profile\.id/],
 		['a numeric id', ['id'], 4, /profile\.id/],

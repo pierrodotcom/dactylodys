@@ -64,7 +64,8 @@ function focusOf(progression: ProgressionDefinition | undefined, profile: Profil
 		progression,
 		profile.progress,
 		profile.openedWorldIds,
-		profile.keptOpenLessonIds
+		profile.keptOpenLessonIds,
+		profile.setAsideLessonIds
 	);
 }
 

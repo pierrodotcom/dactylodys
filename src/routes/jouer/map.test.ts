@@ -745,3 +745,29 @@ describe('worldOfLesson', () => {
 		expect(worldOfLesson(MANY_WORLDS, 'xx.lesson.unknown')).toBeUndefined();
 	});
 });
+
+describe('a lesson set aside after several aided plays (D-08)', () => {
+	const ASIDE = ['xx.lesson.1b'];
+	const OPENED = ['xx.lesson.2a'];
+
+	it('leaves the map on the lesson opened after it, until nothing else is to play', () => {
+		const progress = passedLessons('xx.lesson.1a');
+		expect(focusLessonId(MANY_WORLDS, progress, [], OPENED, ASIDE)).toBe('xx.lesson.2a');
+		expect(focusLessonId(MANY_WORLDS, progress, [], OPENED)).toBe('xx.lesson.1b');
+
+		const others = ['1a', '2a', '2b', '3a', '3b'].map((id) => `xx.lesson.${id}`);
+		const rest = passedLessons(...others);
+		expect(focusLessonId(MANY_WORLDS, rest, [], OPENED, ASIDE)).toBe('xx.lesson.1b');
+	});
+
+	it('leads on from it, and never sends the child back to it', () => {
+		const before = passedLessons('xx.lesson.1a');
+		expect(followingLessonId(MANY_WORLDS, before, 'xx.lesson.1b', [], OPENED, ASIDE)).toBe(
+			'xx.lesson.2a'
+		);
+		const after = passedLessons('xx.lesson.1a', 'xx.lesson.2a');
+		expect(followingLessonId(MANY_WORLDS, after, 'xx.lesson.2a', [], OPENED, ASIDE)).toBe(
+			'xx.lesson.2b'
+		);
+	});
+});

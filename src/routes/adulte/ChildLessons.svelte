@@ -4,7 +4,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import type { Profile } from '$lib/state/types';
 	import type { Formatters } from './format';
-	import { worldSummaries } from './report';
+	import { setAsideLessons, worldSummaries } from './report';
 	import { currentLesson } from './session-sheet';
 
 	interface Props {
@@ -17,6 +17,7 @@
 
 	const worlds = $derived(progression ? worldSummaries(progression, profile.progress) : []);
 	const lesson = $derived(currentLesson(progression, profile));
+	const setAside = $derived(progression ? setAsideLessons(progression, profile) : []);
 	const lastPlay = $derived(profile.sessions.at(-1));
 </script>
 
@@ -34,6 +35,9 @@
 					})}
 				</li>
 			{/if}
+			{#each setAside as waiting (waiting.id)}
+				<li data-report-set-aside>{m.adult_report_set_aside({ lesson: waiting.title })}</li>
+			{/each}
 			{#if lastPlay}
 				<li data-report-last-play>
 					{m.adult_report_last_play({

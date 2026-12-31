@@ -1,4 +1,5 @@
 import { parseWordLimitRules, type WordLimitRules } from '$lib/engine/progression/word-limits';
+import type { RewardRhythm } from '$lib/engine/rewards/rhythm';
 import type { LookReminderRule } from '$lib/games/types';
 import type { KeyCode } from '$lib/keyboard/types';
 import { SESSION_LENGTHS } from '$lib/state/profile';
@@ -53,6 +54,11 @@ export interface PlayRules extends WordLimitRules {
 	 */
 	readonly lookReminder: LookReminderRule;
 	/**
+	 * From this world on, counted from 1, only `scenes` groups of a play end with a whole scene, at
+	 * a steady rhythm; the others have a short reward (audit D-11).
+	 */
+	readonly rewardRhythm: RewardRhythm & { readonly fromWorld: number };
+	/**
 	 * Physical keys the child is asked to press to check the keyboard. They are chosen
 	 * where the layouts the game supports differ from other common ones (A, Z and M on AZERTY).
 	 */
@@ -102,6 +108,17 @@ function parseLookReminder(data: unknown, path: string): LookReminderRule {
 	};
 }
 
+function parseRewardRhythm(data: unknown, path: string): PlayRules['rewardRhythm'] {
+	if (!isRecord(data)) fail(path, 'expected an object');
+	for (const name of Object.keys(data)) {
+		if (!['fromWorld', 'scenes'].includes(name)) fail(`${path}.${name}`, 'unknown property');
+	}
+	return {
+		fromWorld: expectAtLeastOne(data['fromWorld'], `${path}.fromWorld`),
+		scenes: expectAtLeastOne(data['scenes'], `${path}.scenes`)
+	};
+}
+
 function parseSessionLength(data: unknown, path: string): SessionLengthRules {
 	if (!isRecord(data)) fail(path, 'expected an object');
 	const names = ['typingMinutes', 'clockMinutes', 'earlyExercises', 'exercises'];
@@ -137,6 +154,7 @@ export function parsePlayRules(data: unknown): PlayRules {
 				'idlePauseMs',
 				'ghostPaceFactor',
 				'lookReminder',
+				'rewardRhythm',
 				'keyboardCheckCodes'
 			].includes(name)
 		) {
@@ -193,6 +211,8 @@ export function parsePlayRules(data: unknown): PlayRules {
 
 	const lookReminder = parseLookReminder(data['lookReminder'], 'playRules.lookReminder');
 
+	const rewardRhythm = parseRewardRhythm(data['rewardRhythm'], 'playRules.rewardRhythm');
+
 	const rawCodes = data['keyboardCheckCodes'];
 	if (!Array.isArray(rawCodes) || rawCodes.length === 0) {
 		fail('playRules.keyboardCheckCodes', 'expected a non-empty array');
@@ -214,6 +234,7 @@ export function parsePlayRules(data: unknown): PlayRules {
 		idlePauseMs,
 		ghostPaceFactor,
 		lookReminder,
+		rewardRhythm,
 		keyboardCheckCodes: codes
 	};
 }

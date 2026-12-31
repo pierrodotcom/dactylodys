@@ -586,3 +586,20 @@ describe('text bank', () => {
 		});
 	});
 });
+
+describe('words that end a group (D-07)', () => {
+	const withLast = (value: unknown) => wordVariant((raw) => (raw['lastInGroup'] = value));
+
+	it('reads them, of the bank or not, and leaves the field out without any', () => {
+		expect(parseWordBank(withLast(['le', 'les'])).lastInGroup).toEqual(['le', 'les']);
+		expect(parseWordBank(WORDS)).not.toHaveProperty('lastInGroup');
+	});
+
+	it.each([
+		['a word twice', ['le', 'le']],
+		['an empty word', ['']],
+		['no list', 'le']
+	])('rejects %s', (_label, value) => {
+		expect(() => parseWordBank(withLast(value))).toThrow(/words\.lastInGroup/u);
+	});
+});

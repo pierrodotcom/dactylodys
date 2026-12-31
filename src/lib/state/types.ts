@@ -153,7 +153,7 @@ export interface CharDay {
 
 /** One child on this device. Plain JSON, never leaves the device. */
 export interface Profile {
-	readonly schemaVersion: 20;
+	readonly schemaVersion: 21;
 	readonly id: string;
 	/** Nickname chosen by the child; shown only on this device. */
 	readonly name: string;
@@ -202,9 +202,14 @@ export interface Profile {
 	/**
 	 * Lessons that stay open whatever the order of the lessons (version 15, ADR-075): those that
 	 * were open and not passed yet when the order changed, each once. Nothing the child could play
-	 * is ever closed again; a profile created since has none.
+	 * is ever closed again. Since version 21, also the lesson after one set aside.
 	 */
 	readonly keptOpenLessonIds: readonly string[];
+	/**
+	 * Lessons set aside after several aided plays (version 21, audit D-08), each once: the lesson
+	 * after them was opened (`keptOpenLessonIds`), without a star. One passed since stays here.
+	 */
+	readonly setAsideLessonIds: readonly string[];
 	/**
 	 * What the child put in its hideout (version 13): the reward identifier set down in each place,
 	 * by place identifier. Read through the catalogue: what is unknown, not owned or not allowed

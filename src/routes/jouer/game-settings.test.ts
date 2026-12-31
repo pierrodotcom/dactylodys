@@ -6,7 +6,14 @@ import { defaultSettings, updateSettings, createProfile } from '$lib/state/profi
 import type { GameGuide } from '$lib/games/types';
 import azertyPc from '../../../layouts/fr-fr-azerty-pc.json';
 import { progressionFor } from './content';
-import { fadedKeysFor, hesitationFor, isMotionReduced, toGameSettings } from './game-settings';
+import {
+	fadedKeysFor,
+	hesitationFor,
+	isMotionReduced,
+	rewardRhythmFor,
+	toGameSettings
+} from './game-settings';
+import { PLAY_RULES } from './play-rules';
 
 const base = defaultSettings('pc');
 const NO_GUIDE: GameGuide = { mode: 'none', freshChars: [], hesitationMs: 0 };
@@ -207,5 +214,32 @@ describe('fadedKeysFor', () => {
 		delete (rules as { keyboardFade?: unknown }).keyboardFade;
 		const without = { ...progression, rules };
 		expect(fadedKeysFor(base, without, progress, first?.id ?? '', charIndex)).toEqual([]);
+	});
+});
+
+describe('rewardRhythmFor', () => {
+	const progression = progressionFor('fr-fr-azerty-pc');
+	if (!progression) throw new Error('no progression');
+
+	it('leaves every group its whole reward in the first two worlds, and only there', () => {
+		const rhythms = progression.worlds.map(({ lessons }) =>
+			lessons.map((lesson) => rewardRhythmFor(PLAY_RULES, progression, lesson.id))
+		);
+		expect(
+			rhythms
+				.slice(0, 2)
+				.flat()
+				.every((rhythm) => rhythm === undefined)
+		).toBe(true);
+		expect(
+			rhythms
+				.slice(2)
+				.flat()
+				.every((rhythm) => rhythm?.scenes === 3)
+		).toBe(true);
+	});
+
+	it('gives none outside a lesson', () => {
+		expect(rewardRhythmFor(PLAY_RULES, progression, 'free')).toBeUndefined();
 	});
 });

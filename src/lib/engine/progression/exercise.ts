@@ -7,9 +7,9 @@ import {
 	usablePhraseCuts,
 	usableWordCuts
 } from './banks';
-import { LINE_BREAK, findLesson, freshChars, learnedChars } from './definition';
+import { LINE_BREAK, findLesson, freshChars, isDetour, learnedChars } from './definition';
 import { pacedTargetLength } from './pace';
-import { detourChars, recentErrorRate } from './progress';
+import { detourChars, isLessonPassed, recentErrorRate } from './progress';
 import { repairStarts } from './repair';
 import { buildPatternSuite } from './suites';
 import { generateTourExercise } from './tour';
@@ -20,6 +20,7 @@ import type {
 	ExerciseMix,
 	LessonDefinition,
 	ProgressionDefinition,
+	ProgressState,
 	Rng,
 	WordLevel
 } from './types';
@@ -28,9 +29,13 @@ import {
 	capitalized,
 	completedGraphemes,
 	coverage,
+	earlyPhraseFactor,
+	inGroupOrder,
 	isCapital,
 	isLetterOrDigit,
+	joinsGroup,
 	pickPracticeWord,
+	rareCharsOf,
 	weakCharsOf
 } from './word-practice';
 
@@ -53,6 +58,25 @@ function wordsOf(group: string): string[] {
 		.split(/\s+/u)
 		.map((token) => token.toLowerCase().replace(EDGE_MARKS_PATTERN, ''))
 		.filter((word) => word !== '');
+}
+
+/** The lessons before this one that the child went through: the way to it, and the detours passed. */
+function lessonsGoneThrough(
+	progression: ProgressionDefinition,
+	lessonId: string,
+	progress: ProgressState | undefined
+): readonly LessonDefinition[] {
+	const lessons = progression.worlds.flatMap((world) => world.lessons);
+	return lessons
+		.slice(
+			0,
+			lessons.findIndex((lesson) => lesson.id === lessonId)
+		)
+		.filter(
+			(lesson) =>
+				!isDetour(lesson) ||
+				(progress !== undefined && isLessonPassed(progression.rules, progress, lesson.id))
+		);
 }
 
 type Genre = 'drill' | 'word' | 'phrase';
@@ -365,7 +389,7 @@ export function generateExercise(
 	// A grand tour goes over the keys of its world with words and phrases only (ADR-075, choice 3).
 	if (lesson.tour !== undefined) return generateTourExercise(progression, lesson, rng, context);
 
-	const { progress } = context;
+	const { progress, aid } = context;
 	// What a detour brought is asked of the child who passed it, and of no other.
 	const learned = [
 		...learnedChars(progression, lessonId),
@@ -417,11 +441,14 @@ export function generateExercise(
 	const { phraseEnd } = rules;
 	const completes = phraseEnd !== undefined && known.has(phraseEnd) && learned.some(isCapital);
 	const phraseItems = new Map<string, Item>();
+	const earlyFactor = earlyPhraseFactor(progression, lessonId);
 	if (context.phrases !== undefined) {
 		for (const { entry, graphemes } of usablePhraseCuts(context.phrases, learned, options)) {
 			const typed = completes ? completedGraphemes(graphemes, known, phraseEnd) : graphemes;
 			const text = completes ? typed.join('') : entry.text;
-			if (!phraseItems.has(text)) phraseItems.set(text, toItem(text, entry.themes, typed));
+			if (phraseItems.has(text)) continue;
+			const item = toItem(text, entry.themes, typed);
+			phraseItems.set(text, { ...item, weight: item.weight * earlyFactor(graphemes) });
 		}
 	}
 	const words: Reserve = { items: [...wordItems.values()], used: new Set() };
@@ -534,13 +561,26 @@ export function generateExercise(
 	// The end of the exercise: the lesson's text, else its story phrase when one is due.
 	const text = dueText(progression, lessonId, learned, context);
 	const story =
-		text === undefined ? dueStoryPhrase(progression, lessonId, learned, context) : undefined;
+		text === undefined && aid === undefined
+			? dueStoryPhrase(progression, lessonId, learned, context)
+			: undefined;
 	const ending = text ?? (story === undefined ? undefined : [story]);
 	const endingGraphemes = (ending ?? []).flatMap((group) => toGraphemes(group));
 	// Without a slack, the ending and what comes before it keep to the target length.
 	const endingLength = endingGraphemes.length;
 	const endingRoom =
 		ending === undefined ? 0 : lesson.targetLength + (lengthSlack ?? 0) - endingLength;
+	/**
+	 * Most graphemes of an aided play: the length of the lesson, its text included when it ends with
+	 * one, and the slack. Any other play only follows the target length.
+	 */
+	const mostGraphemes =
+		aid === undefined
+			? Number.POSITIVE_INFINITY
+			: Math.max(
+					lesson.targetLength,
+					(lesson.warmUp ?? []).flatMap((group) => toGraphemes(group)).length + endingLength
+				) + (lengthSlack ?? 0);
 	const groups: string[] = [];
 	const asked = new Map<string, number>();
 	let total = 0;
@@ -561,6 +601,8 @@ export function generateExercise(
 		wordWarmUp === undefined
 			? words.items
 			: words.items.filter((item) => item.graphemes.length <= wordWarmUp.maxWordLength);
+	/** Words that no other one may follow in a group (`WordBank.lastInGroup`). */
+	const lastOnly = new Set(context.words?.lastInGroup);
 	const holders = new Map<string, number>();
 	for (const item of practicePool) {
 		for (const char of new Set(item.graphemes)) holders.set(char, (holders.get(char) ?? 0) + 1);
@@ -571,7 +613,9 @@ export function generateExercise(
 			: weakCharsOf(
 					progress,
 					learned.filter((char) => (holders.get(char) ?? 0) >= MIN_REVIEW_WORDS),
-					weakRules
+					aid === undefined
+						? weakRules
+						: { ...weakRules, maxChars: Math.min(weakRules.maxChars, aid.reviewedChars) }
 				);
 	const capitalsWanted = lesson.unlocks.includes('uppercase') ? (rules.uppercaseMinCount ?? 0) : 0;
 	const endingCapitals = endingGraphemes.filter(isCapital).length;
@@ -585,6 +629,8 @@ export function generateExercise(
 	const minCount = lesson.warmUp === undefined ? newCharMinCount : 0;
 	// A warm-up made of words is longer than suites: what the story phrase holds counts for it.
 	const countsEnding = wordWarmUp !== undefined && !lesson.newChars.includes(LINE_BREAK);
+	/** An aided play has no room left for its warm-up: every new character was asked already. */
+	let warmUpFull = false;
 	const askedOf = (char: string): number =>
 		(asked.get(char) ?? 0) + (countsEnding ? countIn(endingGraphemes, char) : 0);
 
@@ -604,13 +650,13 @@ export function generateExercise(
 			if (picked.some((item) => item.graphemes.includes(char))) continue;
 			if ((holders.get(char) ?? 0) < wordWarmUp.minWords) continue;
 			const item = pickPracticeWord(
-				practicePool,
+				practicePool.filter((word) => joinsGroup(picked, word.text, lastOnly)),
 				(word) => (word.graphemes.includes(char) ? density(word, still) : 0),
 				{
 					used: new Set([...words.used, ...picked.map((word) => word.text)]),
 					// A word alone never follows itself; side by side, the order below sees to it.
 					avoid: [
-						picked.length === 0 ? lastWord : undefined,
+						picked.every((word) => lastOnly.has(word.text)) ? lastWord : undefined,
 						previous,
 						...picked.map((word) => word.text)
 					],
@@ -633,6 +679,7 @@ export function generateExercise(
 			[picked[i], picked[j]] = [picked[j] as Item, picked[i] as Item];
 		}
 		if (picked.length > 1 && picked[0]?.text === lastWord) picked.push(picked.shift() as Item);
+		picked.splice(0, picked.length, ...inGroupOrder(picked, lastOnly));
 		const rest = lacking.filter((char) => !picked.some((item) => item.graphemes.includes(char)));
 		const pieces = picked.map((item) => item.text);
 		if (rest.length > 0) pieces.push(buildDrill(rest, settings, relaxed).text);
@@ -663,16 +710,38 @@ export function generateExercise(
 		const owed = [...needs.values()].reduce((sum, count) => sum + count, 0) + capitals;
 		if (owed === 0) return undefined;
 		const perGroup = known.has(SPACE) ? Math.ceil(owed / slots) : 1;
-		const pieces: string[] = [];
-		const picked: string[] = [];
-		let last = lastWord;
+		const pieces: { readonly text: string; readonly typed: string }[] = [];
+		const typedOf = (list: typeof pieces) =>
+			inGroupOrder(list, lastOnly)
+				.map((piece) => piece.typed)
+				.join(SPACE);
+		/** The group just typed again, that a word at its end keeps from being turned round below. */
+		const endsLikePrevious = ({ text }: Item) => {
+			const list = [...pieces, { text, typed: text }];
+			return list.some((piece) => lastOnly.has(piece.text)) && typedOf(list) === previous;
+		};
+		let room = mostGraphemes - total - endingLength;
 		while (pieces.length < perGroup && (needs.size > 0 || capitals > 0)) {
 			const item = pickPracticeWord(
-				practicePool,
+				practicePool.filter(
+					(word) =>
+						word.graphemes.length <= room &&
+						joinsGroup(pieces, word.text, lastOnly) &&
+						!endsLikePrevious(word)
+				),
 				needs.size > 0
 					? (word) => density(word, needs)
 					: (word) => (capitalOf(word.graphemes[0], known) === undefined ? 0 : 1),
-				{ used: new Set([...words.used, ...picked]), avoid: [last, previous], rng }
+				{
+					used: new Set([...words.used, ...pieces.map((piece) => piece.text)]),
+					// The word it comes after: one that ends the group stays behind it.
+					avoid: [
+						pieces.findLast((piece) => !lastOnly.has(piece.text))?.text ?? lastWord,
+						previous
+					],
+					rng,
+					scoreShare: weakRules?.scoreShare
+				}
 			);
 			if (item === undefined) break;
 			const first = item.graphemes[0];
@@ -681,9 +750,8 @@ export function generateExercise(
 					? capitalized(item.text, known)
 					: undefined;
 			if (upper !== undefined) capitals -= 1;
-			pieces.push(upper ?? item.text);
-			picked.push(item.text);
-			last = item.text;
+			pieces.push({ text: item.text, typed: upper ?? item.text });
+			room -= item.graphemes.length + 1;
 			for (const grapheme of toGraphemes(upper ?? item.text)) {
 				const count = needs.get(grapheme);
 				if (count === undefined) continue;
@@ -693,10 +761,89 @@ export function generateExercise(
 		}
 		if (pieces.length === 0) return undefined;
 		// Two words that take turns would give the same group twice: the second one starts it then.
-		const turned =
-			pieces.join(SPACE) === previous ? [...pieces.slice(1), ...pieces.slice(0, 1)] : pieces;
-		const group = turned.join(SPACE);
-		return group === previous ? undefined : { text: group, madeOf: picked };
+		const turned = inGroupOrder(
+			typedOf(pieces) === previous ? [...pieces.slice(1), ...pieces.slice(0, 1)] : pieces,
+			lastOnly
+		);
+		const group = typedOf(turned);
+		return group === previous
+			? undefined
+			: { text: group, madeOf: turned.map((piece) => piece.text) };
+	};
+
+	const lessonsBefore = lessonsGoneThrough(progression, lessonId, progress);
+	const { rareChars: rareRules } = rules;
+	/** Rare keys still to bring back, the least typed first; none after the first play of the day. */
+	const rare =
+		rareRules === undefined ||
+		progress === undefined ||
+		context.firstOfDay !== true ||
+		aid !== undefined
+			? []
+			: rareCharsOf(progress, lessonsBefore, rareRules).filter(
+					(char) => char !== SPACE && char !== LINE_BREAK && !lesson.newChars.includes(char)
+				);
+	let rareGroups = 0;
+	/**
+	 * The words that can hold a rare key: those of this exercise, and those picked by hand for the
+	 * lessons before, which hold the marks and accents hardly any word of the bank has.
+	 */
+	const rarePool: readonly Item[] =
+		rare.length === 0
+			? []
+			: [
+					...practicePool,
+					...[...new Set(lessonsBefore.flatMap((candidate) => candidate.words))]
+						.filter((word) => !words.items.some((item) => item.text === word))
+						.map((word) => ({ text: word, graphemes: toGraphemes(word), weight: 1 }))
+						.filter(
+							({ graphemes }) =>
+								graphemes.length <= (wordWarmUp?.maxWordLength ?? Number.POSITIVE_INFINITY)
+						)
+				];
+	/**
+	 * A group that brings rare keys back: words that hold them, side by side as the groups that
+	 * follow the pace of the child; for a key no word holds, a warm-up written for its lesson, or a
+	 * suite while there are not enough words to do without.
+	 */
+	const buildRare = (previous: string | undefined): Candidate | undefined => {
+		if (rareRules === undefined || rareGroups >= rareRules.maxGroups) return undefined;
+		const perGroup = known.has(SPACE) ? (rules.extraWordsPerGroup ?? 1) : 1;
+		const picked: Item[] = [];
+		for (const char of rare) {
+			if (picked.length >= perGroup) break;
+			if (asked.has(char) || endingGraphemes.includes(char)) continue;
+			if (picked.some((item) => item.graphemes.includes(char))) continue;
+			const needs = new Map(rare.map((key) => [key, 1] as const));
+			const item = pickPracticeWord(
+				rarePool.filter((word) => joinsGroup(picked, word.text, lastOnly)),
+				(word) => (word.graphemes.includes(char) ? density(word, needs) : 0),
+				{
+					used: new Set([...words.used, ...picked.map((word) => word.text)]),
+					avoid: [lastWord, previous, ...picked.map((word) => word.text)],
+					rng,
+					scoreShare: weakRules?.scoreShare
+				}
+			);
+			if (item !== undefined) {
+				picked.push(item);
+				continue;
+			}
+			if (picked.length > 0) continue;
+			const written = lessonsBefore
+				.filter((candidate) => candidate.newChars.includes(char))
+				.flatMap(({ warmUp, warmUpReserve }) => [
+					...(warmUp ?? []),
+					...(warmUpReserve?.alternatives ?? []).flat()
+				])
+				.filter((group) => group !== previous && toGraphemes(group).includes(char));
+			const group = written[Math.floor(rng() * written.length)];
+			if (group !== undefined) return { text: group };
+			if (!suiteFree) return buildDrill([char], settings, false);
+		}
+		if (picked.length === 0) return undefined;
+		const ordered = inGroupOrder(picked, lastOnly).map((item) => item.text);
+		return { text: ordered.join(SPACE), madeOf: ordered };
 	};
 
 	// A warm-up written by hand opens the exercise, as it is or drawn from its reserve: it already
@@ -705,12 +852,20 @@ export function generateExercise(
 
 	while (groups.length < lesson.groupCount) {
 		// Warm-up: groups that hold the new characters open the exercise until each was asked enough.
-		const lacking = lesson.newChars.filter((char) => askedOf(char) < minCount);
+		const lacking = warmUpFull ? [] : lesson.newChars.filter((char) => askedOf(char) < minCount);
 		const previous = groups[groups.length - 1];
 		let accepted: Candidate | undefined = lacking.length === 0 ? buildReview(previous) : undefined;
+		if (
+			accepted === undefined &&
+			lacking.length === 0 &&
+			groups.length + (ending?.length ?? 0) < lesson.groupCount
+		) {
+			accepted = buildRare(previous);
+			if (accepted !== undefined) rareGroups += 1;
+		}
 
 		if (accepted !== undefined) {
-			// The review comes right after the warm-up, before anything else.
+			// The review comes right after the warm-up, before anything else, then the rare keys.
 		} else if (lacking.length === 0 && ending !== undefined) {
 			// After the warm-up, mixed groups fill the room left before the text or the story phrase,
 			// which ends the exercise whatever its length.
@@ -738,6 +893,14 @@ export function generateExercise(
 			if (accepted === undefined) {
 				throw new Error(`Lesson ${lessonId}: cannot build two different consecutive groups`);
 			}
+			if (
+				lacking.length > 0 &&
+				missing.length === 0 &&
+				toGraphemes(accepted.text).length > mostGraphemes - total - endingLength
+			) {
+				warmUpFull = true;
+				continue;
+			}
 		}
 
 		accepted.reserve?.used.add(accepted.text);
@@ -748,6 +911,15 @@ export function generateExercise(
 	}
 
 	// What comes now is added to the exercise the lesson gives: it never takes anything from it.
+	// A lesson whose warm-up and text take every group gets one more for the rare keys.
+	if (rareGroups === 0 && groups.length < (rules.maxGroupCount ?? lesson.groupCount)) {
+		const at = endingFrom ?? groups.length;
+		const group = buildRare(groups[at - 1])?.text;
+		if (group !== undefined && group !== groups[at]) {
+			groups.splice(at, 0, group);
+			if (endingFrom !== undefined) endingFrom += 1;
+		}
+	}
 	/** Every word and phrase of the exercise so far: none of them is added a second time. */
 	const typed = new Set<string>();
 	/** How many times each word was typed so far, as the banks write it. */
@@ -817,8 +989,9 @@ export function generateExercise(
 	let whole = wholeWanted === 0 ? 0 : groups.filter((group) => isWhole(toGraphemes(group))).length;
 	while (whole < wholeWanted && groups.length < (rules.maxGroupCount ?? lesson.groupCount)) {
 		const item =
-			drawNew(phrases, fresh, lesson.targetLength, (phrase) => isWhole(phrase.graphemes)) ??
-			drawNew(phrases, fresh, Number.POSITIVE_INFINITY, (phrase) => isWhole(phrase.graphemes));
+			drawNew(phrases, fresh, Math.min(lesson.targetLength, mostGraphemes - length), (phrase) =>
+				isWhole(phrase.graphemes)
+			) ?? drawNew(phrases, fresh, mostGraphemes - length, (phrase) => isWhole(phrase.graphemes));
 		if (item === undefined) break;
 		const at = endingFrom ?? groups.length;
 		groups.splice(at, 0, item.text);
@@ -859,7 +1032,9 @@ export function generateExercise(
 			} else {
 				let left = room;
 				while (pieces.length < wordsPerGroup) {
-					const word = drawNew(words, lesson.newChars, left);
+					const word = drawNew(words, lesson.newChars, left, (item) =>
+						joinsGroup(pieces, item.text, lastOnly)
+					);
 					if (word === undefined) break;
 					pieces.push(word);
 					// The next word comes after a space.
@@ -867,7 +1042,9 @@ export function generateExercise(
 				}
 			}
 			if (pieces.length === 0) break;
-			const group = pieces.map((item) => item.text).join(SPACE);
+			const group = inGroupOrder(pieces, lastOnly)
+				.map((item) => item.text)
+				.join(SPACE);
 			added.push(group);
 			length += toGraphemes(group).length;
 		}

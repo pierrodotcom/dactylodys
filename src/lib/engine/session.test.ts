@@ -793,36 +793,36 @@ describe('session properties', () => {
 		);
 	});
 
-	it('counts as mistakes only the wrong keys of the child in a begun group, each mistake once', () => {
+	it('counts as mistakes only the wrong keys of the child in a begun group, once a character', () => {
 		fc.assert(
 			fc.property(beginArbitrary, keystrokeSpecs(['a', 'b', 'e']), ({ text, start }, specs) => {
 				let state = createSession(text, { start });
-				let errors = 0;
+				const missed = new Set<number>();
 				for (const keystroke of buildKeystrokes(specs)) {
 					const step = applyKeystroke(state, keystroke);
 					// A key typed over what is still to erase, planted or not, opens no new mistake.
-					if (state.pending.length === 0) {
-						errors += step.events.filter((event) => event.type === 'error').length;
+					if (state.pending.length === 0 && step.events.some((event) => event.type === 'error')) {
+						missed.add(state.position);
 					}
 					state = step.state;
 				}
-				return computeMetrics(state).errorCount === errors;
+				return computeMetrics(state).errorCount === missed.size;
 			})
 		);
 	});
 
-	it('counts in the backspace policy one error each time a mistake starts, never more', () => {
+	it('counts in the backspace policy one error for each character a mistake starts on, never more', () => {
 		fc.assert(
 			fc.property(textArbitrary, keystrokeSpecs(['a', 'b', 'e']), (text, specs) => {
 				let state = createSession(text, { errorPolicy: 'backspace' });
-				let started = 0;
+				const started = new Set<number>();
 				for (const keystroke of buildKeystrokes(specs)) {
 					const next = applyKeystroke(state, keystroke).state;
-					if (state.pending.length === 0 && next.pending.length === 1) started += 1;
+					if (state.pending.length === 0 && next.pending.length === 1) started.add(state.position);
 					state = next;
 				}
 				const metrics = computeMetrics(state);
-				return metrics.errorCount === started && metrics.correctKeystrokes === state.position;
+				return metrics.errorCount === started.size && metrics.correctKeystrokes === state.position;
 			})
 		);
 	});

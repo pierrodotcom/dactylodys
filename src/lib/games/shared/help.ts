@@ -20,16 +20,22 @@ function remindersBy(typed: number, rule: LookReminderRule): number {
  * `firstAfterChars` characters are typed, then every `everyChars` more. Counted in characters, a
  * play of three long groups has its reminder as one of eight short ones (ADR-074). Never while
  * typing, never after the last group, never without a rule. Gives which reminder of the play is
- * due, 0 for the first, or `null`.
+ * due, 0 for the first, or `null`. `stops`: the only groups, by index, after which it may come;
+ * one due before waits for the next of them. Absent: after any group.
  */
 export function lookReminderDue(
 	groupLengths: readonly number[],
 	completed: number,
-	rule: LookReminderRule | undefined
+	rule: LookReminderRule | undefined,
+	stops?: readonly number[]
 ): number | null {
 	if (rule === undefined || completed <= 0 || completed >= groupLengths.length) return null;
-	const before = groupLengths.slice(0, completed - 1).reduce((sum, length) => sum + length, 0);
-	const after = before + (groupLengths[completed - 1] ?? 0);
+	if (stops !== undefined && !stops.includes(completed - 1)) return null;
+	const typedAfter = (count: number) =>
+		groupLengths.slice(0, count).reduce((sum, length) => sum + length, 0);
+	const stopBefore = stops?.findLast((group) => group < completed - 1) ?? -1;
+	const before = typedAfter(stops === undefined ? completed - 1 : stopBefore + 1);
+	const after = typedAfter(completed);
 	const due = remindersBy(after, rule);
 	return due > remindersBy(before, rule) ? due - 1 : null;
 }

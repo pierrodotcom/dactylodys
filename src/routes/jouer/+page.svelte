@@ -63,7 +63,7 @@
 		withGamePlayed,
 		withLastGame
 	} from '$lib/state/profile';
-	import { sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
+	import { isFirstOfDay, sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
 	import {
 		createProfileNotices,
 		withNotices,
@@ -116,7 +116,13 @@
 	} from './free-practice';
 	import { gameForLesson, gameOptions, selectedGame } from './game-choice';
 	import { answerToBrowser, isPlayGuard, needsEntry, PLAY_GUARD, wayBackOf } from './history';
-	import { fadedKeysFor, hesitationFor, isMotionReduced, toGameSettings } from './game-settings';
+	import {
+		fadedKeysFor,
+		hesitationFor,
+		isMotionReduced,
+		rewardRhythmFor,
+		toGameSettings
+	} from './game-settings';
 	import { SCENE_SCHEDULE } from './scenes';
 	import { screenTitle } from './screen-title';
 	import { gameTitle } from '$lib/games/labels';
@@ -789,7 +795,8 @@
 			current.progress,
 			lessonId,
 			current.openedWorldIds,
-			current.keptOpenLessonIds
+			current.keptOpenLessonIds,
+			current.setAsideLessonIds
 		);
 	}
 
@@ -859,7 +866,8 @@
 			progression,
 			current.progress,
 			current.openedWorldIds,
-			current.keptOpenLessonIds
+			current.keptOpenLessonIds,
+			current.setAsideLessonIds
 		);
 		return { ...guideFor(current, focus ?? ''), freshChars: [] };
 	}
@@ -883,7 +891,8 @@
 			progression,
 			current.progress,
 			current.openedWorldIds,
-			current.keptOpenLessonIds
+			current.keptOpenLessonIds,
+			current.setAsideLessonIds
 		);
 		return focus === null ? [] : fadedFor(current, focus);
 	}
@@ -965,6 +974,7 @@
 		// After plays under the threshold, this one is aided: every key shown, the simplest words,
 		// never longer than the lesson (audit P-11). Read from the plays kept, nothing is stored.
 		const support = supportLevel(profile.sessions, lessonId, RESULT_RULES.support);
+		const startsAt = Date.now();
 		try {
 			const context: ExerciseContext = {
 				...banks,
@@ -974,7 +984,9 @@
 				ageBand: profile.settings.ageBand,
 				neighbors,
 				// The exercise grows with the pace of the latest plays; nothing on screen says so.
-				paces: sessionPaces(profile.sessions)
+				paces: sessionPaces(profile.sessions),
+				// The keys hardly typed so far come back once a day; nothing on screen says so either.
+				firstOfDay: isFirstOfDay(profile.sessions, startsAt, utcOffsetAt(startsAt))
 			};
 			exercise = generateExercise(
 				progression,
@@ -1220,7 +1232,8 @@
 					faded,
 					errorPolicy
 				),
-				idlePauseMs: PLAY_RULES.idlePauseMs
+				idlePauseMs: PLAY_RULES.idlePauseMs,
+				rewardRhythm: rewardRhythmFor(PLAY_RULES, progression, exercise.lessonId)
 			}}
 			{sounds}
 			playCount={Object.hasOwn(current.gamePlays, activeGameId)
@@ -1443,6 +1456,8 @@
 						hasOpenNext: view.hasOpenNext,
 						suggestBreak: view.suggestBreak,
 						tameKeys: view.tame,
+						tameFirst: view.tameFirst,
+						setAside: view.setAside,
 						worldDone: view.worldDone,
 						race: view.race,
 						asAccurateAsGhost: view.asAccurateAsGhost,
@@ -1501,7 +1516,8 @@
 						progression,
 						profile.progress,
 						profile.openedWorldIds,
-						profile.keptOpenLessonIds
+						profile.keptOpenLessonIds,
+						profile.setAsideLessonIds
 					)}
 					tourPrizes={tourPrizes(catalogue, owned)}
 					{voice}

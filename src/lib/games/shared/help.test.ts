@@ -82,3 +82,15 @@ describe('lookReminderDue (audit P-20)', () => {
 		);
 	});
 });
+
+describe('lookReminderDue with a rhythm (D-11)', () => {
+	const RULE = { firstAfterChars: 20, everyChars: 40 };
+	const LENGTHS = [10, 10, 10, 10, 10, 10, 10, 10];
+	const STOPS = [2, 5, 7];
+	const due = (completed: number) => lookReminderDue(LENGTHS, completed, RULE, STOPS);
+
+	it('waits for the next whole scene, so that a short reward stays short', () => {
+		// Due after 20 characters, then after 60: said after 30, then after 60.
+		expect([1, 2, 3, 4, 5, 6, 7, 8].map(due)).toEqual([null, null, 0, null, null, 1, null, null]);
+	});
+});

@@ -1,5 +1,6 @@
+import type { SessionMetrics } from '../types';
 import { findLesson, isDetour } from './definition';
-import { recentCharStats } from './progress';
+import { isLessonPassed, recentCharStats } from './progress';
 import type { ProgressionDefinition, ProgressState } from './types';
 
 /**
@@ -22,6 +23,22 @@ interface Need {
 	readonly attempts: number;
 	readonly rate: number;
 	readonly wrong: boolean;
+}
+
+/**
+ * Whether the play that tames the new keys of a lesson is worth proposing first after this one:
+ * the lesson was not passed before it (so once a lesson at most: success leads on) and the child
+ * made a mistake on one of these keys. `before`: the progress as it was when the play started.
+ */
+export function isTamingFirst(
+	progression: ProgressionDefinition,
+	before: ProgressState,
+	lessonId: string,
+	metrics: Pick<SessionMetrics, 'perChar'>
+): boolean {
+	if (isLessonPassed(progression.rules, before, lessonId)) return false;
+	const fresh = findLesson(progression, lessonId)?.newChars ?? [];
+	return fresh.some((char) => (metrics.perChar[char]?.errors ?? 0) > 0);
 }
 
 /** Keys too often wrong first, the most often wrong first; then the least typed; then the lesson. */

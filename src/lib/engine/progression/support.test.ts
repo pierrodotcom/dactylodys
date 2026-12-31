@@ -3,13 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
 	aidedContext,
 	isCloseToPassing,
+	isToSetAside,
 	supportLevel,
 	type LessonPlay,
 	type SupportRules
 } from './support';
 import type { ExerciseContext, ProgressionRules } from './types';
 
-const RULES: SupportRules = { afterFailedPlays: 2, closeMargin: 3, wordLevel: 1 };
+const RULES: SupportRules = {
+	afterFailedPlays: 2,
+	closeMargin: 3,
+	wordLevel: 1,
+	reviewedChars: 1,
+	setAsideAfterAidedPlays: 2
+};
 const PROGRESSION_RULES: ProgressionRules = {
 	unlockAccuracy: 80,
 	starThresholds: [80, 90, 95],
@@ -29,6 +36,22 @@ function failed(lessonId = LESSON): LessonPlay {
 function passed(lessonId = LESSON): LessonPlay {
 	return { lessonId, passed: true };
 }
+
+describe('isToSetAside', () => {
+	const times = (count: number) => Array.from({ length: count }, () => failed());
+
+	it('waits for two aided plays under the threshold, after the two that brought the help', () => {
+		expect(isToSetAside(times(3), LESSON, RULES)).toBe(false);
+		expect(isToSetAside(times(4), LESSON, RULES)).toBe(true);
+		expect(isToSetAside(times(7), LESSON, RULES)).toBe(true);
+	});
+
+	it('starts again after a success, and counts one lesson at a time', () => {
+		expect(isToSetAside([...times(2), passed(), ...times(3)], LESSON, RULES)).toBe(false);
+		expect(isToSetAside(times(4), 'fr.lesson.another', RULES)).toBe(false);
+		expect(isToSetAside([], LESSON, RULES)).toBe(false);
+	});
+});
 
 describe('supportLevel', () => {
 	it('aids the next play of a lesson after two plays of it in a row under the threshold', () => {
@@ -95,6 +118,7 @@ describe('aidedContext', () => {
 		expect(aided.maxWordLength).toBe(7);
 		expect(aided.themeId).toBe('animaux');
 		expect(aided.ageBand).toBe('10-12');
+		expect(aided.aid).toEqual({ reviewedChars: 1 });
 	});
 
 	it('never allows harder words than the context it is given', () => {

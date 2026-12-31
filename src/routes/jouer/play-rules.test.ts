@@ -27,6 +27,7 @@ const VALID = {
 	idlePauseMs: 60000,
 	ghostPaceFactor: 0.9,
 	lookReminder: { firstAfterChars: 20, everyChars: 40 },
+	rewardRhythm: { fromWorld: 3, scenes: 3 },
 	keyboardCheckCodes: ['KeyQ', 'KeyW']
 };
 
@@ -48,8 +49,23 @@ describe('parsePlayRules', () => {
 			idlePauseMs: 60000,
 			ghostPaceFactor: 0.9,
 			lookReminder: { firstAfterChars: 20, everyChars: 40 },
+			rewardRhythm: { fromWorld: 3, scenes: 3 },
 			keyboardCheckCodes: ['KeyQ', 'KeyW']
 		});
+	});
+
+	it('leaves the first two worlds as they were, then a scene at each third of a play (D-11)', () => {
+		expect(PLAY_RULES.rewardRhythm).toEqual({ fromWorld: 3, scenes: 3 });
+	});
+
+	it.each([
+		undefined,
+		{ fromWorld: 3 },
+		{ fromWorld: 0, scenes: 3 },
+		{ fromWorld: 3, scenes: 0 },
+		{ fromWorld: 3, scenes: 3, chance: 1 }
+	])('rejects the rhythm %j', (rewardRhythm) => {
+		expect(() => parsePlayRules({ ...VALID, rewardRhythm })).toThrow(/rewardRhythm/);
 	});
 
 	it('reads the level of the words by age group and the length of the first ones', () => {

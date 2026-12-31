@@ -3,6 +3,7 @@ import type { VoicePlayer } from '../audio/voice-types';
 import type { RaceWinner } from '../engine/ghost/race';
 import type { GhostRun, PacePoint } from '../engine/ghost/types';
 import type { AgeBand, Exercise, GuideMode } from '../engine/progression/types';
+import type { RewardRhythm } from '../engine/rewards/rhythm';
 import type { ErrorPolicy, SessionMetrics } from '../engine/types';
 import type {
 	CharIndex,
@@ -43,6 +44,8 @@ export interface GameSettings {
 	readonly guide: GameGuide;
 	/** When the child is reminded to look at the screen; absent: never. */
 	readonly lookReminder?: LookReminderRule;
+	/** Which groups end with a whole scene, the others with a short reward; absent: every group. */
+	readonly rewardRhythm?: RewardRhythm;
 	/** Milliseconds without a key after which the game pauses by itself; absent: never. */
 	readonly idlePauseMs?: number;
 	/** The surprise scenes of this game the child has unlocked, in order (ADR-032). */

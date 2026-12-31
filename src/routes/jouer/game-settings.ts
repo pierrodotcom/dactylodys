@@ -2,9 +2,11 @@ import { findLesson, learnedChars } from '$lib/engine/progression/definition';
 import { hesitationDelayMs } from '$lib/engine/progression/hesitation';
 import { fadedKeys } from '$lib/engine/progression/keyboard-fade';
 import type { ProgressionDefinition, ProgressState } from '$lib/engine/progression/types';
+import type { RewardRhythm } from '$lib/engine/rewards/rhythm';
 import type { ErrorPolicy } from '$lib/engine/types';
 import type { GameGuide, GameSettings, LookReminderRule } from '$lib/games/types';
 import type { CharIndex, KeyCode } from '$lib/keyboard/types';
+import type { PlayRules } from './play-rules';
 import type { Settings } from '$lib/state/types';
 
 /** Whether movement is reduced: by the setting, or by the operating system when it is followed. */
@@ -42,6 +44,19 @@ export function hesitationFor(
 	const rules = progression.rules.handGuide;
 	if (charIndex === undefined) return rules?.hesitationMs ?? 0;
 	return hesitationDelayMs(rules, progress, charIndex);
+}
+
+/** The rhythm of the rewards in the world of this lesson; none in the first worlds (audit D-11). */
+export function rewardRhythmFor(
+	rules: Pick<PlayRules, 'rewardRhythm'>,
+	progression: ProgressionDefinition,
+	lessonId: string
+): RewardRhythm | undefined {
+	const { fromWorld, scenes } = rules.rewardRhythm;
+	const world = progression.worlds.findIndex(({ lessons }) =>
+		lessons.some((lesson) => lesson.id === lessonId)
+	);
+	return world + 1 >= fromWorld ? { scenes } : undefined;
 }
 
 /**

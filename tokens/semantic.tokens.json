@@ -3138,6 +3138,17 @@
 		"reward": {
 			"$value": "{duration.1400}"
 		},
+		"reward-short-delay": {
+			"$description": "Before a short reward, between two scenes from the third world on.",
+			"$value": "{duration.150}"
+		},
+		"reward-short": {
+			"$value": "{duration.600}"
+		},
+		"celebration-short": {
+			"$description": "How long a short reward stays, in all.",
+			"$value": "{duration.1200}"
+		},
 		"scene": {
 			"$value": "{duration.2000}"
 		},

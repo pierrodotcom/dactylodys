@@ -189,7 +189,11 @@ function parsePhraseText(value: unknown, path: string): string {
 
 export function parseWordBank(data: unknown): WordBank {
 	const root = expectRecord(data, 'words');
-	rejectUnknown(root, ['schemaVersion', 'id', 'locale', 'sources', 'themes', 'words'], 'words');
+	rejectUnknown(
+		root,
+		['schemaVersion', 'id', 'locale', 'sources', 'themes', 'lastInGroup', 'words'],
+		'words'
+	);
 	const { id, locale } = parseHeader(root, 'words', 'words');
 	const sources = parseSources(root['sources'], 'words.sources');
 	const themes = parseThemeDefinitions(root['themes'], 'words.themes');
@@ -211,7 +215,17 @@ export function parseWordBank(data: unknown): WordBank {
 			...parseAges(record['ages'], `${path}.ages`)
 		};
 	});
-	return { schemaVersion: 1, id, locale, sources, themes, words };
+	if (root['lastInGroup'] === undefined) {
+		return { schemaVersion: 1, id, locale, sources, themes, words };
+	}
+	const lastInGroup: string[] = [];
+	expectArray(root['lastInGroup'], 'words.lastInGroup').forEach((raw, i) => {
+		const path = `words.lastInGroup[${i}]`;
+		const text = parseWordText(raw, path);
+		if (lastInGroup.includes(text)) fail(path, `duplicate word "${text}"`);
+		lastInGroup.push(text);
+	});
+	return { schemaVersion: 1, id, locale, sources, themes, lastInGroup, words };
 }
 
 function parseLessonId(value: unknown, language: string, path: string): string {

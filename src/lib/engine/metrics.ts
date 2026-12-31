@@ -173,10 +173,16 @@ export function computeMetrics(
 	let totalKeystrokes = 0;
 	let correctKeystrokes = 0;
 	const tallies = new Map<string, CharTally>();
+	/** Characters of the target already missed once: one error each at most, in every policy. */
+	const missed = new Set<number>();
 
 	records.forEach((record, index) => {
 		if (record.kind === 'backspace' || record.overMistake) {
 			return;
+		}
+		if (!record.correct) {
+			if (missed.has(record.targetIndex)) return;
+			missed.add(record.targetIndex);
 		}
 		totalKeystrokes += 1;
 		let tally = tallies.get(record.expected);

@@ -1,12 +1,25 @@
 import { toGhostRun } from '$lib/engine/ghost/ghost';
 import type { RaceWinner } from '$lib/engine/ghost/race';
-import { applyLessonResult, evaluateLesson } from '$lib/engine/progression/progress';
+import { findLesson, isDetour } from '$lib/engine/progression/definition';
+import {
+	applyLessonResult,
+	evaluateLesson,
+	isLessonPassed,
+	isLessonUnlocked
+} from '$lib/engine/progression/progress';
 import { parseResultRules, type ResultRules } from '$lib/engine/progression/result-rules';
-import type { LessonEvaluation, ProgressionRules, StarCount } from '$lib/engine/progression/types';
+import { isToSetAside } from '$lib/engine/progression/support';
+import type {
+	LessonEvaluation,
+	ProgressionDefinition,
+	ProgressionRules,
+	StarCount
+} from '$lib/engine/progression/types';
 import type { SessionMetrics } from '$lib/engine/types';
 import type { GameOutcome } from '$lib/games/types';
 import { withGhost, withProgress } from '$lib/state/profile';
 import type { Profile } from '$lib/state/types';
+import { nextLessonId } from './map';
 import resultRulesData from '../../../content/common/result-rules.json';
 
 /** One more play to tame new keys, help for a child who stumbles: data, never constants. */
@@ -44,6 +57,8 @@ export interface PlayFacts {
 	readonly suggestBreak: boolean;
 	/** New keys of the lesson still to tame (`keysToTame`). */
 	readonly tameKeys: readonly string[];
+	/** One more play to tame them is worth proposing first (`isTamingFirst`), once a lesson. */
+	readonly tameFirst: boolean;
 	/** The last lesson of all is passed. */
 	readonly worldDone: boolean;
 	readonly race: RaceWinner | null;
@@ -53,6 +68,8 @@ export interface PlayFacts {
 	readonly almost: boolean;
 	/** Not one mistake. */
 	readonly perfect: boolean;
+	/** This play set the lesson aside (`withLessonSetAside`): the next one is open all the same. */
+	readonly setAside: boolean;
 }
 
 /** A button of the result; the way back to the map is at the top of every step. */
@@ -62,8 +79,8 @@ export interface ResultPlan {
 	/** The button that stands out, first in its row; the others are light. */
 	readonly primary: ResultAction;
 	/**
-	 * New keys named on the replay, which then stands out (« Encore une partie pour apprivoiser V et
-	 * B ? »): the same lesson, with another game. Empty: the replay is « Rejouer ».
+	 * New keys named on the replay (« Encore une partie pour apprivoiser V et B ? »): the same
+	 * lesson, with another game. Empty: the replay is « Rejouer ».
 	 */
 	readonly tame: readonly string[];
 	/** What the result says of a play under the threshold while the next lesson stays closed. */
@@ -73,13 +90,14 @@ export interface ResultPlan {
 /**
  * The buttons of the result and the one that stands out. A break proposed comes first. One more
  * play is proposed to tame new keys only after a play that opened the next lesson, which stays
- * there, light (ADR-075, choice 3): nothing is ever locked.
+ * there (ADR-075, choice 3): nothing is ever locked. It stands out once a lesson at most
+ * (`tameFirst`), then the next lesson does and it stays beside, light (audit D-04, V-12).
  */
 export function resultPlan(facts: PlayFacts): ResultPlan {
 	const tame = facts.passed && !facts.suggestBreak ? facts.tameKeys : [];
 	const primary: ResultAction = facts.suggestBreak
 		? 'break'
-		: tame.length === 0 && facts.hasOpenNext
+		: facts.hasOpenNext && (tame.length === 0 || !facts.tameFirst)
 			? 'next'
 			: 'replay';
 	const retry = facts.passed || facts.hasOpenNext ? null : facts.close ? 'close' : 'far';
@@ -104,6 +122,7 @@ export function resultActions(
 
 /** The one sentence of the result, under the stars. */
 export type ResultSentence =
+	| 'set-aside'
 	| 'retry-close'
 	| 'retry-far'
 	| 'world-done'
@@ -115,12 +134,13 @@ export type ResultSentence =
 	| 'note';
 
 /**
- * One sentence, the one that says the most about this play: how close a play under the threshold
- * came, the end of the last world, the race, the star nearly won, a play without a mistake, else
- * the note of the stars. A race won is praised for the accuracy kept, never for the speed (audit
+ * One sentence, the one that says the most about this play: the lesson set aside, how close a play
+ * under the threshold came, the end of the last world, the race, the star nearly won, a play
+ * without a mistake, else the note of the stars. A race won is praised for the accuracy kept, never for the speed (audit
  * P-21): only when the play was typed at least as accurately as the play of the ghost.
  */
 export function resultSentence(plan: ResultPlan, facts: PlayFacts): ResultSentence {
+	if (facts.setAside) return 'set-aside';
 	if (plan.retry !== null) return plan.retry === 'close' ? 'retry-close' : 'retry-far';
 	if (facts.worldDone) return 'world-done';
 	if (facts.race === 'ghost') return 'race-ghost';
@@ -175,6 +195,34 @@ export function recordLessonOutcome(
 	const played = withProgress(profile, progress);
 	const run = evaluation.unlocksNext ? toGhostRun(outcome.pace, completedAt) : null;
 	return { profile: run ? withGhost(played, lessonId, run) : played, evaluation };
+}
+
+/**
+ * The profile with this lesson set aside when its last plays say so (`isToSetAside`), the lesson
+ * after it on the way opened: nothing else changes, no star is given. The same profile otherwise,
+ * when the lesson was passed once, is a detour (nothing waits for it), or when the next one is
+ * open already.
+ */
+export function withLessonSetAside(
+	profile: Profile,
+	progression: ProgressionDefinition,
+	lessonId: string
+): Profile {
+	const lesson = findLesson(progression, lessonId);
+	if (lesson === undefined || isDetour(lesson)) return profile;
+	if (isLessonPassed(progression.rules, profile.progress, lessonId)) return profile;
+	if (!isToSetAside(profile.sessions, lessonId, RESULT_RULES.support)) return profile;
+	const nextId = nextLessonId(progression, lessonId);
+	if (nextId === null) return profile;
+	const { progress, openedWorldIds, keptOpenLessonIds, setAsideLessonIds } = profile;
+	if (isLessonUnlocked(progression, progress, nextId, openedWorldIds, keptOpenLessonIds)) {
+		return profile;
+	}
+	return {
+		...profile,
+		keptOpenLessonIds: [...keptOpenLessonIds, nextId],
+		setAsideLessonIds: [...new Set([...setAsideLessonIds, lessonId])]
+	};
 }
 
 /**

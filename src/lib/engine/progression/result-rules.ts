@@ -53,13 +53,25 @@ function parseConsolidation(data: unknown, path: string): ConsolidationRules {
 }
 
 function parseSupport(data: unknown, path: string): SupportRules {
-	const root = expectRecord(data, path, ['afterFailedPlays', 'closeMargin', 'wordLevel']);
+	const root = expectRecord(data, path, [
+		'afterFailedPlays',
+		'closeMargin',
+		'wordLevel',
+		'reviewedChars',
+		'setAsideAfterAidedPlays'
+	]);
 	const wordLevel = LEVELS.find((level) => level === root['wordLevel']);
 	if (wordLevel === undefined) fail(`${path}.wordLevel`, `expected one of ${LEVELS.join(', ')}`);
 	return {
 		afterFailedPlays: expectInteger(root['afterFailedPlays'], `${path}.afterFailedPlays`, 1),
 		closeMargin: expectNumber(root['closeMargin'], `${path}.closeMargin`, 0, 100),
-		wordLevel
+		wordLevel,
+		reviewedChars: expectInteger(root['reviewedChars'], `${path}.reviewedChars`, 0),
+		setAsideAfterAidedPlays: expectInteger(
+			root['setAsideAfterAidedPlays'],
+			`${path}.setAsideAfterAidedPlays`,
+			1
+		)
 	};
 }
 
