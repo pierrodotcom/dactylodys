@@ -587,6 +587,26 @@
 				"$value": "{color.focus.ring}"
 			}
 		},
+		"world-frieze": {
+			"dinos": {
+				"$value": "{color.jade.700}"
+			},
+			"cuisine": {
+				"$value": "{color.tomato.600}"
+			},
+			"espace": {
+				"$value": "{color.plum.500}"
+			},
+			"animaux": {
+				"$value": "{color.honey.600}"
+			},
+			"vehicules": {
+				"$value": "{color.azure.500}"
+			},
+			"general": {
+				"$value": "{color.pink.500}"
+			}
+		},
 		"world": {
 			"dinos": {
 				"$value": "{color.jade.950}"
@@ -610,6 +630,9 @@
 	},
 	"opacity": {
 		"$type": "number",
+		"world-frieze": {
+			"$value": 0.35
+		},
 		"tower-day": {
 			"$value": 0
 		},

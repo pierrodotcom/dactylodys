@@ -96,26 +96,32 @@ p {
  */
 [data-world-theme='dinos'] {
 	--dd-color-world-ground: var(--dd-color-world-dinos);
+	--dd-color-world-frieze: var(--dd-color-world-frieze-dinos);
 }
 
 [data-world-theme='cuisine'] {
 	--dd-color-world-ground: var(--dd-color-world-cuisine);
+	--dd-color-world-frieze: var(--dd-color-world-frieze-cuisine);
 }
 
 [data-world-theme='espace'] {
 	--dd-color-world-ground: var(--dd-color-world-espace);
+	--dd-color-world-frieze: var(--dd-color-world-frieze-espace);
 }
 
 [data-world-theme='animaux'] {
 	--dd-color-world-ground: var(--dd-color-world-animaux);
+	--dd-color-world-frieze: var(--dd-color-world-frieze-animaux);
 }
 
 [data-world-theme='vehicules'] {
 	--dd-color-world-ground: var(--dd-color-world-vehicules);
+	--dd-color-world-frieze: var(--dd-color-world-frieze-vehicules);
 }
 
 [data-world-theme='general'] {
 	--dd-color-world-ground: var(--dd-color-world-general);
+	--dd-color-world-frieze: var(--dd-color-world-frieze-general);
 }
 
 /*

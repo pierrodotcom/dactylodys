@@ -143,6 +143,7 @@
 	import { createProfileSounds } from './sounds';
 	import { isAmbienceScreen } from './ambience';
 	import { notYetTold, openingArts, storyFor } from './story';
+	import WorldFrieze from './WorldFrieze.svelte';
 	import { worldThemeOf } from './world-theme';
 	import TopBar from './TopBar.svelte';
 	import WorldMap from './WorldMap.svelte';
@@ -273,6 +274,8 @@
 	const freeWorld = $derived(
 		profile && progression ? freePracticeWorld(progression, profile) : undefined
 	);
+
+	const showsBar = $derived(profile !== null && TOP_BAR_SCREENS.has(screen.name));
 
 	/** The world of the screen, seen on every screen of its lessons and not on the map alone (V-03). */
 	const worldTheme = $derived(
@@ -1271,8 +1274,8 @@
 </svelte:head>
 
 <!-- The world the child is in gives its ground to its screens, the bar of the player included. -->
-<div class="page" data-world-theme={worldTheme}>
-	{#if profile && TOP_BAR_SCREENS.has(screen.name)}
+<div class="page" data-world-theme={worldTheme} data-bar={showsBar || undefined}>
+	{#if profile && showsBar}
 		<TopBar
 			name={profile.name}
 			oncompanion={catalogue ? openCompanion : undefined}
@@ -1612,6 +1615,9 @@
 			{/if}
 		{/if}
 	</main>
+	{#if worldTheme !== undefined}
+		<WorldFrieze theme={worldTheme} />
+	{/if}
 </div>
 {#if startsGames}
 	<LoadingNotice loading={gameLoading} />
@@ -1623,6 +1629,26 @@
 		--dd-color-surface-base: var(--dd-color-world-ground);
 
 		background-color: var(--dd-color-world-ground);
+	}
+
+	/*
+	 * On a tall screen, the band of the world stands at the foot of the page and the screens take what
+	 * it leaves: it never covers anything, nor makes a page scroll. A lower screen goes without it.
+	 */
+	@media (min-height: 60rem) {
+		.page[data-world-theme] {
+			--dd-size-viewport-full: var(--dd-size-viewport-above-frieze);
+		}
+
+		.page[data-world-theme][data-bar] {
+			--dd-size-viewport-full: var(--dd-size-viewport-between-bars);
+		}
+	}
+
+	@media (max-height: 59.99rem) {
+		.page > :global([data-world-frieze]) {
+			display: none;
+		}
 	}
 
 	main {

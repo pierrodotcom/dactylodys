@@ -1030,6 +1030,27 @@
 				"$value": "{color.amber.700}"
 			}
 		},
+		"world-frieze": {
+			"$description": "The still frieze at the foot of the screens of a world, drawn on its ground with an opacity (`opacity.world-frieze`): `app.css` gives it by the attribute `data-world-theme` (V-03).",
+			"dinos": {
+				"$value": "{color.jade.300}"
+			},
+			"cuisine": {
+				"$value": "{color.tomato.200}"
+			},
+			"espace": {
+				"$value": "{color.plum.300}"
+			},
+			"animaux": {
+				"$value": "{color.honey.200}"
+			},
+			"vehicules": {
+				"$value": "{color.azure.300}"
+			},
+			"general": {
+				"$value": "{color.pink.300}"
+			}
+		},
 		"world": {
 			"$description": "The ground of each world, on the map and on every screen of its lessons, by the theme of the world (`themeId`): a world is known at a glance by its picture and its colour. Text and accent keep their contrast on each; the text to type is on a raised surface.",
 			"ground": {
@@ -2448,6 +2469,18 @@
 		"viewport-full": {
 			"$value": "100dvh"
 		},
+		"world-frieze": {
+			"$description": "Height of the band of the world at the foot of a tall screen: its drawings are 80 pixels high.",
+			"$value": "5rem"
+		},
+		"viewport-above-frieze": {
+			"$description": "What the band of the world leaves to a screen.",
+			"$value": "calc(100dvh - {size.world-frieze})"
+		},
+		"viewport-between-bars": {
+			"$description": "What the band of the world and the bar of the player, on one line, leave to a screen.",
+			"$value": "calc(100dvh - {size.world-frieze} - 4.25rem)"
+		},
 		"page-wide": {
 			"$value": "64rem"
 		},
@@ -2873,6 +2906,10 @@
 	},
 	"opacity": {
 		"$type": "number",
+		"world-frieze": {
+			"$description": "Quieter than anything the child reads or types: the picture of the place, not a thing to look at.",
+			"$value": 0.6
+		},
 		"disabled": {
 			"$value": 0.5
 		},
