@@ -325,6 +325,8 @@ test.describe('the folds and the links, light and dark themes', CHROMIUM_ONLY, (
 	test('has no axe violation on the map and the story so far, folded and unfolded, nor on the links of the companion', async ({
 		page
 	}) => {
+		// Several long screens, each looked at in the light and in the dark theme.
+		test.slow();
 		await reachMapAs(page, finishedChild('Axel'));
 		await expectNoAxeViolation(page);
 		await worldFold(page, DINOS.id).click();
