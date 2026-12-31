@@ -2607,6 +2607,7 @@
 		},
 		"longest-word": {
 			"$description": "As wide as the longest word of the text to type, never narrower (ADR-085). A keyword of CSS, passed as it is.",
+			"$type": "sizeKeyword",
 			"$value": "min-content"
 		},
 		"hint-line": {
