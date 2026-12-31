@@ -1,5 +1,5 @@
 import type { RaceWinner } from '$lib/engine/ghost/race';
-import { keysToTame } from '$lib/engine/progression/consolidation';
+import { isTamingFirst, keysToTame } from '$lib/engine/progression/consolidation';
 import { isTour, lessonIds } from '$lib/engine/progression/definition';
 import { almostNextStar, isLessonUnlocked } from '$lib/engine/progression/progress';
 import { isCloseToPassing } from '$lib/engine/progression/support';
@@ -47,6 +47,8 @@ export interface ResultView {
 	readonly close: boolean;
 	/** New keys of the lesson still to tame (`keysToTame`). */
 	readonly tame: readonly string[];
+	/** The play to tame them stands out: the first success of the lesson, with mistakes on them. */
+	readonly tameFirst: boolean;
 	/** Typed at least as accurately as the play the ghost copies: a race is praised for that. */
 	readonly asAccurateAsGhost: boolean;
 	/** This play opened the grand tour of its world: one sentence says so, nothing more. */
@@ -140,6 +142,7 @@ export function resultOfPlay(before: Profile, play: LessonPlay): PlayResult {
 		passed: evaluation.unlocksNext,
 		close: isCloseToPassing(progression.rules, RESULT_RULES.support, metrics.accuracy),
 		tame: keysToTame(progression, next.progress, lessonId, RESULT_RULES.consolidation),
+		tameFirst: isTamingFirst(progression, before.progress, lessonId, metrics),
 		// The ghost raced is the one of the profile before this play: a play passed replaces it.
 		asAccurateAsGhost:
 			outcome.race === 'child' && asAccurateAsGhost(before, lessonId, metrics.accuracy),
@@ -175,6 +178,7 @@ export function unrecordedResult(
 		passed: unlocksNext,
 		close: isCloseToPassing(progression.rules, RESULT_RULES.support, outcome.metrics.accuracy),
 		tame: [],
+		tameFirst: false,
 		asAccurateAsGhost: false,
 		tourOpened: false
 	};

@@ -44,6 +44,8 @@ export interface PlayFacts {
 	readonly suggestBreak: boolean;
 	/** New keys of the lesson still to tame (`keysToTame`). */
 	readonly tameKeys: readonly string[];
+	/** One more play to tame them is worth proposing first (`isTamingFirst`), once a lesson. */
+	readonly tameFirst: boolean;
 	/** The last lesson of all is passed. */
 	readonly worldDone: boolean;
 	readonly race: RaceWinner | null;
@@ -62,8 +64,8 @@ export interface ResultPlan {
 	/** The button that stands out, first in its row; the others are light. */
 	readonly primary: ResultAction;
 	/**
-	 * New keys named on the replay, which then stands out (« Encore une partie pour apprivoiser V et
-	 * B ? »): the same lesson, with another game. Empty: the replay is « Rejouer ».
+	 * New keys named on the replay (« Encore une partie pour apprivoiser V et B ? »): the same
+	 * lesson, with another game. Empty: the replay is « Rejouer ».
 	 */
 	readonly tame: readonly string[];
 	/** What the result says of a play under the threshold while the next lesson stays closed. */
@@ -73,13 +75,14 @@ export interface ResultPlan {
 /**
  * The buttons of the result and the one that stands out. A break proposed comes first. One more
  * play is proposed to tame new keys only after a play that opened the next lesson, which stays
- * there, light (ADR-075, choice 3): nothing is ever locked.
+ * there (ADR-075, choice 3): nothing is ever locked. It stands out once a lesson at most
+ * (`tameFirst`), then the next lesson does and it stays beside, light (audit D-04, V-12).
  */
 export function resultPlan(facts: PlayFacts): ResultPlan {
 	const tame = facts.passed && !facts.suggestBreak ? facts.tameKeys : [];
 	const primary: ResultAction = facts.suggestBreak
 		? 'break'
-		: tame.length === 0 && facts.hasOpenNext
+		: facts.hasOpenNext && (tame.length === 0 || !facts.tameFirst)
 			? 'next'
 			: 'replay';
 	const retry = facts.passed || facts.hasOpenNext ? null : facts.close ? 'close' : 'far';

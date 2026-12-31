@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { keysToTame, type ConsolidationRules } from './consolidation';
+import { isTamingFirst, keysToTame, type ConsolidationRules } from './consolidation';
 import type { CharSample, LessonDefinition, ProgressionDefinition, ProgressState } from './types';
 
 const RULES: ConsolidationRules = { minRecentAttempts: 15, maxErrorRate: 0.2, maxKeys: 2 };
@@ -153,5 +153,27 @@ describe('keysToTame', () => {
 				expect([...named].sort((a, b) => order.indexOf(a) - order.indexOf(b))).toEqual(named);
 			})
 		);
+	});
+});
+
+describe('isTamingFirst', () => {
+	const stats = (errors: number) => ({ attempts: 10, errors, meanLatencyMs: 300 });
+	const passed = (bestAccuracy: number): ProgressState => ({
+		...progressWith({}),
+		lessons: { 'fr.lesson.v-b': { bestAccuracy, stars: 1, attempts: 1, lastPlayedAt: 1 } }
+	});
+	const first = (progress: ProgressState, perChar: Record<string, ReturnType<typeof stats>>) =>
+		isTamingFirst(PROGRESSION, progress, 'fr.lesson.v-b', { perChar });
+
+	it('is worth proposing first at the first success with a mistake on a new key', () => {
+		expect(first(progressWith({}), { v: stats(1), b: stats(0) })).toBe(true);
+		// Plays under the threshold do not count: the lesson is passed for the first time.
+		expect(first(passed(60), { b: stats(2) })).toBe(true);
+	});
+
+	it('is not once the lesson is passed, nor for mistakes on other keys', () => {
+		expect(first(passed(85), { v: stats(5) })).toBe(false);
+		expect(first(progressWith({}), { v: stats(0), x: stats(5) })).toBe(false);
+		expect(first(progressWith({}), {})).toBe(false);
 	});
 });

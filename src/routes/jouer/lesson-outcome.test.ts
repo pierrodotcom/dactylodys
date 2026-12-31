@@ -200,6 +200,7 @@ const PASSED_PLAY: PlayFacts = {
 	hasOpenNext: true,
 	suggestBreak: false,
 	tameKeys: [],
+	tameFirst: false,
 	worldDone: false,
 	race: null,
 	asAccurateAsGhost: false,
@@ -213,6 +214,7 @@ const FACTS = fc.record({
 	hasOpenNext: fc.boolean(),
 	suggestBreak: fc.boolean(),
 	tameKeys: fc.subarray(['v', 'b']),
+	tameFirst: fc.boolean(),
 	worldDone: fc.boolean(),
 	race: fc.constantFrom(null, 'child' as const, 'ghost' as const),
 	asAccurateAsGhost: fc.boolean(),
@@ -226,10 +228,20 @@ describe('resultPlan', () => {
 	});
 
 	it('proposes one more play to tame the new keys, with the next lesson still there', () => {
-		const plan = resultPlan({ ...PASSED_PLAY, tameKeys: ['v', 'b'] });
+		const plan = resultPlan({ ...PASSED_PLAY, tameKeys: ['v', 'b'], tameFirst: true });
 
 		expect(plan).toEqual({ primary: 'replay', tame: ['v', 'b'], retry: null });
 		expect(resultActions(plan, PASSED_PLAY)).toEqual(['replay', 'next']);
+	});
+
+	it('puts the next lesson first otherwise, the play that tames the keys beside it (D-04, V-12)', () => {
+		const facts = { ...PASSED_PLAY, tameKeys: ['v', 'b'], tameFirst: false };
+		const plan = resultPlan(facts);
+
+		expect(plan).toEqual({ primary: 'next', tame: ['v', 'b'], retry: null });
+		expect(resultActions(plan, facts)).toEqual(['next', 'replay']);
+		// After the last lesson of all, there is no other way to go on.
+		expect(resultPlan({ ...facts, hasOpenNext: false }).primary).toBe('replay');
 	});
 
 	it('never proposes to tame keys after a play under the threshold', () => {
@@ -277,7 +289,7 @@ describe('resultPlan', () => {
 					expect(facts.passed).toBe(true);
 					expect(facts.suggestBreak).toBe(false);
 					expect(plan.tame).toEqual(facts.tameKeys);
-					expect(plan.primary).toBe('replay');
+					expect(plan.primary).toBe(facts.tameFirst || !facts.hasOpenNext ? 'replay' : 'next');
 				}
 				if (!facts.passed) expect(plan.tame).toEqual([]);
 				expect(plan.retry !== null).toBe(!facts.passed && !facts.hasOpenNext);

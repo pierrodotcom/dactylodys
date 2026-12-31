@@ -1443,6 +1443,7 @@
 						hasOpenNext: view.hasOpenNext,
 						suggestBreak: view.suggestBreak,
 						tameKeys: view.tame,
+						tameFirst: view.tameFirst,
 						worldDone: view.worldDone,
 						race: view.race,
 						asAccurateAsGhost: view.asAccurateAsGhost,

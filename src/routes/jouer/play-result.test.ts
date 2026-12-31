@@ -60,6 +60,18 @@ describe('resultOfPlay', () => {
 		expect(record(held).sessions).toHaveLength(1);
 	});
 
+	it('puts one more play first after a first success with mistakes on the new keys, then never again', () => {
+		const first = resultOfPlay(profile, play({ outcome: outcome(90) }));
+		expect(first.view).toMatchObject({ passed: true, tameFirst: true });
+		expect(first.view.tame).not.toEqual([]);
+
+		const second = resultOfPlay(first.record(profile), play({ outcome: outcome(90) }));
+		expect(second.view.tameFirst).toBe(false);
+
+		// Not one mistake: « Leçon suivante » first, even the first time.
+		expect(resultOfPlay(profile, play()).view.tameFirst).toBe(false);
+	});
+
 	it('leaves the next lesson closed and wins nothing under the threshold', () => {
 		const { view } = resultOfPlay(profile, play({ outcome: outcome(40) }));
 		expect(view).toMatchObject({ stars: 0, passed: false, hasOpenNext: false, askName: false });
