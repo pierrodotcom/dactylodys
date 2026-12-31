@@ -210,7 +210,7 @@
 <ScreenFrame
 	title={lesson.title}
 	focusHeading={false}
-	wide
+	roomy
 	compact
 	back={{ label: m.play_intro_back(), onclick: onback }}
 >
@@ -465,45 +465,6 @@
 		font-weight: var(--dd-font-weight-bold);
 	}
 
-	/*
-	 * One card for the keyboard at the left and, at its right, the instruction above the fingers: the
-	 * card of the keys spans both columns and the instruction, in front, sits in the corner it leaves.
-	 */
-	@media (min-width: 56rem) {
-		.cards[data-with-keys] {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			grid-template-rows: auto auto auto;
-			column-gap: var(--dd-space-lg);
-		}
-
-		.cards[data-with-keys] > .instruction {
-			z-index: var(--dd-z-index-raised);
-			grid-row: 1;
-			grid-column: 2;
-			align-self: start;
-			padding-block-end: 0;
-			padding-inline-start: 0;
-			border-color: transparent;
-			background-color: transparent;
-		}
-
-		.cards[data-with-keys] > .keys {
-			grid-row: 1 / 3;
-			grid-column: 1 / -1;
-			grid-template-rows: subgrid;
-			grid-template-columns: subgrid;
-		}
-
-		.cards[data-with-keys] > .keys > h2 {
-			grid-row: 2;
-			grid-column: 2;
-		}
-
-		.cards[data-with-keys] > .choice {
-			grid-column: 1 / -1;
-		}
-	}
-
 	/* Smaller keys, so that the games below stay in view on a laptop screen. */
 	.keys {
 		--dd-size-key-unit: var(--dd-size-key-unit-compact);
@@ -628,5 +589,67 @@
 		border-color: var(--dd-color-oops-outline);
 		border-radius: var(--dd-radius-md);
 		font-weight: var(--dd-font-weight-bold);
+	}
+
+	/*
+	 * One card for the keyboard at the left and, at its right, the instruction above the fingers: the
+	 * card of the keys spans both columns and the instruction, in front, sits in the corner it leaves.
+	 */
+	@media (min-width: 56rem) {
+		.cards[data-with-keys] {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+			grid-template-rows: repeat(4, auto);
+			column-gap: var(--dd-space-lg);
+		}
+
+		.cards[data-with-keys] > .instruction {
+			z-index: var(--dd-z-index-raised);
+			grid-row: 1;
+			grid-column: 2;
+			align-self: end;
+			padding-block-end: 0;
+			padding-inline-start: 0;
+			border-color: transparent;
+			background-color: transparent;
+		}
+
+		.cards[data-with-keys] > .keys {
+			--dd-size-key-unit: var(--dd-size-key-unit-intro);
+
+			grid-row: 1 / 4;
+			grid-column: 1 / -1;
+			grid-template-rows: subgrid;
+			grid-template-columns: subgrid;
+			column-gap: var(--dd-space-lg);
+		}
+
+		.cards[data-with-keys] > .keys > h2 {
+			grid-row: 2;
+			grid-column: 2;
+		}
+
+		.cards[data-with-keys] .keys-row {
+			display: contents;
+		}
+
+		.cards[data-with-keys] .board {
+			grid-row: 1 / -1;
+			grid-column: 1;
+			align-self: center;
+		}
+
+		.cards[data-with-keys] .beside {
+			grid-row: 3;
+			grid-column: 2;
+		}
+
+		.cards[data-with-keys] .beside :global(.finger-hint) {
+			font-size: var(--dd-font-size-lg);
+		}
+
+		.cards[data-with-keys] > .choice {
+			grid-row: 4;
+			grid-column: 1 / -1;
+		}
 	}
 </style>

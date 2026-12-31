@@ -265,7 +265,7 @@
 	"play_world_open": "Ouvrir ce monde",
 	"play_world_close": "Refermer ce monde",
 	"play_world_look": "Regarder ce monde",
-	"play_world_after": "Après « {title} »",
+	"play_world_after": "Après « {title} »",
 	"play_world_stars_one": "{count} étoile",
 	"play_world_stars_other": "{count} étoiles",
 	"play_lesson_number": "Leçon {number}",

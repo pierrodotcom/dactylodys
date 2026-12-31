@@ -208,6 +208,11 @@
 		margin-block-end: var(--dd-space-xs);
 	}
 
+	.fold[data-postcard] .picture :global(.story-picture) {
+		inline-size: 100%;
+		max-inline-size: none;
+	}
+
 	.fold[data-postcard] .title {
 		font-size: var(--dd-font-size-lg);
 		line-height: var(--dd-line-height-tight);

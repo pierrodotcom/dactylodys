@@ -252,18 +252,24 @@ test.describe('focus in view', () => {
 		await openMap(page);
 		await button(page, message('play_companion_open')).click();
 		await expect(heading(page, message('play_companion_title'))).toBeVisible();
-		await page.locator('button.item').last().focus();
+		// From the foot of the page: the objects are its first part (audit V-19).
+		await page.locator('button:enabled').last().focus();
 		// Back up with Shift+Tab: each item scrolls into view from the top, where the companion is.
 		for (let press = 0; press < BACK_PRESSES; press++) {
 			await page.keyboard.press('Shift+Tab');
 			const covered = await page.evaluate(() => {
 				const focused = document.activeElement;
 				const stage = document.querySelector('[data-companion-stage]');
-				if (!(focused instanceof HTMLElement) || !stage || stage.contains(focused)) return false;
+				if (!(focused instanceof HTMLElement) || !stage || stage.contains(focused)) return null;
+				// Past the way out, the focus has left the page.
+				if (focused === document.body) return null;
 				const box = focused.getBoundingClientRect();
-				return box.top < stage.getBoundingClientRect().bottom;
+				const above = stage.getBoundingClientRect();
+				// What stands above the companion, the way out at the top of the page, is not under it.
+				if (box.top >= above.bottom || box.bottom <= above.top) return null;
+				return `${focused.textContent?.trim()}: ${box.top}-${box.bottom} under ${above.top}-${above.bottom}`;
 			});
-			expect(covered).toBe(false);
+			expect(covered).toBeNull();
 		}
 	});
 });

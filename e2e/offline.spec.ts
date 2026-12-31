@@ -204,9 +204,6 @@ test.describe('offline', () => {
 			await answerCheckKey(page, key, 'same');
 		}
 		await button(page, message('play_check_continue')).click();
-		await expect(heading(page, message('play_map_title'))).toBeVisible();
-
-		await page.getByRole('button', { name: FIRST.title }).click();
 		await throughStory(page, heading(page, FIRST.title));
 		await page.locator('button[data-proposed]').click();
 		await typeLessonToResult(page);

@@ -426,7 +426,7 @@
 		aria-hidden="true"
 		data-map-steps
 	>
-		<path d={side === 0 ? 'M44 0C44 60 56 40 56 100' : 'M56 0C56 60 44 40 44 100'} />
+		<path d={side === 0 ? 'M50 12C50 60 62 40 62 88' : 'M50 12C50 60 38 40 38 88'} />
 	</svg>
 {/snippet}
 

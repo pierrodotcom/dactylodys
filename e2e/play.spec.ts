@@ -44,6 +44,7 @@ import {
 	stayAtTheKeyboard,
 	storedRecord,
 	throughResult,
+	throughFirstLessonToMap,
 	throughStory,
 	type StoredFormat
 } from './support';
@@ -304,7 +305,7 @@ async function checkKeyboard(page: Page, kind: 'different' | 'same') {
 	await answerCheckKeys(page, kind);
 	const goOn = kind === 'same' ? 'play_check_continue' : 'play_check_play_anyway';
 	await button(page, message(goOn)).click();
-	await expect(heading(page, message('play_map_title'))).toBeVisible();
+	await throughFirstLessonToMap(page);
 }
 
 async function reachMap(page: Page) {
@@ -473,7 +474,9 @@ test.describe('play route', () => {
 		await checkKeyboard(page, 'different');
 
 		await expect(page.getByText(message('play_map_greeting', { name: PLAYER_NAME }))).toBeVisible();
+		// The worlds to come are postcards (audit V-04): the child opens each of them to look at it.
 		for (const item of worlds) {
+			await showWorld(page, item.id);
 			await expect(page.getByRole('list', { name: item.title })).toBeVisible();
 		}
 		await expect(page.getByRole('listitem')).toHaveCount(allLessons.length);
@@ -486,7 +489,8 @@ test.describe('play route', () => {
 		await expect(button(page, message('play_change_player'))).toBeVisible();
 
 		await page.getByRole('button', { name: FIRST.title }).click();
-		expect(await throughStory(page, heading(page, FIRST.title))).toBe(1);
+		// Its story was told on the way from the keyboard check (audit V-13): not twice.
+		expect(await throughStory(page, heading(page, FIRST.title))).toBe(0);
 		await expect(page.getByText(FIRST.intro)).toBeVisible();
 		await expect(
 			page.getByRole('heading', {
@@ -560,8 +564,7 @@ test.describe('play route', () => {
 		await expect(button(page, message('play_check_continue'))).toBeFocused();
 		await page.keyboard.press('Enter');
 
-		await expect(heading(page, message('play_map_title'))).toBeVisible();
-		await activateByTab(page, page.getByRole('button', { name: FIRST.title }));
+		// Straight on to the first lesson, its story first (audit V-13).
 		await throughStory(page, heading(page, FIRST.title), { keyboard: true });
 		await expect(playButton(page, FIRST_GAME)).toBeFocused();
 		await page.keyboard.press('Enter');
@@ -1119,7 +1122,7 @@ test.describe('play route', () => {
 		await answerCheckKeys(page, 'same');
 		await expect(button(page, message('play_check_continue'))).toBeFocused();
 		await page.keyboard.press('Enter');
-		await expect(heading(page, message('play_map_title'))).toBeVisible();
+		await throughFirstLessonToMap(page);
 	});
 
 	test(
@@ -1146,7 +1149,7 @@ test.describe('play route', () => {
 			});
 			await expect(anyway).toHaveAccessibleDescription(message('play_check_play_anyway_note'));
 			await activateByTab(page, anyway);
-			await expect(heading(page, message('play_map_title'))).toBeVisible();
+			await throughFirstLessonToMap(page);
 
 			// The check is done: the child is not asked again.
 			await reloadPage(page);
@@ -1485,7 +1488,11 @@ test.describe('play route', () => {
 			await reachMapAs(page, profileAfter(lastLessonOf(world).id));
 
 			for (const item of worlds) {
-				await expect(page.getByRole('heading', { level: 2, name: item.title })).toBeVisible();
+				await expect(
+					page
+						.getByRole('region', { name: item.title, exact: true })
+						.getByRole('heading', { level: 2 })
+				).toContainText(item.title);
 			}
 			await expect(page.getByText(message('play_world_current'))).toHaveCount(1);
 			await expect(
@@ -1762,6 +1769,7 @@ test.describe('play route', () => {
 			const last = worldOf(tour.id).lessons.findLast((lesson) => lesson.optional !== true);
 			return last !== undefined && last.id in LEGACY_LESSON_STARS;
 		};
+		for (const item of worlds) await showWorld(page, item.id);
 		for (const [index, lesson] of allLessons.entries()) {
 			// A lesson passed by the first version stays open, and so does the whole way up to it,
 			// lessons inserted before it included (ADR-075): nothing is to play again to go on.
@@ -1903,18 +1911,17 @@ test.describe('play route, light and dark themes', () => {
 		await expectNoAxeViolation(page);
 		await button(page, message('play_check_play_anyway')).click();
 
+		// Straight on to the first lesson, its story first (audit V-13), then the map.
+		await expect(page.locator('[data-story-continue]')).toBeVisible();
+		await expectNoAxeViolation(page);
+		await throughStory(page, heading(page, FIRST.title));
+		await expectNoAxeViolation(page);
+		await button(page, message('play_intro_back')).click();
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 		await expectNoAxeViolation(page);
 
 		await button(page, message('play_settings_open')).click();
 		await expect(heading(page, message('settings_title'))).toBeVisible();
-		await expectNoAxeViolation(page);
-		await button(page, message('settings_back')).click();
-
-		await page.getByRole('button', { name: FIRST.title }).click();
-		await expect(page.locator('[data-story-continue]')).toBeVisible();
-		await expectNoAxeViolation(page);
-		await throughStory(page, heading(page, FIRST.title));
 		await expectNoAxeViolation(page);
 	});
 
@@ -1925,10 +1932,11 @@ test.describe('play route, light and dark themes', () => {
 		await expect(
 			page.getByRole('heading', { level: 2, name: worlds[worlds.length - 1]?.title })
 		).toBeVisible();
-		// The finished world is folded (audit E-19): audited folded, then opened with its lessons.
-		await expect(page.getByRole('list')).toHaveCount(worlds.length - 1);
+		// The finished world is folded (audit E-19), the worlds to come are postcards (audit V-04):
+		// audited so, then all opened with their lessons.
+		await expect(page.getByRole('list')).toHaveCount(1);
 		await expectNoAxeViolation(page);
-		await openWorld(page, world.id);
+		for (const item of worlds) await showWorld(page, item.id);
 		await expect(page.getByRole('list')).toHaveCount(worlds.length);
 		await expectNoAxeViolation(page);
 

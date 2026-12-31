@@ -2741,6 +2741,10 @@
 			"$description": "Keys of the keyboard of the screen before a lesson: the instruction, the keys and the games hold together on a laptop.",
 			"$value": "2rem"
 		},
+		"key-unit-intro": {
+			"$description": "The same keyboard beside the instruction, where the page has the width: a little larger (V-05).",
+			"$value": "2.375rem"
+		},
 		"visually-hidden": {
 			"$value": "1px"
 		},
@@ -2813,13 +2817,13 @@
 			"$value": "clamp({size.hideout-storage-min}, {size.hideout-storage-share}, {size.hideout-storage-max})"
 		},
 		"hideout-storage-share": {
-			"$value": "30%"
+			"$value": "33%"
 		},
 		"hideout-storage-min": {
 			"$value": "17rem"
 		},
 		"hideout-storage-max": {
-			"$value": "24rem"
+			"$value": "26rem"
 		},
 		"hideout-tile": {
 			"$description": "Side of an object of « Mes objets », a target for a finger.",

@@ -243,7 +243,7 @@ describe('layoutMap', () => {
 	it('handles a progression without world', () => {
 		const layout = layoutMap({ ...MANY_WORLDS, worlds: [] }, emptyProgress(), []);
 
-		expect(layout).toEqual({ worlds: [], focusId: null });
+		expect(layout).toEqual({ worlds: [], focusId: null, finished: false });
 	});
 });
 

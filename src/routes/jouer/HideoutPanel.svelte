@@ -597,7 +597,7 @@
 		min-inline-size: var(--dd-size-hideout-scene-min);
 		max-inline-size: calc(
 			var(--dd-size-viewport-full) * 1.75 - var(--dd-hideout-scene-top) * 1.75 -
-				var(--dd-space-xl) * 1.75
+				var(--dd-space-xl) * 1.75 - var(--dd-border-width-target)
 		);
 		overflow: hidden;
 		border-width: var(--dd-border-width-thick);
@@ -701,8 +701,15 @@
 		min-block-size: 0;
 	}
 
-	/* Room for what an object draws around itself: its mark, its frame, its shadow once lifted. */
+	/*
+	 * Room for what an object draws around itself: its mark, its frame, its shadow once lifted. The
+	 * frame says that the list is a box of its own, with more in it, where the scroll bar hides.
+	 */
 	.side[data-beside] .tiles {
+		border-color: var(--dd-color-border-subtle);
+		border-style: solid;
+		border-width: var(--dd-border-width-thin);
+		border-radius: var(--dd-radius-md);
 		align-content: start;
 		overflow-y: auto;
 		padding: var(--dd-space-sm);

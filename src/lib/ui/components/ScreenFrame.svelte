@@ -152,6 +152,12 @@
 	}
 
 	.aside {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: end;
+		gap: var(--dd-space-sm) var(--dd-space-md);
+		min-inline-size: 0;
 		margin-inline-start: auto;
 	}
 
@@ -178,8 +184,8 @@
 	/* The low window of a laptop: what the screen is for comes before the room around it. */
 	@media (max-height: 59.99rem) {
 		.frame[data-compact] {
-			gap: var(--dd-space-card-block);
-			padding-block: var(--dd-space-card-block);
+			gap: var(--dd-space-sm);
+			padding-block: var(--dd-space-sm);
 		}
 
 		.frame[data-compact] h1 {
