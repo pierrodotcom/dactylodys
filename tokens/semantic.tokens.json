@@ -2271,15 +2271,16 @@
 			}
 		},
 		"letter-spacing": {
+			"$description": "Room between two letters to type, measured on the screen from one to the next: nothing is added to it (V-08). The words are spaced along with the letters: letters alone further apart slow the reading down.",
 			"$type": "dimension",
 			"normal": {
-				"$value": "0.05em"
+				"$value": "0.1em"
 			},
 			"wide": {
-				"$value": "0.12em"
+				"$value": "0.18em"
 			},
 			"wider": {
-				"$value": "0.2em"
+				"$value": "0.28em"
 			},
 			"current": {
 				"$value": "{typing.letter-spacing.normal}"
@@ -2288,10 +2289,10 @@
 		"word-spacing": {
 			"$type": "dimension",
 			"normal": {
-				"$value": "0.15em"
+				"$value": "0.2em"
 			},
 			"wide": {
-				"$value": "0.35em"
+				"$value": "0.4em"
 			},
 			"wider": {
 				"$value": "0.6em"
@@ -3161,6 +3162,10 @@
 	},
 	"z-index": {
 		"$type": "number",
+		"behind": {
+			"$description": "Behind the letters of its own box, which keeps it from going further (`isolation`): the frame of the letter to type.",
+			"$value": -1
+		},
 		"base": {
 			"$value": 0
 		},

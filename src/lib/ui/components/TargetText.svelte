@@ -110,6 +110,7 @@
 	/* The lines are spaced by the margins of their units: a line break adds no room of its own. */
 	.text {
 		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -121,12 +122,12 @@
 	}
 
 	/*
-	 * One line: a cell (its letter, padding and frame) and the margins of its unit. The room on the
-	 * sides keeps a letter that shakes after a mistake inside the window.
+	 * One line: a cell (its letter and its frame) and the margins of its unit. The room on the sides
+	 * keeps the frame of a letter that shakes after a mistake inside the window.
 	 */
 	.text[data-lines] {
 		overflow: hidden;
-		padding-inline: var(--dd-space-xs);
+		padding-inline: calc(var(--dd-typing-letter-spacing-current) * 0.8 + var(--dd-space-xs));
 	}
 
 	.text[data-lines='1'] {
@@ -175,31 +176,53 @@
 		block-size: 0;
 	}
 
+	/*
+	 * A cell is as wide as its letter: the room between two letters is the one of the setting, nothing
+	 * more. Its frame is drawn over that room, short of the next letter, and moves nothing.
+	 */
 	.cell {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		padding: var(--dd-space-xs);
+		padding-block: calc(var(--dd-space-xs) + var(--dd-border-width-thick));
+		color: var(--dd-color-text-primary);
+	}
+
+	.cell::before {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inset-inline: calc(var(--dd-typing-letter-spacing-current) * -0.8);
+		z-index: var(--dd-z-index-behind);
 		border-width: var(--dd-border-width-thick);
 		border-style: solid;
 		border-color: transparent;
 		border-radius: var(--dd-radius-md);
-		color: var(--dd-color-text-primary);
 	}
 
 	.cell[data-state='done'] {
 		color: var(--dd-color-typing-done);
 	}
 
-	.cell[data-state='current'] {
+	.cell[data-state='current']::before {
 		border-color: var(--dd-color-typing-current-frame);
 		background-color: var(--dd-color-typing-current-surface);
 	}
 
-	.cell[data-state='wrong'] {
+	/* Several letters to erase side by side: a little more room, and one line between two frames. */
+	.cell[data-state='wrong']::before {
+		inset-inline: calc(
+			var(--dd-typing-letter-spacing-current) * -0.5 - var(--dd-space-xs) -
+				var(--dd-border-width-thick) * 0.5
+		);
 		border-style: dashed;
 		border-color: var(--dd-color-oops-outline);
 		background-color: var(--dd-color-error-surface);
+	}
+
+	.cell[data-state='wrong'] {
+		margin-inline: var(--dd-space-xs);
 		color: var(--dd-color-error-text);
 		text-decoration-line: underline;
 		text-decoration-style: wavy;
@@ -208,9 +231,12 @@
 		text-underline-offset: var(--dd-space-xs);
 	}
 
-	.cell[data-error] {
+	.cell[data-error]::before {
 		border-style: dashed;
 		border-color: var(--dd-color-oops-outline);
+	}
+
+	.cell[data-error] {
 		animation-name: shake;
 		animation-duration: var(--dd-duration-slow);
 		animation-timing-function: var(--dd-easing-standard);
@@ -222,19 +248,19 @@
 	 * in the colour of a selection; a mistake keeps its dashes.
 	 */
 	@media (forced-colors: active) {
-		.cell {
+		.cell::before {
 			border-color: var(--dd-system-color-canvas);
 		}
 
-		.cell[data-state='current'] {
+		.cell[data-state='current']::before {
 			border-color: var(--dd-system-color-highlight);
 			outline-style: solid;
 			outline-width: var(--dd-border-width-thick);
 			outline-color: var(--dd-system-color-highlight);
 		}
 
-		.cell[data-state='wrong'],
-		.cell[data-error] {
+		.cell[data-state='wrong']::before,
+		.cell[data-error]::before {
 			border-color: var(--dd-system-color-canvas-text);
 		}
 	}
