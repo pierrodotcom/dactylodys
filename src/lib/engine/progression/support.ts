@@ -19,6 +19,11 @@ export interface SupportRules {
 	readonly wordLevel: WordLevel;
 	/** Weak keys an aided play reviews at most: fewer things at once than an ordinary play. */
 	readonly reviewedChars: number;
+	/**
+	 * Aided plays of a lesson in a row under that accuracy, at least 1, after which the lesson is set
+	 * aside: the next one opens, without a star, and the child comes back to this one when they like.
+	 */
+	readonly setAsideAfterAidedPlays: number;
 }
 
 /** `aided`: the hand shows every key, the simplest words, never longer than the lesson. */
@@ -31,6 +36,12 @@ export interface LessonPlay {
 	readonly passed: boolean;
 }
 
+/** Plays of the lesson in a row under the threshold, up to now; those of other lessons left aside. */
+function failedInARow(plays: readonly LessonPlay[], lessonId: string): number {
+	const ofLesson = plays.filter((play) => play.lessonId === lessonId);
+	return ofLesson.length - 1 - ofLesson.findLastIndex((play) => play.passed);
+}
+
 /**
  * Whether the next play of the lesson is aided: after `afterFailedPlays` plays of this lesson in a
  * row under the threshold, plays of other lessons in between left aside. The help stops as soon as
@@ -41,15 +52,19 @@ export function supportLevel(
 	lessonId: string,
 	rules: SupportRules
 ): SupportLevel {
-	let failed = 0;
-	for (let index = plays.length - 1; index >= 0; index--) {
-		const play = plays[index] as LessonPlay;
-		if (play.lessonId !== lessonId) continue;
-		if (play.passed) return 'none';
-		failed += 1;
-		if (failed >= rules.afterFailedPlays) return 'aided';
-	}
-	return 'none';
+	return failedInARow(plays, lessonId) >= rules.afterFailedPlays ? 'aided' : 'none';
+}
+
+/**
+ * Whether the lesson is set aside: aided `setAsideAfterAidedPlays` times in a row and still under
+ * the threshold (audit D-08). No child is ever held on one lesson.
+ */
+export function isToSetAside(
+	plays: readonly LessonPlay[],
+	lessonId: string,
+	rules: SupportRules
+): boolean {
+	return failedInARow(plays, lessonId) >= rules.afterFailedPlays + rules.setAsideAfterAidedPlays;
 }
 
 /**

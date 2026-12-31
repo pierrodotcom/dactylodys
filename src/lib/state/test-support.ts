@@ -183,9 +183,24 @@ export function withNothingKeptOpen(profile: Profile): Profile {
 	return withWorldPolicy({ ...profile, keptOpenLessonIds: [] });
 }
 
+/** What a profile becomes once migrated from version 20 or older: no lesson was set aside. */
+export function withNothingSetAside(profile: Profile): Profile {
+	return { ...profile, setAsideLessonIds: [] };
+}
+
+/** The record version 20 of the app stored: the same profile without the lessons set aside. */
+export function asVersion20(profile: Profile): Record<string, unknown> {
+	const stored: Record<string, unknown> = { ...profile, schemaVersion: 20 };
+	delete stored['setAsideLessonIds'];
+	return stored;
+}
+
 /** What a profile becomes once migrated from version 19 or older: the hand drawn is filled. */
 export function withFilledHand(profile: Profile): Profile {
-	return { ...profile, settings: { ...profile.settings, handDrawing: 'filled' } };
+	return withNothingSetAside({
+		...profile,
+		settings: { ...profile.settings, handDrawing: 'filled' }
+	});
 }
 
 /**
@@ -214,7 +229,7 @@ export function withEveryKeyColoured(profile: Profile): Profile {
 export function asVersion19(profile: Profile): Record<string, unknown> {
 	const settings: Record<string, unknown> = { ...profile.settings };
 	delete settings['handDrawing'];
-	return { ...profile, schemaVersion: 19, settings };
+	return { ...asVersion20(profile), schemaVersion: 19, settings };
 }
 
 /**

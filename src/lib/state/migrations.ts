@@ -366,6 +366,14 @@ function toVersion20(record: StoredRecord): StoredRecord {
 	};
 }
 
+/*
+ * Version 21 (audit D-08): the lessons set aside after several aided plays, whose next lesson was
+ * opened. No profile had any. Nothing else changes: nothing is closed, no star is lost.
+ */
+function toVersion21(record: StoredRecord): StoredRecord {
+	return { setAsideLessonIds: [], ...record, schemaVersion: 21 };
+}
+
 /** Keyed by the version a step starts from; each step leads to the version just after. */
 const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[FIRST_SCHEMA_VERSION, toVersion2],
@@ -386,7 +394,8 @@ const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[16, toVersion17],
 	[17, toVersion18],
 	[18, toVersion19],
-	[19, toVersion20]
+	[19, toVersion20],
+	[20, toVersion21]
 ]);
 
 function versionOf(record: StoredRecord): number {

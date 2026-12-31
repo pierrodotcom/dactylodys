@@ -84,25 +84,29 @@ export function worldOfLesson(
  * The lesson the map proposes: the first lesson on the way that is open and not passed yet, so
  * that a child who passed lessons further on (in another order, ADR-075) is led to those that came
  * before them since, with nothing closed. A world the adult opened ahead is where the child goes
- * on: no lesson before it is proposed while it has one to play. Never a detour; once the way is
- * finished, its last lesson.
+ * on: no lesson before it is proposed while it has one to play. A lesson set aside
+ * (`Profile.setAsideLessonIds`) stays open and is proposed again once no other one is to play.
+ * Never a detour; once the way is finished, its last lesson.
  */
 export function focusLessonId(
 	progression: ProgressionDefinition,
 	progress: ProgressState,
 	openedWorldIds: readonly string[],
-	keptOpenLessonIds: readonly string[] = []
+	keptOpenLessonIds: readonly string[] = [],
+	setAsideLessonIds: readonly string[] = []
 ): string | null {
 	const lessons = lessonsOf(progression);
 	const statusOf = (lesson: LessonDefinition) =>
 		lessonStatus(progression, progress, lesson.id, openedWorldIds, keptOpenLessonIds);
 	const way = lessons.filter((lesson) => !isDetour(lesson));
-	const toPlay = way.filter((lesson) => statusOf(lesson) === 'current');
+	const open = way.filter((lesson) => statusOf(lesson) === 'current');
+	const ahead = open.filter((lesson) => !setAsideLessonIds.includes(lesson.id));
+	const toPlay = ahead.length > 0 ? ahead : open;
 	if (toPlay.length === 0) {
 		return way.findLast((lesson) => statusOf(lesson) !== 'locked')?.id ?? null;
 	}
-	const ahead = openedAhead(progression, openedWorldIds);
-	const proposed = toPlay.find((lesson) => lessons.indexOf(lesson) >= ahead) ?? toPlay[0];
+	const from = openedAhead(progression, openedWorldIds);
+	const proposed = toPlay.find((lesson) => lessons.indexOf(lesson) >= from) ?? toPlay[0];
 	return proposed?.id ?? null;
 }
 
@@ -125,14 +129,16 @@ function openedAhead(
  * sent on to a lesson never passed while a lesson on the way that now comes before it waits to be
  * played. So a child who passed lessons in another order (ADR-075) goes through those that came
  * before them since, one "next lesson" after the other, without being made to. A lesson that is
- * not passed changes nothing, and neither does a lesson before a world the adult opened ahead.
+ * not passed changes nothing, and neither does a lesson before a world the adult opened ahead, nor
+ * one set aside: the child goes back to it when they like.
  */
 export function followingLessonId(
 	progression: ProgressionDefinition,
 	progress: ProgressState,
 	lessonId: string,
 	openedWorldIds: readonly string[],
-	keptOpenLessonIds: readonly string[] = []
+	keptOpenLessonIds: readonly string[] = [],
+	setAsideLessonIds: readonly string[] = []
 ): string | null {
 	const statusOf = (id: string) =>
 		lessonStatus(progression, progress, id, openedWorldIds, keptOpenLessonIds);
@@ -143,7 +149,11 @@ export function followingLessonId(
 	const waiting = lessons
 		.slice(openedAhead(progression, openedWorldIds), until)
 		.find(
-			(lesson) => !isDetour(lesson) && lesson.id !== lessonId && statusOf(lesson.id) === 'current'
+			(lesson) =>
+				!isDetour(lesson) &&
+				lesson.id !== lessonId &&
+				!setAsideLessonIds.includes(lesson.id) &&
+				statusOf(lesson.id) === 'current'
 		);
 	return waiting?.id ?? next;
 }
@@ -185,9 +195,16 @@ export function layoutMap(
 	progression: ProgressionDefinition,
 	progress: ProgressState,
 	openedWorldIds: readonly string[],
-	keptOpenLessonIds: readonly string[] = []
+	keptOpenLessonIds: readonly string[] = [],
+	setAsideLessonIds: readonly string[] = []
 ): WorldMapLayout {
-	const focusId = focusLessonId(progression, progress, openedWorldIds, keptOpenLessonIds);
+	const focusId = focusLessonId(
+		progression,
+		progress,
+		openedWorldIds,
+		keptOpenLessonIds,
+		setAsideLessonIds
+	);
 	let number = 0;
 	let place = 0;
 	const worlds = progression.worlds.map((world): MapWorld => {

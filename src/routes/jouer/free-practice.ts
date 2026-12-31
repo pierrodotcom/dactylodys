@@ -37,7 +37,8 @@ export function freePracticeWorld(
 		progression,
 		profile.progress,
 		profile.openedWorldIds,
-		profile.keptOpenLessonIds
+		profile.keptOpenLessonIds,
+		profile.setAsideLessonIds
 	);
 	return focus === null ? undefined : worldOfLesson(progression, focus);
 }

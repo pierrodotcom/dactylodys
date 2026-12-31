@@ -118,14 +118,14 @@ describe('the measures, whatever the world decides (ADR-077)', () => {
 		expect(typedWithASlip('backspace', waitingLessons[0] as string).errorCount).toBe(1);
 	});
 
-	it('counts every wrong key where the game waits for the right one', () => {
+	it('counts one error for one letter as well where the game waits for the right one (D-08)', () => {
 		for (const id of waitingLessons) {
 			expect(typedWithASlip('world', id)).toMatchObject({
-				totalKeystrokes: 6,
+				totalKeystrokes: 5,
 				correctKeystrokes: 4,
-				errorCount: 2
+				errorCount: 1
 			});
 		}
-		expect(typedWithASlip('retry', erasingLessons[0] as string).errorCount).toBe(2);
+		expect(typedWithASlip('retry', erasingLessons[0] as string).errorCount).toBe(1);
 	});
 });

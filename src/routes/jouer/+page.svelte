@@ -789,7 +789,8 @@
 			current.progress,
 			lessonId,
 			current.openedWorldIds,
-			current.keptOpenLessonIds
+			current.keptOpenLessonIds,
+			current.setAsideLessonIds
 		);
 	}
 
@@ -859,7 +860,8 @@
 			progression,
 			current.progress,
 			current.openedWorldIds,
-			current.keptOpenLessonIds
+			current.keptOpenLessonIds,
+			current.setAsideLessonIds
 		);
 		return { ...guideFor(current, focus ?? ''), freshChars: [] };
 	}
@@ -883,7 +885,8 @@
 			progression,
 			current.progress,
 			current.openedWorldIds,
-			current.keptOpenLessonIds
+			current.keptOpenLessonIds,
+			current.setAsideLessonIds
 		);
 		return focus === null ? [] : fadedFor(current, focus);
 	}
@@ -1447,6 +1450,7 @@
 						suggestBreak: view.suggestBreak,
 						tameKeys: view.tame,
 						tameFirst: view.tameFirst,
+						setAside: view.setAside,
 						worldDone: view.worldDone,
 						race: view.race,
 						asAccurateAsGhost: view.asAccurateAsGhost,
@@ -1505,7 +1509,8 @@
 						progression,
 						profile.progress,
 						profile.openedWorldIds,
-						profile.keptOpenLessonIds
+						profile.keptOpenLessonIds,
+						profile.setAsideLessonIds
 					)}
 					tourPrizes={tourPrizes(catalogue, owned)}
 					{voice}

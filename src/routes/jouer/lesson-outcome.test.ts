@@ -205,7 +205,8 @@ const PASSED_PLAY: PlayFacts = {
 	race: null,
 	asAccurateAsGhost: false,
 	almost: false,
-	perfect: false
+	perfect: false,
+	setAside: false
 };
 
 const FACTS = fc.record({
@@ -219,7 +220,8 @@ const FACTS = fc.record({
 	race: fc.constantFrom(null, 'child' as const, 'ghost' as const),
 	asAccurateAsGhost: fc.boolean(),
 	almost: fc.boolean(),
-	perfect: fc.boolean()
+	perfect: fc.boolean(),
+	setAside: fc.boolean()
 });
 
 describe('resultPlan', () => {
@@ -306,6 +308,9 @@ describe('resultSentence', () => {
 
 		expect(resultSentence(plan({ ...failed, close: true }), failed)).toBe('retry-close');
 		expect(resultSentence(plan(failed), { ...failed, worldDone: true })).toBe('retry-far');
+		const aside = { ...failed, hasOpenNext: true, setAside: true };
+		expect(resultSentence(plan(aside), aside)).toBe('set-aside');
+		expect(plan(aside)).toEqual({ primary: 'next', tame: [], retry: null });
 	});
 
 	it('then the end of the worlds, the race, the star nearly won, a play without a mistake', () => {

@@ -37,11 +37,13 @@ import {
 	asVersion16,
 	asVersion17,
 	asVersion18,
+	asVersion20,
 	asVersion19,
 	EMPTY_JOURNAL,
 	withEmptyHideout,
 	withEveryKeyColoured,
 	withFilledHand,
+	withNothingSetAside,
 	withKeyboardFade,
 	withNothingKeptOpen,
 	withRetryPolicy,
@@ -267,6 +269,7 @@ describe('migrateProfile', () => {
 			...STORED_BY_VERSION_4,
 			schemaVersion: PROFILE_SCHEMA_VERSION,
 			keptOpenLessonIds: [],
+			setAsideLessonIds: [],
 			settings: {
 				...STORED_BY_VERSION_4.settings,
 				handDrawing: 'filled',
@@ -357,6 +360,7 @@ describe('migrateProfile', () => {
 			...STORED_BY_VERSION_4,
 			schemaVersion: PROFILE_SCHEMA_VERSION,
 			keptOpenLessonIds: [],
+			setAsideLessonIds: [],
 			settings: {
 				...STORED_BY_VERSION_4.settings,
 				handDrawing: 'outline',
@@ -385,6 +389,7 @@ describe('migrateProfile', () => {
 		const withoutHideout: Record<string, unknown> = { ...profileOfVersion4 };
 		delete withoutHideout['hideout'];
 		delete withoutHideout['keptOpenLessonIds'];
+		delete withoutHideout['setAsideLessonIds'];
 		delete withoutHideout['charDays'];
 		expect(asVersion7(profileOfVersion4)).toEqual({
 			...withoutHideout,
@@ -1456,6 +1461,32 @@ describe('version 20: the drawing of the hand the child chooses', () => {
 		fc.assert(
 			fc.property(profileArb, (profile) => {
 				const once = parseProfile(migrateProfile(toJson(asVersion19(profile))));
+				expect(parseProfile(migrateProfile(toJson(once)))).toEqual(once);
+			})
+		);
+	});
+});
+
+describe('version 21: the lessons set aside (audit D-08)', () => {
+	it('describes version 20 without them', () => {
+		const stored = asVersion20(parseProfile(migrateProfile(STORED_BY_VERSION_4)));
+		expect(stored['schemaVersion']).toBe(20);
+		expect(stored).not.toHaveProperty('setAsideLessonIds');
+	});
+
+	it('sets no lesson aside and changes nothing else in any version 20 profile', () => {
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const migrated = parseProfile(migrateProfile(toJson(asVersion20(profile))));
+				expect(migrated).toEqual(withNothingSetAside(profile));
+			})
+		);
+	});
+
+	it('gives the same profile from a backup of version 20 read again', () => {
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const once = parseProfile(migrateProfile(toJson(asVersion20(profile))));
 				expect(parseProfile(migrateProfile(toJson(once)))).toEqual(once);
 			})
 		);

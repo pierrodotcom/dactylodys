@@ -97,6 +97,27 @@ describe('computeMetrics', () => {
 		expect(metrics.errorCount).toBe(1);
 	});
 
+	it.each(['retry', 'backspace'] as const)(
+		'counts one error at most for each character of the text (%s, D-08)',
+		(policy) => {
+			const erase = policy === 'backspace' ? [backspace(50)] : [];
+			const missedTwice = [char('x', 0), ...erase, char('y', 100), ...erase];
+			const metrics = computeMetrics(
+				play('ab', policy, [
+					...missedTwice,
+					char('a', 200),
+					char('x', 300),
+					...erase,
+					char('b', 400)
+				])
+			);
+			expect(metrics.totalKeystrokes).toBe(4);
+			expect(metrics.errorCount).toBe(2);
+			expect(metrics.accuracy).toBe(50);
+			expect(metrics.perChar['a']).toMatchObject({ attempts: 2, errors: 1 });
+		}
+	);
+
 	it('computes correct characters per minute and words per minute', () => {
 		const text = 'abcdefghij';
 		const keystrokes = [...text].map((c, i) => char(c, i * 6000));
@@ -417,16 +438,16 @@ describe('one mistake, one error (backspace policy)', () => {
 		});
 	});
 
-	it('counts each mistake once when two mistakes follow one another', () => {
+	it('counts one error for two mistakes in a row on the same character (D-08)', () => {
 		const keys = [char('x', 0), backspace(100), char('y', 200), backspace(300), char('a', 400)];
 		const metrics = computeMetrics(play('a', 'backspace', keys));
-		expect(metrics).toMatchObject({ totalKeystrokes: 3, correctKeystrokes: 1, errorCount: 2 });
+		expect(metrics).toMatchObject({ totalKeystrokes: 2, correctKeystrokes: 1, errorCount: 1 });
 	});
 
-	it('still counts every wrong key when the game waits for the right one', () => {
+	it('counts one error too when the game waits for the right key, however many are tried (D-08)', () => {
 		const keys = [char('x', 0), char('h', 100), char('a', 200), char('c', 300)];
 		const metrics = computeMetrics(play('ch', 'retry', keys));
-		expect(metrics).toMatchObject({ totalKeystrokes: 4, correctKeystrokes: 1, errorCount: 3 });
+		expect(metrics).toMatchObject({ totalKeystrokes: 2, correctKeystrokes: 1, errorCount: 1 });
 	});
 });
 

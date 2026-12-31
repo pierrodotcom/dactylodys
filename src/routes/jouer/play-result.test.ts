@@ -78,6 +78,37 @@ describe('resultOfPlay', () => {
 		expect(view.rewards).toEqual([]);
 	});
 
+	it('sets a lesson aside after two aided plays under the threshold: the next one opens (D-08)', () => {
+		let current = profile;
+		const results = Array.from({ length: 5 }, () => {
+			const { view, record } = resultOfPlay(current, play({ outcome: outcome(40) }));
+			current = record(current);
+			return view;
+		});
+		const [, SECOND = ''] = lessonIds(progression);
+
+		expect(results.map((view) => view.setAside)).toEqual([false, false, false, true, false]);
+		expect(results.map((view) => view.hasOpenNext)).toEqual([false, false, false, true, true]);
+		expect(results[3]).toMatchObject({ passed: false, stars: 0, rewards: [], askName: false });
+		expect(current.keptOpenLessonIds).toEqual([SECOND]);
+		expect(current.setAsideLessonIds).toEqual([FIRST]);
+		expect(current.progress.lessons[FIRST]?.stars).toBe(0);
+
+		// Passed later, it gives its stars as any other.
+		const { view, record } = resultOfPlay(current, play());
+		expect(view).toMatchObject({ stars: 3, hasOpenNext: true, setAside: false });
+		expect(record(current).progress.lessons[FIRST]?.stars).toBe(3);
+	});
+
+	it('sets nothing aside once the lesson was passed', () => {
+		let current = resultOfPlay(profile, play()).record(profile);
+		for (let index = 0; index < 6; index++) {
+			current = resultOfPlay(current, play({ outcome: outcome(40) })).record(current);
+		}
+		expect(current.setAsideLessonIds).toEqual([]);
+		expect(current.keptOpenLessonIds).toEqual([]);
+	});
+
 	it('tells first what the play before won of the story', () => {
 		const putOff = [{ worldId: 'w', art: 'kept', text: 'kept' }] as unknown as LessonPlay['putOff'];
 		const { view } = resultOfPlay(profile, play({ putOff }));

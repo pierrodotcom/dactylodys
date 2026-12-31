@@ -57,7 +57,8 @@ function parseSupport(data: unknown, path: string): SupportRules {
 		'afterFailedPlays',
 		'closeMargin',
 		'wordLevel',
-		'reviewedChars'
+		'reviewedChars',
+		'setAsideAfterAidedPlays'
 	]);
 	const wordLevel = LEVELS.find((level) => level === root['wordLevel']);
 	if (wordLevel === undefined) fail(`${path}.wordLevel`, `expected one of ${LEVELS.join(', ')}`);
@@ -65,7 +66,12 @@ function parseSupport(data: unknown, path: string): SupportRules {
 		afterFailedPlays: expectInteger(root['afterFailedPlays'], `${path}.afterFailedPlays`, 1),
 		closeMargin: expectNumber(root['closeMargin'], `${path}.closeMargin`, 0, 100),
 		wordLevel,
-		reviewedChars: expectInteger(root['reviewedChars'], `${path}.reviewedChars`, 0)
+		reviewedChars: expectInteger(root['reviewedChars'], `${path}.reviewedChars`, 0),
+		setAsideAfterAidedPlays: expectInteger(
+			root['setAsideAfterAidedPlays'],
+			`${path}.setAsideAfterAidedPlays`,
+			1
+		)
 	};
 }
 

@@ -9,6 +9,7 @@
 		"afterFailedPlays": 2,
 		"closeMargin": 3,
 		"wordLevel": 1,
-		"reviewedChars": 1
+		"reviewedChars": 1,
+		"setAsideAfterAidedPlays": 2
 	}
 }

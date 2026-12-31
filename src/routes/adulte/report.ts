@@ -1,7 +1,11 @@
 import { charMastery, type CharMastery, type MasteryRules } from '$lib/engine/progression/mastery';
 import { isDetour } from '$lib/engine/progression/definition';
 import { isLessonPassed, recentCharLatency } from '$lib/engine/progression/progress';
-import type { ProgressionDefinition, ProgressState } from '$lib/engine/progression/types';
+import type {
+	LessonDefinition,
+	ProgressionDefinition,
+	ProgressState
+} from '$lib/engine/progression/types';
 import type { CharIndex, KeyCode } from '$lib/keyboard/types';
 import type { CharDay, Profile } from '$lib/state/types';
 import type { AcquiredRules, AdultRules, HesitationRules } from './adult-rules';
@@ -43,6 +47,20 @@ export function worldSummaries(
 			maxStars: ids.length * MAX_STARS_PER_LESSON
 		};
 	});
+}
+
+/** The lessons set aside after several aided plays (`Profile.setAsideLessonIds`), not passed since. */
+export function setAsideLessons(
+	progression: ProgressionDefinition,
+	profile: Pick<Profile, 'progress' | 'setAsideLessonIds'>
+): readonly LessonDefinition[] {
+	return progression.worlds
+		.flatMap((world) => world.lessons)
+		.filter(
+			(lesson) =>
+				profile.setAsideLessonIds.includes(lesson.id) &&
+				!isLessonPassed(progression.rules, profile.progress, lesson.id)
+		);
 }
 
 /** What a key shows on the keyboard of the report; a key whose characters were never typed is absent. */

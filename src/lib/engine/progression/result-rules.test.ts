@@ -5,7 +5,13 @@ import { parseResultRules } from './result-rules';
 const VALID = {
 	schemaVersion: 1,
 	consolidation: { minRecentAttempts: 15, maxErrorRate: 0.2, maxKeys: 2 },
-	support: { afterFailedPlays: 2, closeMargin: 3, wordLevel: 1, reviewedChars: 1 }
+	support: {
+		afterFailedPlays: 2,
+		closeMargin: 3,
+		wordLevel: 1,
+		reviewedChars: 1,
+		setAsideAfterAidedPlays: 2
+	}
 };
 
 describe('parseResultRules', () => {
@@ -20,7 +26,8 @@ describe('parseResultRules', () => {
 			afterFailedPlays: 2,
 			closeMargin: 3,
 			wordLevel: 1,
-			reviewedChars: 1
+			reviewedChars: 1,
+			setAsideAfterAidedPlays: 2
 		});
 	});
 

@@ -15,6 +15,7 @@ import {
 	isTypedOnDays,
 	keyMasteries,
 	sortChildren,
+	setAsideLessons,
 	worldSummaries
 } from './report';
 
@@ -359,5 +360,18 @@ describe('adultKeyStates (P-17)', () => {
 		expect(CHAR_DAYS_RULES.keptKeystrokes).toBeGreaterThanOrEqual(RULES.acquired.minAttempts);
 		expect(CHAR_DAYS_RULES.keptDays).toBeGreaterThanOrEqual(RULES.acquired.minDays);
 		expect(RULES.acquired.minAttempts).toBeGreaterThan(RULES.mastery.acquiredMinAttempts);
+	});
+});
+
+describe('setAsideLessons', () => {
+	it('gives the lessons set aside and not passed since, in the order of the progression', () => {
+		const [first, second, third] = progression.worlds.flatMap((world) => world.lessons);
+		if (!first || !second || !third) throw new Error('no lesson');
+		const passed: LessonProgress = { bestAccuracy: 92, stars: 2, attempts: 6, lastPlayedAt: 1 };
+		const profile = {
+			progress: { lessons: { [second.id]: passed }, chars: {} },
+			setAsideLessonIds: [third.id, second.id, first.id, 'fr.lesson.unknown']
+		};
+		expect(setAsideLessons(progression, profile)).toEqual([first, third]);
 	});
 });

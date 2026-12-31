@@ -42,6 +42,7 @@ export const SPOKEN_MESSAGE_GROUPS: readonly SpokenMessageGroup[] = [
 			/^play_result_note_(\d+)$/,
 			'play_result_note_perfect',
 			'play_result_almost',
+			'play_result_set_aside',
 			'play_result_retry_close',
 			'play_result_retry',
 			'play_result_world_done',

@@ -85,7 +85,7 @@ const AMBIENCES = ['none', ...AMBIENCE_IDS] as const satisfies readonly Ambience
 const STAR_COUNTS = [0, 1, 2, 3] as const satisfies readonly StarCount[];
 
 /** Version of the profiles this code writes; older ones go through `migrations.ts` first. */
-export const PROFILE_SCHEMA_VERSION = 20;
+export const PROFILE_SCHEMA_VERSION = 21;
 /** Bounds of a nickname, in graphemes. */
 export const MIN_NAME_LENGTH = 1;
 export const MAX_NAME_LENGTH = 20;
@@ -117,6 +117,7 @@ const PROFILE_KEYS = [
 	'adultWords',
 	'openedWorldIds',
 	'keptOpenLessonIds',
+	'setAsideLessonIds',
 	'hideout',
 	'charDays'
 ] as const satisfies readonly (keyof Profile)[];
@@ -265,6 +266,7 @@ export function createProfile(input: NewProfileInput): Profile {
 		adultWords: [],
 		openedWorldIds: [],
 		keptOpenLessonIds: [],
+		setAsideLessonIds: [],
 		hideout: {},
 		charDays: {}
 	};
@@ -761,6 +763,10 @@ export function parseProfile(data: unknown): Profile {
 		keptOpenLessonIds: parseUniqueIdentifiers(
 			root['keptOpenLessonIds'],
 			'profile.keptOpenLessonIds'
+		),
+		setAsideLessonIds: parseUniqueIdentifiers(
+			root['setAsideLessonIds'],
+			'profile.setAsideLessonIds'
 		),
 		hideout: parseRecordOf(root['hideout'], 'profile.hideout', expectIdentifier),
 		charDays: parseRecordOf(root['charDays'], 'profile.charDays', parseCharDays)
