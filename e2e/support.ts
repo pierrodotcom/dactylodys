@@ -491,3 +491,12 @@ export async function storedRecord(
 		{ databaseName: snapshot.name, storeName: holder.name, id: profile.id }
 	);
 }
+
+/** With a clock installed: time goes by with a child who is there, or the game pauses by itself. */
+export async function stayAtTheKeyboard(page: Page, minutes: number) {
+	const SIGN_EVERY_S = 50;
+	for (let passed = 0; passed < minutes * 60; passed += SIGN_EVERY_S) {
+		await page.clock.fastForward(SIGN_EVERY_S * 1000);
+		await page.keyboard.press('Shift');
+	}
+}

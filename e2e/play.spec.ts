@@ -41,6 +41,7 @@ import {
 	readJson,
 	reloadPage,
 	setRewards,
+	stayAtTheKeyboard,
 	storedRecord,
 	throughResult,
 	throughStory,
@@ -1438,7 +1439,7 @@ test.describe('play route', () => {
 			await startLesson(page, FIRST);
 			await page.keyboard.type((await currentGroup(page)).slice(0, 1));
 
-			await page.clock.fastForward(`${playRules.sessionLengths.normal.clockMinutes + 1}:00`);
+			await stayAtTheKeyboard(page, playRules.sessionLengths.normal.clockMinutes + 1);
 			await page.keyboard.type((await currentGroup(page)).slice(1));
 			await typeToResult(page, { start: 1 });
 
@@ -1923,7 +1924,7 @@ test.describe('play route, light and dark themes', () => {
 		await page.clock.install();
 		await reachMap(page);
 		await startLesson(page, FIRST);
-		await page.clock.fastForward(`${playRules.sessionLengths.normal.clockMinutes + 1}:00`);
+		await stayAtTheKeyboard(page, playRules.sessionLengths.normal.clockMinutes + 1);
 		await typeToResult(page);
 
 		await expect(button(page, message('play_break_button'))).toBeVisible();

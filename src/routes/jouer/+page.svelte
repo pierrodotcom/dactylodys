@@ -311,6 +311,13 @@
 
 	// The screen reached is fetched if it is not there yet; the others, while the child chooses.
 	$effect(() => void laterScreen(screen)?.load());
+	/** A game can be asked for: only there, a region says the wait; a game has its own, alone. */
+	const startsGames = $derived(
+		screen.name === 'map' ||
+			screen.name === 'intro' ||
+			screen.name === 'result' ||
+			screen.name === 'free-intro'
+	);
 	const choosing = $derived(screen.name === 'map' || screen.name === 'players');
 	$effect(() => {
 		if (!choosing) return;
@@ -1593,7 +1600,9 @@
 		{/if}
 	{/if}
 </main>
-<LoadingNotice loading={gameLoading} />
+{#if startsGames}
+	<LoadingNotice loading={gameLoading} />
+{/if}
 
 <style>
 	main {
