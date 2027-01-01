@@ -230,3 +230,6 @@ $//'` après coup | Active |
 | L-219 | 2027-01-01 | Tests | Un test tapait le premier groupe d'une leçon en supposant un texte à recopier : ce peut être une question au choix | Un test qui tape dans un jeu accepte tout groupe (`currentGroup`), ou choisit sa leçon et son jeu pour ce qu'il vérifie | Active |
 | L-220 | 2027-01-01 | UI | Trois lignes à taper débordaient à 1366 × 625, vu après coup | Mesurer la hauteur sur un portable dès la maquette d'un écran de jeu | Active |
 | L-221 | 2027-01-01 | Contenu | Un nouveau dossier de `content/` échappait au contrôle de la typographie | Le déclarer dans `tools/content/lib/typography.js` et dans `tests/i18n/content-typography.test.ts` | Active |
+| L-222 | 2027-01-01 | Contenu | Des textes du voyage demandaient î, ô, û, ë, ï ou œ, appris seulement dans les détours | Un texte destiné à tous les enfants n'emploie que les touches du chemin et tient en 24 caractères par ligne (testé) | Active |
+| L-223 | 2027-01-01 | UI | La carte défile seule vers la leçon proposée : le nouveau bouton du voyage était hors de vue | Une nouvelle entrée de la carte se vérifie sur la carte telle qu'elle s'ouvre, pas après avoir défilé | Active |
+| L-224 | 2027-01-01 | Svelte | Une prop nommée `state` entre en conflit avec la rune `$state` | Ne jamais nommer `state` une prop ou une variable d'un composant Svelte | Active |
