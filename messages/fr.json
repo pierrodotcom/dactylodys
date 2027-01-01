@@ -1282,7 +1282,7 @@
 	"privacy_intro": "{appName} ne demande aucun compte et n'envoie rien sur Internet. Voici ce que le jeu garde, et où.",
 	"privacy_kept_title": "Ce qui est gardé, et où",
 	"privacy_kept_intro": "Tout reste sur l'appareil, dans le navigateur qui a ouvert le jeu :",
-	"privacy_kept_profiles": "les profils des enfants, dans la base de données du navigateur (IndexedDB) : le pseudo, les réglages, la progression, le compagnon et ses récompenses, les dernières parties, les vitesses mesurées à la main et les mots ajoutés par l'adulte ;",
+	"privacy_kept_profiles": "les profils des enfants, dans la base de données du navigateur (IndexedDB) : le pseudo, les réglages, la progression, le compagnon et ses récompenses, les dernières parties, les escales du grand voyage et la vitesse des textes recopiés (jamais les textes inventés), les vitesses mesurées à la main et les mots ajoutés par l'adulte ;",
 	"privacy_kept_local": "dans le stockage local du navigateur : le dernier joueur choisi, le code de l'espace adulte s'il y en a un, et la date de la dernière sauvegarde ;",
 	"privacy_kept_files": "les fichiers du jeu lui-même, pour qu'il marche sans connexion.",
 	"privacy_nickname": "Le jeu demande seulement un pseudo. Il n'est pas utile d'y mettre le vrai prénom de l'enfant.",
