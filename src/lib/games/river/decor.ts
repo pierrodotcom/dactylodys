@@ -15,12 +15,21 @@ const WATER_BOTTOM = 'C480 200 420 209 330 204C220 198 100 208 0 202';
 export const WATER = `${WATER_TOP}L520 204${WATER_BOTTOM}Z`;
 export const WATER_EDGE = WATER_TOP;
 
-export const NEAR_BANK = 'M0 202C100 208 220 198 330 204C420 209 480 200 520 204L520 280L0 280Z';
+export const NEAR_BANK = 'M0 202C100 208 220 198 330 204C420 209 480 200 520 204L520 340L0 340Z';
 export const NEAR_BANK_EDGE = 'M0 202C100 208 220 198 330 204C420 209 480 200 520 204';
 
 /** Little still lines on the water: the river flows, nothing on it moves by itself. */
 export const RIPPLES =
 	'M36 134h22M128 186h16M330 128h20M452 176h24M84 160h12M392 192h14M196 124h14';
+
+/** The same, on what shows of the water once the near bank has come closer. */
+export const NEAR_RIPPLES = 'M36 128h22M128 134h16M330 128h20M452 130h24M196 126h14';
+
+/** The checked blanket the catch is laid on, at the end, seen a little from above. */
+export const BLANKET = 'M34 172H402L424 270H12Z';
+export const BLANKET_STRIPES =
+	'M80 172H126L116 270H61ZM172 172H218L220 270H165ZM264 172H310L323 270H268ZM356 172H402L424 270H371Z';
+export const BLANKET_ROWS = 'M28.6 196H407.4L413.2 222H22.8ZM17.4 246H418.6L424 270H12Z';
 
 /** Round trees on the far bank. */
 export const TREES = [

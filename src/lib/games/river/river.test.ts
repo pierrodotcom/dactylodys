@@ -8,6 +8,7 @@ import {
 	DOCK,
 	MAX_WAITING,
 	SCENE,
+	catchPlace,
 	collectionPlace,
 	frontIndex,
 	isInFrame,
@@ -204,5 +205,19 @@ describe('the decors of the river', () => {
 			'night',
 			'day'
 		]);
+	});
+});
+
+describe('catchPlace', () => {
+	it('lays out the whole catch inside the scene, every object beside the others', () => {
+		for (const total of [1, 2, 5, 8, 12]) {
+			const places = Array.from({ length: total }, (_, index) => catchPlace(index, total));
+			for (const { x, y } of places) {
+				expect(x).toBeGreaterThan(0);
+				expect(x).toBeLessThan(SCENE.width);
+				expect(y).toBeLessThan(SCENE.height);
+			}
+			expect(new Set(places.map(({ x, y }) => `${x.toFixed(1)} ${y}`)).size).toBe(total);
+		}
 	});
 });
