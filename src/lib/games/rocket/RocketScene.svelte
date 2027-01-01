@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GameView } from '../shared/game-view';
+	import { isOver, type GameView } from '../shared/game-view';
 	import AstreShape from './AstreShape.svelte';
 	import BabyDino from './BabyDino.svelte';
 	import {
@@ -9,7 +9,8 @@
 		astreVariant,
 		departureIndex,
 		destinationLit,
-		rocketPose
+		rocketPose,
+		voyageMap
 	} from './flight';
 	import InhabitantShape from './InhabitantShape.svelte';
 	import RocketShape from './RocketShape.svelte';
@@ -37,6 +38,7 @@
 		ROCKET_SCALE,
 		ROUTE,
 		SPARK,
+		smoothRoute,
 		STARS,
 		TOQUE,
 		TWINKLES,
@@ -79,12 +81,14 @@
 
 	const uid = $props.id();
 
+	const over = $derived(isOver(view));
+	const map = $derived(voyageMap(view.total));
 	const pose = $derived(rocketPose(view));
 	const departure = $derived(departureIndex(view));
 	const lit = $derived(destinationLit(view));
 	const coughing = $derived(view.errorIndex !== null);
 	const destinationVariant = $derived(view.rewardIndex);
-	const sceneId = $derived(lit && view.scene.kind === 'scene' ? view.scene.id : undefined);
+	const sceneId = $derived(lit && !over && view.scene.kind === 'scene' ? view.scene.id : undefined);
 	const ringed = $derived(astreVariant(destinationVariant) === 0);
 	const heart = $derived(pose.landed ? HEART_OFFSET.landed : HEART_OFFSET.flying);
 	const rocketWindow = $derived(rocketPoint(ROCKET.windowCenter.x, ROCKET.windowCenter.y));
@@ -104,6 +108,19 @@
 		const scale = FLIGHT.astreScale;
 		const half = 50 * scale;
 		return `translate(${centerX - half} ${FLIGHT.astreY - half}) scale(${scale})`;
+	}
+
+	/** An astre of the map, its middle on its stop. */
+	function stopTransform({ x, y, scale }: { x: number; y: number; scale: number }): string {
+		return `translate(${x - 50 * scale} ${y - 50 * scale}) scale(${scale})`;
+	}
+
+	/** The folk of an astre of the map, standing on it as they do when the rocket arrives. */
+	function folkTransform({ x, y, scale }: { x: number; y: number; scale: number }): string {
+		const share = scale / FLIGHT.astreScale;
+		const left = x + (INHABITANT.x - FLIGHT.destinationX) * share;
+		const top = y + (INHABITANT.y - FLIGHT.astreY) * share;
+		return `translate(${left} ${top}) scale(${INHABITANT.scale * share})`;
 	}
 
 	/** A point of the rocket drawing, in the sky. */
@@ -217,302 +234,331 @@
 	{#each TWINKLES as twinkle (twinkle)}
 		<path class="twinkle" d={twinkle} data-effect />
 	{/each}
-	<path class="route" d={ROUTE} />
-
-	{#if sceneId === 'comet'}
-		<g transform="translate({COMET_START.x} {COMET_START.y}) scale({COMET_START.scale})">
-			<g class="comet">
-				{#each COMET.tail as tail, index (tail)}
-					<path class="comet-tail" data-layer={index} d={tail} />
-				{/each}
-				{#each COMET.sparkles as sparkle (sparkle)}
-					<path class="sparkle" d={sparkle} />
-				{/each}
-				<path class="underlay" d={COMET.head.d} />
-				{@render volume('comet-head', COMET.head, 'comet-head')}
-				{#each COMET.eyes as eye (eye)}
-					<path class="open line" d={eye} />
-				{/each}
-				{#each COMET.cheeks as cheek (cheek)}
-					<path class="cheek" d={cheek} />
-				{/each}
-				<path class="open line" d={COMET.mouth} />
-			</g>
-		</g>
-	{/if}
-
-	{#if sceneId === 'space-cow'}
-		<g transform="translate({COW_START.x} {COW_START.y})">
-			<g class="cow">
-				<path class="open tail-line" d={COW.tail} />
-				<path class="open tail-fill" d={COW.tail} />
-				<path class="underlay" d={COW.tuft.d} />
-				{@render volume('cow-tuft', COW.tuft, 'cow-spot')}
-				{#each COW.legs as leg, index (leg.hoof)}
-					<path class="underlay" d={leg.leg.d} />
-					<path class="underlay" d={leg.hoof} />
-					{@render volume(`cow-leg-${index}`, leg.leg, 'cow-skin')}
-					<path class="cow-hoof" d={leg.hoof} />
-				{/each}
-				<path class="underlay" d={COW.udder.d} />
-				{@render volume('cow-udder', COW.udder, 'cow-pink')}
-				<path class="open fine" d={COW.teats} />
-				<path class="underlay" d={COW.body.d} />
-				<clipPath id={ref('cow-body')}><path d={COW.body.d} /></clipPath>
-				<path class="cow-skin" d={COW.body.d} />
-				<g clip-path={url('cow-body')}>
-					{#each COW.spots as spot (spot)}
-						<path class="cow-spot" d={spot} />
-					{/each}
-					<path class="shade" fill-rule="evenodd" d={COW.body.shade} />
-					{#each COW.body.lights as light (light)}
-						<path class="light" d={light} />
-					{/each}
-				</g>
-				<path class="underlay" d={COW.collar.d} />
-				{@render volume('cow-collar', COW.collar, 'metal')}
-				{#each COW.horns as horn, index (horn.d)}
-					<path class="underlay" d={horn.d} />
-					{@render volume(`cow-horn-${index}`, horn, 'cow-horn')}
-				{/each}
-				<path class="underlay" d={COW.ear.d} />
-				{@render volume('cow-ear', COW.ear, 'cow-skin')}
-				<path class="cow-pink" d={COW.earInside} />
-				<path class="underlay" d={COW.head.d} />
-				{@render volume('cow-head', COW.head, 'cow-skin')}
-				{@render volume('cow-snout', COW.snout, 'cow-pink')}
-				<path class="open fine" d={COW.snout.d} />
-				{#each COW.nostrils as nostril (nostril)}
-					<path class="ink" d={nostril} />
-				{/each}
-				{#each COW.eyes as eye (eye)}
-					<path class="open line" d={eye} />
-				{/each}
-				<path class="cheek" d={COW.cheek} />
-				<path class="glass line" d={COW.helmet} />
-				{#each COW.helmetLights as light (light)}
-					<path class="glint" d={light} />
-				{/each}
-			</g>
-		</g>
-	{/if}
-
-	{#if sceneId === 'sunglasses'}
-		<g transform="translate({COOL_STAR.x} {COOL_STAR.y}) scale({COOL_STAR.scale})">
-			<g class="cool-star">
-				{@render volume('cool-star', COOL.star, 'star-fill')}
-				<path class="open line" d={COOL.star.d} />
-				{#each COOL.eyes as eye (eye)}
-					<path class="open line" d={eye} />
-				{/each}
-				<path class="open line" d={COOL.mouth} />
-				<g class="shades">
-					{#each COOL.lenses as lens (lens)}
-						<path class="ink" d={lens} />
-					{/each}
-					<path class="open line" d={COOL.bridge} />
-					{#each COOL.glints as glint (glint)}
-						<path class="open glint-line" d={glint} />
-					{/each}
+	{#if over}
+		<!-- The map of the voyage (V-06): the home planet, then every astre visited, on one route. -->
+		<path class="route" d={smoothRoute(map.stops)} />
+		{#each map.stops as stop, index (stop.x)}
+			<g transform={stopTransform(stop)}>
+				<g data-reward data-reward-variant={index % REWARD_VARIANTS} data-map-stop>
+					<AstreShape
+						variant={index === 0 ? 0 : view.playOffset + index - 1}
+						home={index === 0}
+						lit
+						halo={false}
+					/>
 				</g>
 			</g>
+			{#if index > 0 && index < map.stops.length - 1}
+				<g transform={folkTransform(stop)}>
+					<InhabitantShape variant={view.playOffset + index - 1} pose="cheer" />
+				</g>
+			{/if}
+		{/each}
+		<g transform="translate({map.rocket.x} {map.rocket.y}) scale({map.rocket.scale})">
+			<RocketShape landed thrust={0} still />
 		</g>
-	{/if}
+	{:else}
+		<path class="route" d={ROUTE} />
 
-	{#if sceneId === 'car-flyby'}
-		<g transform="translate({CAR.start.x} {CAR.start.y})">
-			<g class="car">
-				<g transform="scale({CAR.scale})">
-					{#each CAR.trails as trail (trail)}
-						<path class="car-trail" d={trail} />
+		{#if sceneId === 'comet'}
+			<g transform="translate({COMET_START.x} {COMET_START.y}) scale({COMET_START.scale})">
+				<g class="comet">
+					{#each COMET.tail as tail, index (tail)}
+						<path class="comet-tail" data-layer={index} d={tail} />
 					{/each}
-					<g class="car-bump">
-						<path class="underlay" d={CAR.body.d} />
-						{@render volume('car-body', CAR.body, 'car-paint')}
-						<path class="glass fine" d={CAR.window} />
-						<path class="glint" d={CAR.windowShine} />
-						<path class="open fine" d={CAR.pillar} />
-						<path class="open fine" d={CAR.trim} />
-						<path class="gold fine" d={CAR.headlight} />
-						<path class="jewel fine" d={CAR.tailLight} />
-						{#each CAR.wheels as wheel (wheel.cx)}
-							<g transform="translate({wheel.cx} {wheel.cy})">
-								<g class="car-wheel">
-									<circle class="tire line" cx="0" cy="0" r={CAR.wheelRadius} />
-									<circle class="metal fine" cx="0" cy="0" r={CAR.hubRadius} />
-									<path class="open fine" d={CAR.spokePath} />
-								</g>
-							</g>
+					{#each COMET.sparkles as sparkle (sparkle)}
+						<path class="sparkle" d={sparkle} />
+					{/each}
+					<path class="underlay" d={COMET.head.d} />
+					{@render volume('comet-head', COMET.head, 'comet-head')}
+					{#each COMET.eyes as eye (eye)}
+						<path class="open line" d={eye} />
+					{/each}
+					{#each COMET.cheeks as cheek (cheek)}
+						<path class="cheek" d={cheek} />
+					{/each}
+					<path class="open line" d={COMET.mouth} />
+				</g>
+			</g>
+		{/if}
+
+		{#if sceneId === 'space-cow'}
+			<g transform="translate({COW_START.x} {COW_START.y})">
+				<g class="cow">
+					<path class="open tail-line" d={COW.tail} />
+					<path class="open tail-fill" d={COW.tail} />
+					<path class="underlay" d={COW.tuft.d} />
+					{@render volume('cow-tuft', COW.tuft, 'cow-spot')}
+					{#each COW.legs as leg, index (leg.hoof)}
+						<path class="underlay" d={leg.leg.d} />
+						<path class="underlay" d={leg.hoof} />
+						{@render volume(`cow-leg-${index}`, leg.leg, 'cow-skin')}
+						<path class="cow-hoof" d={leg.hoof} />
+					{/each}
+					<path class="underlay" d={COW.udder.d} />
+					{@render volume('cow-udder', COW.udder, 'cow-pink')}
+					<path class="open fine" d={COW.teats} />
+					<path class="underlay" d={COW.body.d} />
+					<clipPath id={ref('cow-body')}><path d={COW.body.d} /></clipPath>
+					<path class="cow-skin" d={COW.body.d} />
+					<g clip-path={url('cow-body')}>
+						{#each COW.spots as spot (spot)}
+							<path class="cow-spot" d={spot} />
+						{/each}
+						<path class="shade" fill-rule="evenodd" d={COW.body.shade} />
+						{#each COW.body.lights as light (light)}
+							<path class="light" d={light} />
+						{/each}
+					</g>
+					<path class="underlay" d={COW.collar.d} />
+					{@render volume('cow-collar', COW.collar, 'metal')}
+					{#each COW.horns as horn, index (horn.d)}
+						<path class="underlay" d={horn.d} />
+						{@render volume(`cow-horn-${index}`, horn, 'cow-horn')}
+					{/each}
+					<path class="underlay" d={COW.ear.d} />
+					{@render volume('cow-ear', COW.ear, 'cow-skin')}
+					<path class="cow-pink" d={COW.earInside} />
+					<path class="underlay" d={COW.head.d} />
+					{@render volume('cow-head', COW.head, 'cow-skin')}
+					{@render volume('cow-snout', COW.snout, 'cow-pink')}
+					<path class="open fine" d={COW.snout.d} />
+					{#each COW.nostrils as nostril (nostril)}
+						<path class="ink" d={nostril} />
+					{/each}
+					{#each COW.eyes as eye (eye)}
+						<path class="open line" d={eye} />
+					{/each}
+					<path class="cheek" d={COW.cheek} />
+					<path class="glass line" d={COW.helmet} />
+					{#each COW.helmetLights as light (light)}
+						<path class="glint" d={light} />
+					{/each}
+				</g>
+			</g>
+		{/if}
+
+		{#if sceneId === 'sunglasses'}
+			<g transform="translate({COOL_STAR.x} {COOL_STAR.y}) scale({COOL_STAR.scale})">
+				<g class="cool-star">
+					{@render volume('cool-star', COOL.star, 'star-fill')}
+					<path class="open line" d={COOL.star.d} />
+					{#each COOL.eyes as eye (eye)}
+						<path class="open line" d={eye} />
+					{/each}
+					<path class="open line" d={COOL.mouth} />
+					<g class="shades">
+						{#each COOL.lenses as lens (lens)}
+							<path class="ink" d={lens} />
+						{/each}
+						<path class="open line" d={COOL.bridge} />
+						{#each COOL.glints as glint (glint)}
+							<path class="open glint-line" d={glint} />
 						{/each}
 					</g>
 				</g>
 			</g>
-		</g>
-	{/if}
+		{/if}
 
-	<g transform={astreTransform(FLIGHT.departureX)}>
-		<AstreShape variant={view.playOffset + (departure ?? 0)} lit={true} home={departure === null} />
-	</g>
-
-	{#if sceneId === 'hide-and-seek'}
-		<g transform={INHABITANT_TRANSFORM}>
-			<g class="hider">
-				<InhabitantShape variant={destinationVariant} />
-			</g>
-		</g>
-		<g transform={PEEKER_TRANSFORM}>
-			<g class="peeker">
-				<InhabitantShape variant={destinationVariant} />
-			</g>
-		</g>
-	{/if}
-
-	{#if sceneId === 'hula-hoop'}
-		<g transform={HOOP_TRANSFORM}>
-			<g class="hoop" data-ringed={ringed || undefined}>
-				<path class="hoop-edge" d={HOOP_BACK_PATH} />
-				<path class="hoop-band" d={HOOP_BACK_PATH} />
-				<path class="hoop-stripe" d={HOOP_BACK_PATH} />
-			</g>
-		</g>
-	{/if}
-
-	<g transform={astreTransform(FLIGHT.destinationX)}>
-		<g class="sway">
-			<AstreShape variant={destinationVariant} {lit} ringHidden={sceneId === 'hula-hoop'} />
-		</g>
-	</g>
-
-	{#if sceneId === 'hula-hoop'}
-		<g transform={HOOP_TRANSFORM}>
-			<g class="hoop" data-ringed={ringed || undefined}>
-				<path class="hoop-edge" d={HOOP_FRONT_PATH} />
-				<path class="hoop-band" d={HOOP_FRONT_PATH} />
-				<path class="hoop-stripe" d={HOOP_FRONT_PATH} />
-			</g>
-		</g>
-	{/if}
-
-	{#if lit}
-		<g transform={INHABITANT_TRANSFORM}>
-			{#if sceneId !== 'hide-and-seek'}
-				<path class="ground" clip-path={url('astre')} d={INHABITANT_SHAPE.ground} />
-			{/if}
-			{#if inhabitantMoves}
-				<g class="inhabitant">
-					<InhabitantShape
-						variant={destinationVariant}
-						pose={sceneId === 'inhabitant-joy' ? 'cheer' : 'rest'}
-					/>
-					{#if sceneId === 'chef-planet'}
-						<g class="toque">
-							<path class="underlay" d={TOQUE.puff.d} />
-							<path class="underlay" d={TOQUE.band.d} />
-							{@render volume('toque-puff', TOQUE.puff, 'cream')}
-							<path class="open fine" d={TOQUE.folds} />
-							{@render volume('toque-band', TOQUE.band, 'cream')}
-							<path class="open fine" d={TOQUE.band.d} />
+		{#if sceneId === 'car-flyby'}
+			<g transform="translate({CAR.start.x} {CAR.start.y})">
+				<g class="car">
+					<g transform="scale({CAR.scale})">
+						{#each CAR.trails as trail (trail)}
+							<path class="car-trail" d={trail} />
+						{/each}
+						<g class="car-bump">
+							<path class="underlay" d={CAR.body.d} />
+							{@render volume('car-body', CAR.body, 'car-paint')}
+							<path class="glass fine" d={CAR.window} />
+							<path class="glint" d={CAR.windowShine} />
+							<path class="open fine" d={CAR.pillar} />
+							<path class="open fine" d={CAR.trim} />
+							<path class="gold fine" d={CAR.headlight} />
+							<path class="jewel fine" d={CAR.tailLight} />
+							{#each CAR.wheels as wheel (wheel.cx)}
+								<g transform="translate({wheel.cx} {wheel.cy})">
+									<g class="car-wheel">
+										<circle class="tire line" cx="0" cy="0" r={CAR.wheelRadius} />
+										<circle class="metal fine" cx="0" cy="0" r={CAR.hubRadius} />
+										<path class="open fine" d={CAR.spokePath} />
+									</g>
+								</g>
+							{/each}
 						</g>
-					{/if}
+					</g>
 				</g>
-			{:else}
-				<g data-reward data-reward-variant={destinationVariant % REWARD_VARIANTS}>
+			</g>
+		{/if}
+
+		<g transform={astreTransform(FLIGHT.departureX)}>
+			<AstreShape
+				variant={view.playOffset + (departure ?? 0)}
+				lit={true}
+				home={departure === null}
+			/>
+		</g>
+
+		{#if sceneId === 'hide-and-seek'}
+			<g transform={INHABITANT_TRANSFORM}>
+				<g class="hider">
 					<InhabitantShape variant={destinationVariant} />
 				</g>
-			{/if}
-		</g>
-	{/if}
+			</g>
+			<g transform={PEEKER_TRANSFORM}>
+				<g class="peeker">
+					<InhabitantShape variant={destinationVariant} />
+				</g>
+			</g>
+		{/if}
 
-	{#if sceneId === 'chef-planet'}
-		<g transform="translate({DISH.spot.x} {DISH.spot.y})">
-			<g class="dish">
-				<path class="underlay" d={DISH.plate.d} />
-				<path class="cream" d={DISH.plate.d} />
-				<path class="shade" d={DISH.well} />
-				<path class="underlay" d={DISH.cake.d} />
-				{@render volume('dish-cake', DISH.cake, 'food')}
-				{@render volume('dish-icing', DISH.icing, 'cream')}
-				<path class="open fine" d={DISH.icing.d} />
-				<path class="open stem" d={DISH.stem} />
-				<path class="underlay" d={DISH.cherry.d} />
-				{@render volume('dish-cherry', DISH.cherry, 'jewel')}
-				<path class="glint" d={DISH.cherryGlint} />
-				<g class="steam">
-					{#each DISH.wisps as wisp (wisp)}
-						<path class="wisp" d={wisp} />
+		{#if sceneId === 'hula-hoop'}
+			<g transform={HOOP_TRANSFORM}>
+				<g class="hoop" data-ringed={ringed || undefined}>
+					<path class="hoop-edge" d={HOOP_BACK_PATH} />
+					<path class="hoop-band" d={HOOP_BACK_PATH} />
+					<path class="hoop-stripe" d={HOOP_BACK_PATH} />
+				</g>
+			</g>
+		{/if}
+
+		<g transform={astreTransform(FLIGHT.destinationX)}>
+			<g class="sway">
+				<AstreShape variant={destinationVariant} {lit} ringHidden={sceneId === 'hula-hoop'} />
+			</g>
+		</g>
+
+		{#if sceneId === 'hula-hoop'}
+			<g transform={HOOP_TRANSFORM}>
+				<g class="hoop" data-ringed={ringed || undefined}>
+					<path class="hoop-edge" d={HOOP_FRONT_PATH} />
+					<path class="hoop-band" d={HOOP_FRONT_PATH} />
+					<path class="hoop-stripe" d={HOOP_FRONT_PATH} />
+				</g>
+			</g>
+		{/if}
+
+		{#if lit}
+			<g transform={INHABITANT_TRANSFORM}>
+				{#if sceneId !== 'hide-and-seek'}
+					<path class="ground" clip-path={url('astre')} d={INHABITANT_SHAPE.ground} />
+				{/if}
+				{#if inhabitantMoves}
+					<g class="inhabitant">
+						<InhabitantShape
+							variant={destinationVariant}
+							pose={sceneId === 'inhabitant-joy' ? 'cheer' : 'rest'}
+						/>
+						{#if sceneId === 'chef-planet'}
+							<g class="toque">
+								<path class="underlay" d={TOQUE.puff.d} />
+								<path class="underlay" d={TOQUE.band.d} />
+								{@render volume('toque-puff', TOQUE.puff, 'cream')}
+								<path class="open fine" d={TOQUE.folds} />
+								{@render volume('toque-band', TOQUE.band, 'cream')}
+								<path class="open fine" d={TOQUE.band.d} />
+							</g>
+						{/if}
+					</g>
+				{:else}
+					<g data-reward data-reward-variant={destinationVariant % REWARD_VARIANTS}>
+						<InhabitantShape variant={destinationVariant} />
+					</g>
+				{/if}
+			</g>
+		{/if}
+
+		{#if sceneId === 'chef-planet'}
+			<g transform="translate({DISH.spot.x} {DISH.spot.y})">
+				<g class="dish">
+					<path class="underlay" d={DISH.plate.d} />
+					<path class="cream" d={DISH.plate.d} />
+					<path class="shade" d={DISH.well} />
+					<path class="underlay" d={DISH.cake.d} />
+					{@render volume('dish-cake', DISH.cake, 'food')}
+					{@render volume('dish-icing', DISH.icing, 'cream')}
+					<path class="open fine" d={DISH.icing.d} />
+					<path class="open stem" d={DISH.stem} />
+					<path class="underlay" d={DISH.cherry.d} />
+					{@render volume('dish-cherry', DISH.cherry, 'jewel')}
+					<path class="glint" d={DISH.cherryGlint} />
+					<g class="steam">
+						{#each DISH.wisps as wisp (wisp)}
+							<path class="wisp" d={wisp} />
+						{/each}
+					</g>
+				</g>
+			</g>
+		{/if}
+
+		{#if sceneId === 'fireworks'}
+			{#each SPARK_ANGLES as angle, index (angle)}
+				<g transform="rotate({angle} {FLIGHT.destinationX} {FLIGHT.astreY})">
+					<path class="spark fine" d={SPARK} data-color={index % SPARK_COLORS} />
+				</g>
+			{/each}
+		{/if}
+
+		{#if coughing}
+			<g transform="translate({pose.x + COUGH_OFFSET.x} {pose.y + COUGH_OFFSET.y})">
+				<g class="cough">
+					{@render smoke(COUGH_PUFFS, true)}
+				</g>
+			</g>
+		{/if}
+
+		{#if sceneId === 'heart-smoke'}
+			<g transform="translate({pose.x + heart.x} {pose.y + heart.y}) scale({HEART_SCALE})">
+				<g class="heart">
+					<path class="underlay" d={HEART.d} />
+					{@render volume('heart', HEART, 'puff')}
+					{#if !pose.landed}
+						{@render smoke(HEART_PUFFS, false)}
+					{/if}
+				</g>
+			</g>
+		{/if}
+
+		<g transform="translate({pose.x} {pose.y}) rotate({pose.angle}) scale({ROCKET_SCALE})">
+			<g class="flyer">
+				<RocketShape landed={pose.landed} thrust={view.position} still={view.reducedMotion} />
+			</g>
+		</g>
+
+		{#if sceneId === 'gift'}
+			<g transform="translate({rocketWindow.x} {rocketWindow.y}) scale({GIFT_SCALE})">
+				<g class="gift">
+					<path class="underlay" d={GIFT.box.d} />
+					<path class="underlay" d={GIFT.lid.d} />
+					{#each GIFT.bow as loop (loop)}
+						<path class="underlay" d={loop} />
+					{/each}
+					{@render volume('gift-box', GIFT.box, 'trim')}
+					{@render volume('gift-lid', GIFT.lid, 'trim')}
+					{#each GIFT.ribbon as band (band)}
+						<path class="ribbon" d={band} />
+					{/each}
+					<path class="open fine" d={GIFT.lid.d} />
+					{#each GIFT.bow as loop (loop)}
+						<path class="ribbon" d={loop} />
+					{/each}
+					<path class="ribbon fine" d={GIFT.knot} />
+					{#each GIFT.lights as light (light)}
+						<path class="light" d={light} />
 					{/each}
 				</g>
 			</g>
-		</g>
-	{/if}
+		{/if}
 
-	{#if sceneId === 'fireworks'}
-		{#each SPARK_ANGLES as angle, index (angle)}
-			<g transform="rotate({angle} {FLIGHT.destinationX} {FLIGHT.astreY})">
-				<path class="spark fine" d={SPARK} data-color={index % SPARK_COLORS} />
-			</g>
-		{/each}
-	{/if}
-
-	{#if coughing}
-		<g transform="translate({pose.x + COUGH_OFFSET.x} {pose.y + COUGH_OFFSET.y})">
-			<g class="cough">
-				{@render smoke(COUGH_PUFFS, true)}
-			</g>
-		</g>
-	{/if}
-
-	{#if sceneId === 'heart-smoke'}
-		<g transform="translate({pose.x + heart.x} {pose.y + heart.y}) scale({HEART_SCALE})">
-			<g class="heart">
-				<path class="underlay" d={HEART.d} />
-				{@render volume('heart', HEART, 'puff')}
-				{#if !pose.landed}
-					{@render smoke(HEART_PUFFS, false)}
-				{/if}
-			</g>
-		</g>
-	{/if}
-
-	<g transform="translate({pose.x} {pose.y}) rotate({pose.angle}) scale({ROCKET_SCALE})">
-		<g class="flyer">
-			<RocketShape landed={pose.landed} thrust={view.position} still={view.reducedMotion} />
-		</g>
-	</g>
-
-	{#if sceneId === 'gift'}
-		<g transform="translate({rocketWindow.x} {rocketWindow.y}) scale({GIFT_SCALE})">
-			<g class="gift">
-				<path class="underlay" d={GIFT.box.d} />
-				<path class="underlay" d={GIFT.lid.d} />
-				{#each GIFT.bow as loop (loop)}
-					<path class="underlay" d={loop} />
-				{/each}
-				{@render volume('gift-box', GIFT.box, 'trim')}
-				{@render volume('gift-lid', GIFT.lid, 'trim')}
-				{#each GIFT.ribbon as band (band)}
-					<path class="ribbon" d={band} />
-				{/each}
-				<path class="open fine" d={GIFT.lid.d} />
-				{#each GIFT.bow as loop (loop)}
-					<path class="ribbon" d={loop} />
-				{/each}
-				<path class="ribbon fine" d={GIFT.knot} />
-				{#each GIFT.lights as light (light)}
-					<path class="light" d={light} />
-				{/each}
-			</g>
-		</g>
-	{/if}
-
-	{#if sceneId === 'dino-aboard'}
-		<g transform="translate({dinoSeat.x} {dinoSeat.y})">
-			<g class="dino">
-				<g transform={DINO_TRANSFORM}>
-					<BabyDino look={astreVariant(destinationVariant)} />
+		{#if sceneId === 'dino-aboard'}
+			<g transform="translate({dinoSeat.x} {dinoSeat.y})">
+				<g class="dino">
+					<g transform={DINO_TRANSFORM}>
+						<BabyDino look={astreVariant(destinationVariant)} />
+					</g>
 				</g>
 			</g>
-		</g>
+		{/if}
 	{/if}
 </svg>
 

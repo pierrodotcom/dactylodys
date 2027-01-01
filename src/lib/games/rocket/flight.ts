@@ -23,6 +23,9 @@ export const CRUISE_ANGLE = 90;
 /** Number of different astres: they follow one another in this order. */
 export const ASTRE_VARIANTS = 4;
 
+/** The rocket in the scene of the voyage (`shapes.ts` draws it): the map keeps its proportions. */
+const MAP_ROCKET_SCALE = 1.2;
+
 export interface RocketPose {
 	readonly x: number;
 	readonly y: number;
@@ -68,6 +71,41 @@ export function departureIndex(view: GameView): number | null {
 /** The astre the rocket is flying to lights up once reached. */
 export function destinationLit(view: GameView): boolean {
 	return isRewarded(view);
+}
+
+/** One stop on the map of the voyage: the middle of the astre, and the scale of its 100 x 100 drawing. */
+export interface MapStop {
+	readonly x: number;
+	readonly y: number;
+	readonly scale: number;
+}
+
+const MAP = { left: 50, right: 462, middle: 122, swing: 42, maxScale: 0.72 } as const;
+/** Two astres on the same side of the route keep this much air between them. */
+const MAP_ROOM = 90;
+
+/**
+ * The map shown at the end: the home planet first, then every astre visited, up and down along the
+ * route. The last one is always low, so that the rocket landed on it has room above.
+ */
+export function voyageMap(total: number): { stops: MapStop[]; rocket: MapStop } {
+	const step = (MAP.right - MAP.left) / Math.max(1, total);
+	const scale = Math.min(MAP.maxScale, (step * 2) / MAP_ROOM);
+	const stops = Array.from({ length: total + 1 }, (_, index) => ({
+		x: MAP.left + step * index,
+		y: MAP.middle + ((total - index) % 2 === 0 ? MAP.swing : -MAP.swing),
+		scale
+	}));
+	const last = stops[stops.length - 1] ?? { x: MAP.right, y: MAP.middle, scale };
+	const share = scale / FLIGHT.astreScale;
+	return {
+		stops,
+		rocket: {
+			x: last.x + (FLIGHT.landingX - FLIGHT.destinationX) * share,
+			y: last.y + (FLIGHT.landingY - FLIGHT.astreY) * share,
+			scale: MAP_ROCKET_SCALE * share
+		}
+	};
 }
 
 /** Where the inhabitant of the astre reached stands, top left of its drawing. */
