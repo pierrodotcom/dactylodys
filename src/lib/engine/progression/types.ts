@@ -103,6 +103,8 @@ export interface ProgressionRules {
 	readonly hiddenWords?: HiddenWordRules;
 	/** Questions the child answers as they like (`Exercise.prompts`). Absent: none. */
 	readonly answerChoices?: AnswerChoiceRules;
+	/** Where « Le petit mot libre » can be opened from. Absent: nowhere. */
+	readonly freeNote?: FreeNoteRules;
 	/**
 	 * Mark that ends a sentence: once it and the capitals are learned, a phrase of the bank written
 	 * without them gets its capital first letter (when the capital is learned) and this mark at its
@@ -289,6 +291,17 @@ export interface AnswerChoiceRules {
 	readonly maxPerPlay: number;
 	/** Answers to read for each question, by age group: at least 2. */
 	readonly answers: Readonly<Record<AgeBand, number>>;
+}
+
+/**
+ * « Le petit mot libre »: the child writes what it likes, outside any exercise. Nothing of it is
+ * kept nor measured. Data, never constants in the code.
+ */
+export interface FreeNoteRules {
+	/** World, counted from 1, from which the map offers it: once its first lesson is open. */
+	readonly fromWorld: number;
+	/** Lessons of those worlds whose result offers it too. */
+	readonly afterLessons: readonly string[];
 }
 
 /** Phrases of the first worlds, plain ones, drawn less often further on (audit D-12). */

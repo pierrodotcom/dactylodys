@@ -53,6 +53,8 @@
 		busy?: boolean;
 		onmap: () => void;
 		onbreak: () => void;
+		/** Opens « Le petit mot libre », after the lessons that offer it. */
+		onnote?: () => void;
 	}
 
 	let {
@@ -81,7 +83,8 @@
 		onreplay,
 		busy = false,
 		onmap,
-		onbreak
+		onbreak,
+		onnote
 	}: Props = $props();
 
 	// One moment at a time (audit E-04): each reward, the name, then the stars and what comes next.
@@ -145,6 +148,7 @@
 			{busy}
 			{onmap}
 			{onbreak}
+			{onnote}
 		/>
 	{/if}
 {/key}

@@ -5,6 +5,7 @@ import type {
 	EarlyPhraseRules,
 	AgeBand,
 	AnswerChoiceRules,
+	FreeNoteRules,
 	HiddenWordRules,
 	DrillPatternRules,
 	ExerciseMix,
@@ -187,6 +188,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 			'earlyPhrases',
 			'hiddenWords',
 			'answerChoices',
+			'freeNote',
 			'phraseEnd',
 			'wholePhraseMinCount',
 			'tour',
@@ -290,6 +292,10 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		record['answerChoices'] === undefined
 			? undefined
 			: parseAnswerChoices(record['answerChoices'], `${path}.answerChoices`);
+	const freeNote =
+		record['freeNote'] === undefined
+			? undefined
+			: parseFreeNote(record['freeNote'], `${path}.freeNote`);
 	const earlyPhrases =
 		record['earlyPhrases'] === undefined
 			? undefined
@@ -342,6 +348,7 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		...(earlyPhrases === undefined ? {} : { earlyPhrases }),
 		...(hiddenWords === undefined ? {} : { hiddenWords }),
 		...(answerChoices === undefined ? {} : { answerChoices }),
+		...(freeNote === undefined ? {} : { freeNote }),
 		...(phraseEnd === undefined ? {} : { phraseEnd }),
 		...(wholePhraseMinCount === undefined ? {} : { wholePhraseMinCount }),
 		...pacedLength,
@@ -501,6 +508,17 @@ function parseEarlyPhrases(value: unknown, path: string): EarlyPhraseRules {
 	const weight = expectRate(record['weight'], `${path}.weight`);
 	if (weight <= 0) fail(`${path}.weight`, 'expected a number above 0 and up to 1');
 	return { worlds, fromWorld, weight };
+}
+
+function parseFreeNote(value: unknown, path: string): FreeNoteRules {
+	const record = expectRecord(value, path);
+	rejectUnknown(record, ['fromWorld', 'afterLessons'], path);
+	return {
+		fromWorld: expectAtLeastOne(record['fromWorld'], `${path}.fromWorld`),
+		afterLessons: expectArray(record['afterLessons'], `${path}.afterLessons`).map((id, i) =>
+			expectString(id, `${path}.afterLessons[${i}]`)
+		)
+	};
 }
 
 const MIN_ANSWERS = 2;
@@ -1257,6 +1275,19 @@ export function parseProgression(data: unknown): ProgressionDefinition {
 			}
 		});
 	});
+
+	const { freeNote } = rules;
+	if (freeNote !== undefined) {
+		const offering = worlds.slice(freeNote.fromWorld - 1).flatMap((world) => world.lessons);
+		freeNote.afterLessons.forEach((lessonId, i) => {
+			if (!offering.some((lesson) => lesson.id === lessonId)) {
+				fail(
+					`progression.rules.freeNote.afterLessons[${i}]`,
+					`expected a lesson from world ${freeNote.fromWorld} on`
+				);
+			}
+		});
+	}
 
 	return { schemaVersion: 1, id, locale, layoutIds, rules, worlds };
 }

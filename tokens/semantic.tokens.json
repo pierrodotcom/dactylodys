@@ -2527,6 +2527,10 @@
 			"$description": "What the band of the world and the bar of the player, on one line, leave to a screen.",
 			"$value": "calc(100dvh - {size.world-frieze} - 4.25rem)"
 		},
+		"note-letter": {
+			"$description": "The letter with wings that leaves with the free note of the child.",
+			"$value": "8rem"
+		},
 		"page-wide": {
 			"$value": "64rem"
 		},

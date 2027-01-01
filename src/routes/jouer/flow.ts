@@ -35,6 +35,8 @@ export type Screen =
 	| { readonly name: 'story-so-far' }
 	/** The free practice of the words of the adult: the choice of the game. */
 	| { readonly name: 'free-intro' }
+	/** « Le petit mot libre »: nothing to type, nothing kept; only the map and some results lead there. */
+	| { readonly name: 'free-note' }
 	/** Its game: no lesson, no stars. */
 	| { readonly name: 'free-game' }
 	/** Its end: the child is told well done, then goes back to the map. */
@@ -70,6 +72,7 @@ export type FlowEvent =
 	| { readonly type: 'close-hideout' }
 	| { readonly type: 'start-help' }
 	| { readonly type: 'open-free' }
+	| { readonly type: 'open-note' }
 	| { readonly type: 'change-player' }
 	/** The profile on screen was deleted from the adult space, in another page of the app. */
 	| { readonly type: 'player-removed' }
@@ -104,6 +107,7 @@ const CAN_CHANGE_PLAYER: ReadonlySet<Screen['name']> = new Set([
 	'help-done',
 	'story-so-far',
 	'free-intro',
+	'free-note',
 	'free-done'
 ]);
 
@@ -195,6 +199,7 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			}
 			if (event.type === 'open-story-so-far') return { name: 'story-so-far' };
 			if (event.type === 'open-free') return { name: 'free-intro' };
+			if (event.type === 'open-note') return { name: 'free-note' };
 			if (event.type === 'open-hideout') return { name: 'hideout' };
 			return screen;
 		case 'hideout':
@@ -216,6 +221,7 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			if (event.type === 'replay') return { name: 'game', lessonId: screen.lessonId };
 			if (event.type === 'back-to-map') return { name: 'map' };
 			if (event.type === 'take-break') return { name: 'break' };
+			if (event.type === 'open-note') return { name: 'free-note' };
 			if (event.type === 'tell') return tell(event.moments, event.then);
 			return screen;
 		case 'break':
@@ -236,6 +242,8 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			if (event.type === 'back-to-map') return { name: 'map' };
 			return screen;
 		case 'story-so-far':
+			return event.type === 'back-to-map' ? { name: 'map' } : screen;
+		case 'free-note':
 			return event.type === 'back-to-map' ? { name: 'map' } : screen;
 		case 'free-intro':
 			if (event.type === 'start') return { name: 'free-game' };

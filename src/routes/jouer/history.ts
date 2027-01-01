@@ -47,6 +47,7 @@ export function wayBackOf(screen: Screen): WayBack | null {
 		case 'story':
 		case 'story-so-far':
 		case 'free-intro':
+		case 'free-note':
 		case 'free-done':
 			return 'back-to-map';
 	}

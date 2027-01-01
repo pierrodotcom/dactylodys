@@ -24,6 +24,7 @@ describe('wayBackOf', () => {
 		expect(wayBackOf(INTRO)).toBe('back-to-map');
 		expect(wayBackOf({ name: 'story-so-far' })).toBe('back-to-map');
 		expect(wayBackOf({ name: 'free-intro' })).toBe('back-to-map');
+		expect(wayBackOf({ name: 'free-note' })).toBe('back-to-map');
 	});
 
 	it('goes back to the map from what follows a game, and from the story', () => {

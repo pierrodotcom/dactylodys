@@ -54,6 +54,8 @@
 		busy?: boolean;
 		onmap: () => void;
 		onbreak: () => void;
+		/** Opens « Le petit mot libre »; absent after most lessons. */
+		onnote?: () => void;
 	}
 
 	let {
@@ -74,7 +76,8 @@
 		onreplay,
 		busy = false,
 		onmap,
-		onbreak
+		onbreak,
+		onnote
 	}: Props = $props();
 
 	const HEADLINES = [
@@ -253,6 +256,9 @@
 					>
 				{/if}
 			{/each}
+			{#if onnote}
+				<Button variant="quiet" onclick={onnote} data-free-note>{m.play_note_open()}</Button>
+			{/if}
 		</div>
 	</div>
 </ScreenFrame>

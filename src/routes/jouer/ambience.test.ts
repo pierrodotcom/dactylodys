@@ -22,6 +22,7 @@ describe('isAmbienceScreen', () => {
 		{ name: 'story', moments: [], index: 0, then: { name: 'map' } },
 		{ name: 'story-so-far' },
 		{ name: 'free-intro' },
+		{ name: 'free-note' },
 		{ name: 'free-done' },
 		{ name: 'settings', back: { name: 'map' } }
 	])('goes on between two games ($name)', (screen) => {

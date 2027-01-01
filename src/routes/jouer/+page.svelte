@@ -28,6 +28,7 @@
 	import { withHiddenWords } from '$lib/engine/progression/hidden-words';
 	import { keyNeighbors } from '$lib/engine/progression/repair';
 	import { wordLimits } from '$lib/engine/progression/word-limits';
+	import { isNoteOfferedAfter, isNoteOpen } from '$lib/engine/free-note';
 	import { generateFreeExercise } from '$lib/engine/free-practice/exercise';
 	import type { ErrorPolicy } from '$lib/engine/types';
 	import type { GhostRun } from '$lib/engine/ghost/types';
@@ -284,6 +285,25 @@
 	);
 	const freeWorld = $derived(
 		profile && progression ? freePracticeWorld(progression, profile) : undefined
+	);
+
+	const noteOpen = $derived.by(() => {
+		const current = profile;
+		return (
+			current !== null &&
+			progression !== undefined &&
+			isNoteOpen(progression, (lessonId) => isOpenFor(current, lessonId))
+		);
+	});
+	/** Times the note was opened during this visit: another beginning each time. Nothing else is kept. */
+	let notesOpened = $state(0);
+	/** The first beginning offered: it moves on with the plays, without anything more in the profile. */
+	const noteRank = $derived(
+		notesOpened +
+			Object.values(profile?.progress.lessons ?? {}).reduce(
+				(sum, { attempts }) => sum + attempts,
+				0
+			)
 	);
 
 	const showsBar = $derived(profile !== null && TOP_BAR_SCREENS.has(screen.name));
@@ -1221,6 +1241,11 @@
 		go({ type: 'completed' });
 	}
 
+	function openNote() {
+		notesOpened += 1;
+		go({ type: 'open-note' });
+	}
+
 	function openFree() {
 		gameLoadFailed = false;
 		go({ type: 'open-free' });
@@ -1385,6 +1410,7 @@
 				busy={gameLoading}
 				onstory={story ? () => go({ type: 'open-story-so-far' }) : undefined}
 				onfree={freeWords.length > 0 && freeWorld ? openFree : undefined}
+				onnote={noteOpen ? openNote : undefined}
 				onchangeplayer={changePlayer}
 				tourPrizes={tourPrizes(catalogue, owned)}
 				pictures={openingArts(story)}
@@ -1530,6 +1556,9 @@
 					busy={gameLoading}
 					onmap={() => go({ type: 'back-to-map' })}
 					onbreak={takeBreak}
+					onnote={view.passed && !view.suggestBreak && isNoteOfferedAfter(progression, lessonId)
+						? openNote
+						: undefined}
 				/>
 			{:else}
 				{@render notYet()}
@@ -1591,6 +1620,17 @@
 						{@render rewardNews(done.rewards, false)}
 					{/snippet}
 				</Later>
+			{:else}
+				{@render notYet()}
+			{/if}
+		{:else if screen.name === 'free-note'}
+			{@const Later = LATER_SCREENS['free-note'].current}
+			{#if Later}
+				<Later
+					rank={noteRank}
+					still={isMotionReduced(profile.settings, systemPrefersReduced)}
+					onback={() => go({ type: 'back-to-map' })}
+				/>
 			{:else}
 				{@render notYet()}
 			{/if}

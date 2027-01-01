@@ -125,6 +125,25 @@ test('puts the way out of every screen at the top of the page', CHROMIUM_ONLY, a
 	await expectWayOutAtTop(page, message('play_intro_back'));
 });
 
+test('puts the way out of the free note at the top too', CHROMIUM_ONLY, async ({ page }) => {
+	const passed = progressionWorlds.slice(0, 2).flatMap((world) => world.lessons);
+	const child = advancedProfile({
+		name: 'Lou',
+		passed: Object.fromEntries(passed.map(({ id }) => [id, PASSED_STARS]))
+	});
+	await openPage(page, '/jouer');
+	await installProfile(page, child);
+	await reloadPage(page);
+	await page.getByRole('button', { name: child.name }).click();
+	await button(page, message('play_note_open')).click();
+	await expect(heading(page, message('play_note_title'))).toBeVisible();
+	await expectWayOutAtTop(page, message('play_note_back'));
+	await page.keyboard.type('un hamac');
+	await button(page, message('play_note_finish')).click();
+	await expect(heading(page, message('play_note_thanks'))).toBeVisible();
+	await expectWayOutAtTop(page, message('play_note_back'));
+});
+
 test(
 	'gives the keyboard check a way out at the top of its steps and of its two results, and Escape takes it',
 	CHROMIUM_ONLY,
