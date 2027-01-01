@@ -237,3 +237,6 @@ $//'` après coup | Active |
 | L-226 | 2027-01-01 | Impression | Une section ajoutée au bilan de l'adulte le faisait passer à 3 pages | Toute section ajoutée au bilan se teste à l'impression avec un profil bien rempli | Active |
 | L-227 | 2027-01-01 | Tokens | `clamp(18rem, …)` écrit dans un token faisait échouer la génération | Dans un token, passer par des références `{size.…}`, jamais par une longueur écrite | Active |
 | L-228 | 2027-01-01 | Tests | Retour échouait dans un test qui rouvrait `/jouer` trois fois | Le bouton Retour se teste après une seule ouverture de page : chaque ouverture ajoute une entrée à l'historique | Active |
+| L-229 | 2027-01-01 | Svelte | Un `{@const}` lu dans un `onclick` après remise à zéro de l'état plantait : il se recalcule | Copier la valeur dans une variable locale avant de changer l'état dont elle dépend | Active |
+| L-230 | 2027-01-01 | UI | Un élément étendu sur une rangée `1fr` allongeait la page et faisait défiler la cabane | Préférer une seule rangée et une colonne interne ; mesurer la hauteur de page à 1366 × 625 | Active |
+| L-231 | 2027-01-01 | Outillage | `npm run build:e2e` lancé seul servait les anciens jetons | Lancer `npm run generate` avant `build:e2e` quand un token ou un message a changé | Active |
