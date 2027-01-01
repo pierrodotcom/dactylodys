@@ -216,21 +216,21 @@
 				{#if tourOpened}
 					<p class="tour" data-tour-open>{m.play_result_tour_open()}</p>
 				{/if}
+				<!-- Beside the photo: under it, the buttons would leave a laptop screen. -->
+				{#if facts.suggestBreak}
+					<div class="said">
+						<ListenButton text={breakText} player={breakVoice} />
+						<p class="break">
+							<strong>{breakText}</strong>
+							<span>{m.play_break_suggest_detail()}</span>
+						</p>
+					</div>
+				{/if}
 			</div>
 		</div>
 
 		{#if saveFailed}
 			<p class="warning" role="alert">{m.play_result_save_error()}</p>
-		{/if}
-
-		{#if facts.suggestBreak}
-			<div class="said">
-				<ListenButton text={breakText} player={breakVoice} />
-				<p class="break">
-					<strong>{breakText}</strong>
-					<span>{m.play_break_suggest_detail()}</span>
-				</p>
-			</div>
 		{/if}
 
 		<div class="actions">
@@ -336,6 +336,7 @@
 	}
 
 	.sentence {
+		text-wrap: balance;
 		font-size: var(--dd-font-size-lg);
 		font-weight: var(--dd-font-weight-bold);
 	}
