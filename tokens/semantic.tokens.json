@@ -426,6 +426,35 @@
 				"$value": "{color.sunflower.300}"
 			}
 		},
+		"egg": {
+			"shell": {
+				"$value": "{color.mint.200}"
+			},
+			"spot": {
+				"$value": "{color.sage.400}"
+			},
+			"inside": {
+				"$value": "{color.cream.50}"
+			},
+			"crack": {
+				"$value": "{color.brown.900}"
+			},
+			"line": {
+				"$value": "{color.brown.900}"
+			},
+			"shade": {
+				"$value": "{color.brown.900}"
+			},
+			"light": {
+				"$value": "{color.cream.50}"
+			},
+			"shadow": {
+				"$value": "{color.shadow.light}"
+			},
+			"water": {
+				"$value": "{color.azure.300}"
+			}
+		},
 		"baby": {
 			"a": {
 				"$value": "{color.ocean.400}"
@@ -2560,9 +2589,6 @@
 		},
 		"reward-picture-large": {
 			"$value": "12rem"
-		},
-		"egg": {
-			"$value": "11rem"
 		},
 		"egg-mini": {
 			"$value": "2.25rem"
