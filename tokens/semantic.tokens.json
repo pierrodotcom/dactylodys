@@ -426,35 +426,6 @@
 				"$value": "{color.sunflower.300}"
 			}
 		},
-		"egg": {
-			"shell": {
-				"$value": "{color.mint.200}"
-			},
-			"spot": {
-				"$value": "{color.sage.400}"
-			},
-			"inside": {
-				"$value": "{color.cream.50}"
-			},
-			"crack": {
-				"$value": "{color.brown.900}"
-			},
-			"line": {
-				"$value": "{color.brown.900}"
-			},
-			"shade": {
-				"$value": "{color.brown.900}"
-			},
-			"light": {
-				"$value": "{color.cream.50}"
-			},
-			"shadow": {
-				"$value": "{color.shadow.light}"
-			},
-			"water": {
-				"$value": "{color.azure.300}"
-			}
-		},
 		"baby": {
 			"a": {
 				"$value": "{color.ocean.400}"
@@ -2592,23 +2563,6 @@
 		},
 		"egg": {
 			"$value": "11rem"
-		},
-		"egg-min": {
-			"$value": "7rem"
-		},
-		"egg-grow-max": {
-			"$value": "14rem"
-		},
-		"egg-fit": {
-			"$description": "Width of the big egg after the height of the screen: smaller on a short laptop (the game, its text and its keyboard take about 23rem besides the egg, whose height is 1.25 times its width), never above `egg` up to 720 pixels, larger on a tall screen (E-03, E-20).",
-			"$value": "min({size.egg-grow-max}, clamp({size.egg-min}, calc(100dvh * 0.8 - 23rem), max({size.egg}, calc(100dvh * 0.6 - 24rem))))"
-		},
-		"egg-portrait-max": {
-			"$value": "18rem"
-		},
-		"egg-fit-portrait": {
-			"$description": "Width of the big egg above its text, on a screen taller than wide: what the text and the keyboard leave (V-01).",
-			"$value": "clamp({size.egg-min}, calc((100dvh - 28rem - 35vw) * 0.7), {size.egg-portrait-max})"
 		},
 		"egg-mini": {
 			"$value": "2.25rem"

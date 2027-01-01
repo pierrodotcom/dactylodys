@@ -981,10 +981,6 @@
 	 * text goes below it, the keyboard below the text (V-01).
 	 */
 	@media (orientation: portrait) {
-		.game {
-			--dd-size-egg-fit: var(--dd-size-egg-fit-portrait);
-		}
-
 		.stage[data-arrangement='side'] .text-zone {
 			flex-basis: 100%;
 			order: 1;
