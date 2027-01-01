@@ -747,11 +747,11 @@ const rock: Node[] = [
 	),
 	part(
 		[
-			form(oval(374, 76, 8, 6, -18), 'ink', { edge: 'none', shade: 0 }),
-			stroke('M381 73L381 42Q392 46 394 58', 'wide'),
-			form(oval(158, 64, 8, 6, -18), 'ink', { edge: 'none', shade: 0 }),
-			form(oval(182, 56, 8, 6, -18), 'ink', { edge: 'none', shade: 0 }),
-			stroke('M165 61L165 30L189 23L189 53', 'wide')
+			form(oval(374, 76, 8, 6, -18), 'rose', { edge: 'none', shade: 0 }),
+			stroke('M381 73L381 42Q392 46 394 58', 'wide', 'rose'),
+			form(oval(158, 64, 8, 6, -18), 'rose', { edge: 'none', shade: 0 }),
+			form(oval(182, 56, 8, 6, -18), 'rose', { edge: 'none', shade: 0 }),
+			stroke('M165 61L165 30L189 23L189 53', 'wide', 'rose')
 		],
 		'pop',
 		2
@@ -969,7 +969,8 @@ const mama: Node[] = [
 			)
 		],
 		'from-left',
-		0
+		0,
+		'translate(31 24) scale(0.86)'
 	),
 	part(
 		[
@@ -1760,7 +1761,7 @@ const aloft: Node[] = [
 	{ ...mark(oval(258, 266, 40, 4), 'moss'), clear: true },
 	part(
 		[
-			stroke('M230 152L222 200M286 152L294 200M246 152L243 196M270 152L273 196'),
+			stroke('M230 152L222 200M286 152L294 200M246 152L243 196M270 152L273 196', 'thick', 'gold'),
 			part(shellBack, undefined, undefined, 'translate(212 146) scale(0.76)'),
 			part(
 				baby({ eyes: 'happy', left: 'up', plates: false }),
@@ -1784,7 +1785,7 @@ const aloft: Node[] = [
 				lights: [oval(200, 56, 7, 17, 28)]
 			}),
 			form(box(226, 146, 64, 9, 4), 'wood', { shade: 2 }),
-			stroke('M221 214L200 231M295 214L316 231'),
+			stroke('M221 214L200 231M295 214L316 231', 'thick', 'gold'),
 			form(
 				blob([
 					[200, 230],

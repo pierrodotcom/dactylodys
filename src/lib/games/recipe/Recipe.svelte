@@ -7,6 +7,7 @@
 	import { lessonRankOf } from '../shared/lesson-flavor';
 	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import { dishName } from './dish';
+	import { RECIPE_ENCORE } from './encore';
 	import IngredientRow from './IngredientRow.svelte';
 	import RecipeScene from './RecipeScene.svelte';
 	import { DISH_TEMPLATES, QUIPS } from './texts';
@@ -53,7 +54,10 @@
 
 {#snippet scene(view: GameView)}
 	<div class="kitchen-wrap">
-		<div class="bubble-row">
+		<div
+			class="bubble-row"
+			data-aside={view.scene.kind === 'scene' && view.scene.id in RECIPE_ENCORE ? true : undefined}
+		>
 			{#if view.phase === 'celebrating'}
 				<Bubble still={view.reducedMotion} compact>{quipFor(view)}</Bubble>
 			{/if}
@@ -80,6 +84,12 @@
 		inset-block-start: var(--dd-space-sm);
 		inset-inline-start: var(--dd-space-sm);
 		z-index: var(--dd-z-index-bubble);
+	}
+
+	/* The visitors of the second set stand where the bubble is: it goes over the foot of the pot. */
+	.bubble-row[data-aside] {
+		inset-block: auto var(--dd-space-xs);
+		inset-inline: auto var(--dd-space-sm);
 	}
 
 	.dish-name {

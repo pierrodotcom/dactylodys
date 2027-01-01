@@ -94,7 +94,7 @@
 
 <main data-sketch={sketch.id}>
 	<header>
-		<h1>{sketch.title()}</h1>
+		<h1 class="dd-visually-hidden">{sketch.title()}</h1>
 		<nav aria-label={m.dev_sketch_title()}>
 			{#each SKETCHES as { id, title } (id)}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, another query -->
@@ -147,7 +147,12 @@
 		{:else}
 			<div class="picture notebook">
 				<div class="leaf">
-					<svg viewBox="60 0 400 280" aria-hidden="true" focusable="false">
+					<svg
+						viewBox="60 0 400 280"
+						preserveAspectRatio="xMidYMid slice"
+						aria-hidden="true"
+						focusable="false"
+					>
 						<SceneArt nodes={NOTEBOOK_LAND} look={1} />
 					</svg>
 				</div>
@@ -199,13 +204,11 @@
 		padding-inline: var(--dd-space-sm);
 	}
 
-	h1 {
-		font-size: var(--dd-font-size-lg);
-	}
-
 	nav {
 		display: flex;
-		gap: var(--dd-space-md);
+		flex-wrap: wrap;
+		gap: 0 var(--dd-space-md);
+		font-size: var(--dd-font-size-base);
 	}
 
 	a {
@@ -326,9 +329,9 @@
 	.leaf {
 		display: grid;
 		align-content: center;
-		gap: var(--dd-space-md);
+		gap: var(--dd-space-xs);
 		min-block-size: 0;
-		padding: var(--dd-space-md);
+		padding: var(--dd-space-sm) var(--dd-space-md);
 		border-width: var(--dd-border-width-thin);
 		border-style: solid;
 		border-color: var(--dd-color-border-strong);
@@ -354,7 +357,7 @@
 
 	.written {
 		color: var(--dd-color-text-primary);
-		font-size: var(--dd-font-size-xl);
+		font-size: var(--dd-font-size-lg);
 		letter-spacing: var(--dd-typing-letter-spacing-normal);
 	}
 </style>

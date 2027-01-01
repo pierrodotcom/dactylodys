@@ -896,7 +896,7 @@ const scooter: RecipeScene = {
 			],
 			'from-left',
 			0,
-			'translate(8 2)'
+			'translate(14 23) scale(0.9)'
 		)
 	]
 };
@@ -1107,7 +1107,8 @@ const elephant: RecipeScene = {
 				stroke('M60 24Q66 12 74 12')
 			],
 			'from-left',
-			0
+			0,
+			'translate(36 8) scale(0.84)'
 		)
 	],
 	soup: [part([ingredient(300, 148, 0.8, 12)], 'shake', 2)],
