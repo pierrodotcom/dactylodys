@@ -8,7 +8,7 @@
 	import DialogueScene from '$lib/games/dialogue/Scene.svelte';
 	import { pictureFor } from '$lib/games/drawing/draw';
 	import DrawingScene from '$lib/games/drawing/Scene.svelte';
-	import HatchEgg from '$lib/games/hatching/HatchEgg.svelte';
+	import HatchingScene from '$lib/games/hatching/Scene.svelte';
 	import RecipeScene from '$lib/games/recipe/RecipeScene.svelte';
 	import RiverScene from '$lib/games/river/Scene.svelte';
 	import RocketScene from '$lib/games/rocket/RocketScene.svelte';
@@ -81,7 +81,7 @@
 			<li class="cell" data-sheet-cell={cell.key}>
 				<div class="picture">
 					{#if gameId === 'hatching'}
-						<HatchEgg stage={0} hatched variant={view.rewardIndex} scene={view.scene} big />
+						<HatchingScene {view} />
 					{:else if gameId === 'rocket'}
 						<RocketScene {view} />
 					{:else if gameId === 'recipe'}
