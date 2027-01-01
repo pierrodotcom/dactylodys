@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 import { voiceKey } from '../src/lib/audio/voice-key';
 import { toGraphemes } from '../src/lib/engine/graphemes';
@@ -25,6 +27,7 @@ import {
 } from '../src/lib/state/profile';
 import type { Profile } from '../src/lib/state/types';
 import { LAST_PLAYER_KEY } from '../src/routes/jouer/last-player';
+import { E2E_SITE_DIRECTORY } from '../tools/lib/dev-pages.js';
 import { CHROMIUM_ONLY } from './engines';
 import { noteVoice, playedOf, recordOnly } from './voice-support';
 import {
@@ -1736,12 +1739,16 @@ test.describe('play route', () => {
 			page.on('console', (entry) => {
 				if (entry.type() === 'error') errors.push(entry.text());
 			});
-			await page.route('**/_app/immutable/**/*.js', async (route) => {
-				const response = await route.fetch();
-				const body = await response.text();
-				if (body.includes(wordBank.id)) await route.abort();
-				else await route.fulfill({ response, body });
-			});
+			// Found in the site served, not in the answers: one read while the page reloads is lost.
+			const withBank = readdirSync(E2E_SITE_DIRECTORY, { recursive: true, encoding: 'utf8' })
+				.filter((file) => file.endsWith('.js') && file.includes('immutable'))
+				.filter((file) =>
+					readFileSync(join(E2E_SITE_DIRECTORY, file), 'utf8').includes(wordBank.id)
+				);
+			expect(withBank.length).toBeGreaterThan(0);
+			for (const file of withBank) {
+				await page.route(`**/${basename(file)}`, (route) => route.abort());
+			}
 			await reachMapAs(page, profileAfter(lastLessonOf(world).id));
 
 			await startLesson(page, NEXT_FIRST);
