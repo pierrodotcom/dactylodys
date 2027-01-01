@@ -322,6 +322,99 @@
 				"$value": "{color.cream.50}"
 			}
 		},
+		"scene": {
+			"$description": "The paints of the second set of surprise scenes, whatever the game (`games/shared/art`).",
+			"ink": {
+				"$value": "{color.brown.900}"
+			},
+			"white": {
+				"$value": "{color.cream.50}"
+			},
+			"cream": {
+				"$value": "{color.cream.50}"
+			},
+			"sand": {
+				"$value": "{color.cream.200}"
+			},
+			"grey": {
+				"$value": "{color.brown.100}"
+			},
+			"steel": {
+				"$value": "{color.slate.300}"
+			},
+			"slate": {
+				"$value": "{color.slate.600}"
+			},
+			"night": {
+				"$value": "{color.navy.800}"
+			},
+			"glass": {
+				"$value": "{color.ice.100}"
+			},
+			"red": {
+				"$value": "{color.tomato.500}"
+			},
+			"coral": {
+				"$value": "{color.red.300}"
+			},
+			"blush": {
+				"$value": "{color.tomato.200}"
+			},
+			"pink": {
+				"$value": "{color.pink.300}"
+			},
+			"rose": {
+				"$value": "{color.pink.500}"
+			},
+			"orange": {
+				"$value": "{color.orange.300}"
+			},
+			"rust": {
+				"$value": "{color.orange.500}"
+			},
+			"peach": {
+				"$value": "{color.amber.300}"
+			},
+			"yellow": {
+				"$value": "{color.lemon.300}"
+			},
+			"gold": {
+				"$value": "{color.lemon.500}"
+			},
+			"green": {
+				"$value": "{color.jade.300}"
+			},
+			"leaf": {
+				"$value": "{color.green.300}"
+			},
+			"mint": {
+				"$value": "{color.mint.200}"
+			},
+			"moss": {
+				"$value": "{color.sage.400}"
+			},
+			"sea": {
+				"$value": "{color.lagoon.300}"
+			},
+			"sky": {
+				"$value": "{color.azure.300}"
+			},
+			"blue": {
+				"$value": "{color.azure.500}"
+			},
+			"lilac": {
+				"$value": "{color.plum.300}"
+			},
+			"violet": {
+				"$value": "{color.plum.500}"
+			},
+			"wood": {
+				"$value": "{color.leather.400}"
+			},
+			"brown": {
+				"$value": "{color.amber.700}"
+			}
+		},
 		"wear": {
 			"gold": {
 				"$value": "{color.sunflower.300}"
@@ -3206,6 +3299,10 @@
 		},
 		"egg-shade": {
 			"$value": 0.18
+		},
+		"scene-clear": {
+			"$description": "A helmet, a bubble, a shadow of a surprise scene: what is behind stays readable.",
+			"$value": 0.3
 		},
 		"egg-light": {
 			"$value": 0.6

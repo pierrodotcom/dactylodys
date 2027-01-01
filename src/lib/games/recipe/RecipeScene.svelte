@@ -26,7 +26,10 @@
 		TONGUE,
 		type Arm
 	} from '../hatching/shapes';
+	import type { Node } from '../shared/art/art';
+	import SceneArt from '../shared/art/SceneArt.svelte';
 	import type { GameView } from '../shared/game-view';
+	import { RECIPE_ENCORE } from './encore';
 	import IngredientShape from './IngredientShape.svelte';
 	import Pot from './Pot.svelte';
 	import ServedDish from './ServedDish.svelte';
@@ -69,6 +72,8 @@
 	const sceneId = $derived(
 		place === 'pot' && view.scene.kind === 'scene' ? view.scene.id : undefined
 	);
+	/** A scene of the second set holds the ingredient itself (ADR-116). */
+	const encore = $derived(sceneId === undefined ? undefined : RECIPE_ENCORE[sceneId]);
 	const entrance = $derived(view.scene.kind === 'variant' ? view.scene.index : 0);
 	const steamShape = $derived(STEAM_SHAPES[view.rewardIndex % STEAM_SHAPES.length] ?? []);
 
@@ -179,6 +184,14 @@
 		<g clip-path={url('mouth')}><path class="tongue" d={TONGUE} /></g>
 		<path class="open line" d={MOUTH} />
 	</g>
+{/snippet}
+
+{#snippet ingredient()}
+	<IngredientShape variant={view.rewardIndex} {stage} />
+{/snippet}
+
+{#snippet layer(nodes: readonly Node[] | undefined)}
+	{#if nodes}<SceneArt {nodes} slotted={ingredient} />{/if}
 {/snippet}
 
 {#snippet eyeOf(eye: { white: string; iris: string; pupil: string; glint: string })}
@@ -292,6 +305,8 @@
 	<path class="knot" d={KITCHEN.counterKnots} />
 	<path class="lip" d={KITCHEN.counterLip} />
 
+	{@render layer(encore?.behind)}
+
 	{#if !ready}
 		<Pot layer="back" />
 	{/if}
@@ -331,65 +346,69 @@
 				/>
 			{/each}
 		</g>
-		<g transform={placeTransform(KITCHEN.potIngredient)}>
-			{#if sceneId === 'diving-board'}
-				<g class="diving-board">
-					<path class="metal-light line" d={DIVING_BOARD.postPath} />
-					<path class="gleam" d={DIVING_BOARD.postGleam} />
-					<path class="metal line" d={DIVING_BOARD.footPath} />
-					<path class="metal line" d={DIVING_BOARD.rollerPath} />
-					<path class="cloth line" d={DIVING_BOARD.plankPath} />
-					<path class="stripe" d={DIVING_BOARD.stripePath} />
-					<path class="gleam" d={DIVING_BOARD.gleam} />
-				</g>
-			{/if}
-			{#if sceneId === undefined}
-				<g data-reward data-reward-variant={entrance}>
-					<IngredientShape variant={view.rewardIndex} {stage} />
-				</g>
-			{:else}
-				<g class="diver">
-					{#if sceneId === 'balloon'}
-						<path class="cord balloon-string" d={BALLOON.stringPath} />
-					{/if}
-					<IngredientShape variant={view.rewardIndex} {stage} />
-					{#if sceneId === 'parachute'}
-						<g class="napkin">
-							{#each NAPKIN.cordPaths as cord (cord)}
-								<path class="cord" d={cord} />
-							{/each}
-							<clipPath id={ref('napkin')}><path d={NAPKIN.canopyPath} /></clipPath>
-							<path class="cloth" d={NAPKIN.canopyPath} />
-							<g clip-path={url('napkin')}>
-								<path class="check" d={NAPKIN.checksPath} />
-								<path class="shade" fill-rule="evenodd" d={NAPKIN.canopyShade} />
-								<path class="light" d={NAPKIN.canopyLight} />
-								{#each NAPKIN.foldPaths as fold (fold)}
-									<path class="crease" d={fold} />
+		{#if encore}
+			{@render layer(encore.soup)}
+		{:else}
+			<g transform={placeTransform(KITCHEN.potIngredient)}>
+				{#if sceneId === 'diving-board'}
+					<g class="diving-board">
+						<path class="metal-light line" d={DIVING_BOARD.postPath} />
+						<path class="gleam" d={DIVING_BOARD.postGleam} />
+						<path class="metal line" d={DIVING_BOARD.footPath} />
+						<path class="metal line" d={DIVING_BOARD.rollerPath} />
+						<path class="cloth line" d={DIVING_BOARD.plankPath} />
+						<path class="stripe" d={DIVING_BOARD.stripePath} />
+						<path class="gleam" d={DIVING_BOARD.gleam} />
+					</g>
+				{/if}
+				{#if sceneId === undefined}
+					<g data-reward data-reward-variant={entrance}>
+						<IngredientShape variant={view.rewardIndex} {stage} />
+					</g>
+				{:else}
+					<g class="diver">
+						{#if sceneId === 'balloon'}
+							<path class="cord balloon-string" d={BALLOON.stringPath} />
+						{/if}
+						<IngredientShape variant={view.rewardIndex} {stage} />
+						{#if sceneId === 'parachute'}
+							<g class="napkin">
+								{#each NAPKIN.cordPaths as cord (cord)}
+									<path class="cord" d={cord} />
 								{/each}
+								<clipPath id={ref('napkin')}><path d={NAPKIN.canopyPath} /></clipPath>
+								<path class="cloth" d={NAPKIN.canopyPath} />
+								<g clip-path={url('napkin')}>
+									<path class="check" d={NAPKIN.checksPath} />
+									<path class="shade" fill-rule="evenodd" d={NAPKIN.canopyShade} />
+									<path class="light" d={NAPKIN.canopyLight} />
+									{#each NAPKIN.foldPaths as fold (fold)}
+										<path class="crease" d={fold} />
+									{/each}
+								</g>
+								<path class="open line" d={NAPKIN.canopyPath} />
 							</g>
-							<path class="open line" d={NAPKIN.canopyPath} />
-						</g>
-					{:else if sceneId === 'balloon'}
-						<g class="balloon">
-							<path class="balloon-fill line" d={BALLOON.knotPath} />
-							{@render modelled('balloon', BALLOON.bodyPath, 'balloon-fill', BALLOON.bodyShade, [
-								BALLOON.shinePath,
-								BALLOON.glint
-							])}
-							<path class="open line" d={BALLOON.bodyPath} />
-						</g>
-					{:else if sceneId === 'float'}
-						<g class="arm">
-							<path class="hose" d={WAVING_ARM.armPath} />
-							<path class="cloth line" d={WAVING_ARM.cuffPath} />
-							<path class="cloth line" d={WAVING_ARM.glovePath} />
-							<path class="open fine" d={WAVING_ARM.fingers} />
-						</g>
-					{/if}
-				</g>
-			{/if}
-		</g>
+						{:else if sceneId === 'balloon'}
+							<g class="balloon">
+								<path class="balloon-fill line" d={BALLOON.knotPath} />
+								{@render modelled('balloon', BALLOON.bodyPath, 'balloon-fill', BALLOON.bodyShade, [
+									BALLOON.shinePath,
+									BALLOON.glint
+								])}
+								<path class="open line" d={BALLOON.bodyPath} />
+							</g>
+						{:else if sceneId === 'float'}
+							<g class="arm">
+								<path class="hose" d={WAVING_ARM.armPath} />
+								<path class="cloth line" d={WAVING_ARM.cuffPath} />
+								<path class="cloth line" d={WAVING_ARM.glovePath} />
+								<path class="open fine" d={WAVING_ARM.fingers} />
+							</g>
+						{/if}
+					</g>
+				{/if}
+			</g>
+		{/if}
 	{/if}
 
 	{#if !ready}
@@ -399,6 +418,8 @@
 			<Pot layer="front" />
 		</g>
 	{/if}
+
+	{@render layer(encore?.front)}
 
 	{#if sceneId === 'somersault' || sceneId === 'diving-board'}
 		{#each SPLASH.angles as angle (angle)}
