@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StoryDino from '$lib/ui/story/StoryDino.svelte';
 	import {
 		BELLY,
 		BELLY_BANDS,
@@ -28,6 +29,7 @@
 	import type { GameView } from '../shared/game-view';
 	import IngredientShape from './IngredientShape.svelte';
 	import Pot from './Pot.svelte';
+	import ServedDish from './ServedDish.svelte';
 	import { ingredientPlace, isDishReady, prepStage } from './prep';
 	import {
 		BALLOON,
@@ -279,13 +281,20 @@
 		<path class="heart" d={MUG.heart} />
 	{/if}
 
+	{#if ready}
+		<!-- The guest of the meal, behind the counter. -->
+		<StoryDino x={404} y={112} size={112} mood="cheer" />
+	{/if}
+
 	<path class="wood-light line" d={KITCHEN.counterTopPath} />
 	<path class="wood line" d={KITCHEN.counterFrontPath} />
 	<path class="crease" d={KITCHEN.counterGrain} />
 	<path class="knot" d={KITCHEN.counterKnots} />
 	<path class="lip" d={KITCHEN.counterLip} />
 
-	<Pot layer="back" />
+	{#if !ready}
+		<Pot layer="back" />
+	{/if}
 
 	{#if sceneId === 'wave'}
 		<g class="olas">
@@ -383,11 +392,13 @@
 		</g>
 	{/if}
 
-	<Pot layer="surface" />
+	{#if !ready}
+		<Pot layer="surface" />
 
-	<g class="pot-body">
-		<Pot layer="front" />
-	</g>
+		<g class="pot-body">
+			<Pot layer="front" />
+		</g>
+	{/if}
 
 	{#if sceneId === 'somersault' || sceneId === 'diving-board'}
 		{#each SPLASH.angles as angle (angle)}
@@ -551,6 +562,7 @@
 				<path class="steam-core" d={steam} />
 			{/each}
 		</g>
+		<ServedDish total={view.total} offset={view.playOffset} />
 	{/if}
 </svg>
 
