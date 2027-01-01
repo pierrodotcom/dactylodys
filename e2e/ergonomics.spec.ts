@@ -1426,7 +1426,7 @@ test.describe('the screen before a lesson, in three cards', CHROMIUM_ONLY, () =>
 		expect(inOrder, 'title, prize, instruction, keys, games').toBe(true);
 	});
 
-	test('puts the prize on the row of the way out, the number of the lesson above the title', async ({
+	test('puts the prize on the row of the way out, the number of the lesson before the title on its line', async ({
 		page
 	}) => {
 		await page.setViewportSize(TALL_SCREEN);
@@ -1436,7 +1436,12 @@ test.describe('the screen before a lesson, in three cards', CHROMIUM_ONLY, () =>
 		const boxes = await page.evaluate(() => {
 			const box = (selector: string) => {
 				const rect = document.querySelector(selector)?.getBoundingClientRect();
-				return { top: rect?.top ?? 0, bottom: rect?.bottom ?? 0, left: rect?.left ?? 0 };
+				return {
+					top: rect?.top ?? 0,
+					bottom: rect?.bottom ?? 0,
+					left: rect?.left ?? 0,
+					right: rect?.right ?? 0
+				};
 			};
 			return {
 				back: box('[data-screen-back]'),
@@ -1447,15 +1452,21 @@ test.describe('the screen before a lesson, in three cards', CHROMIUM_ONLY, () =>
 		});
 		expect(boxes.prize.top, 'prize beside the way out').toBeLessThan(boxes.back.bottom);
 		expect(boxes.prize.left, 'prize at the right of the way out').toBeGreaterThan(boxes.back.left);
-		expect(boxes.number.bottom, 'number above the title').toBeLessThanOrEqual(
-			boxes.title.top + SUBPIXEL
+		expect(boxes.number.right, 'number before the title').toBeLessThanOrEqual(boxes.title.left);
+		expect(boxes.number.top, 'number on the line of the title').toBeGreaterThanOrEqual(
+			boxes.title.top - SUBPIXEL
 		);
-		expect(Math.abs(boxes.title.left - boxes.back.left), 'title at the left').toBeLessThanOrEqual(
+		expect(boxes.number.bottom, 'number on the line of the title').toBeLessThanOrEqual(
+			boxes.title.bottom + SUBPIXEL
+		);
+		expect(Math.abs(boxes.number.left - boxes.back.left), 'line at the left').toBeLessThanOrEqual(
 			SUBPIXEL
 		);
 	});
 
-	test('spreads the three cards over the width of the page on a large screen', async ({ page }) => {
+	test('sets the instruction beside the keyboard, above the fingers, the games under them over the whole width', async ({
+		page
+	}) => {
 		await page.setViewportSize(TALL_SCREEN);
 		await reachMapAs(page, childBefore(FIRST));
 		await openIntro(page, FIRST);
@@ -1470,24 +1481,29 @@ test.describe('the screen before a lesson, in three cards', CHROMIUM_ONLY, () =>
 			return {
 				left: (box?.left ?? 0) + Number.parseFloat(style?.paddingLeft ?? '0'),
 				right: (box?.right ?? 0) - Number.parseFloat(style?.paddingRight ?? '0'),
-				cards: sections.map((rect) => ({ left: rect.left, right: rect.right, top: rect.top })),
-				bottoms: sections.map((rect) => rect.bottom)
+				cards: sections.map(({ left, right, top, bottom }) => ({ left, right, top, bottom })),
+				keyboardRight:
+					document.querySelector('[data-intro-keys] .keyboard')?.getBoundingClientRect().right ?? 0,
+				hintsTop:
+					document.querySelector('[data-intro-keys] .hints')?.getBoundingClientRect().top ?? 0
 			};
 		});
 		expect(layout.cards).toHaveLength(3);
-		for (const [index, card] of layout.cards.entries()) {
-			expect(Math.abs(card.left - layout.left), `card ${index}: left`).toBeLessThanOrEqual(
-				SUBPIXEL
-			);
-			expect(Math.abs(card.right - layout.right), `card ${index}: right`).toBeLessThanOrEqual(
-				SUBPIXEL
-			);
-			if (index > 0) {
-				expect(card.top, `card ${index} under the one before`).toBeGreaterThan(
-					layout.bottoms[index - 1] ?? 0
-				);
-			}
+		type Card = (typeof layout.cards)[number];
+		const [instruction, keys, games] = layout.cards as [Card, Card, Card];
+		for (const [name, card] of Object.entries({ keys, games })) {
+			expect(Math.abs(card.left - layout.left), `${name}: left`).toBeLessThanOrEqual(SUBPIXEL);
+			expect(Math.abs(card.right - layout.right), `${name}: right`).toBeLessThanOrEqual(SUBPIXEL);
 		}
+		expect(instruction.left, 'instruction beside the keyboard').toBeGreaterThanOrEqual(
+			layout.keyboardRight - SUBPIXEL
+		);
+		expect(instruction.right, 'instruction in the card').toBeLessThanOrEqual(keys.right + SUBPIXEL);
+		expect(instruction.top, 'instruction in the card').toBeGreaterThanOrEqual(keys.top - SUBPIXEL);
+		expect(instruction.bottom, 'instruction above the fingers').toBeLessThanOrEqual(
+			layout.hintsTop + SUBPIXEL
+		);
+		expect(games.top, 'games under the keys').toBeGreaterThan(keys.bottom);
 		// Not a column in the middle of the screen: the cards take the width of the wide page.
 		expect(layout.right - layout.left).toBeGreaterThan(TALL_SCREEN.width / 2);
 	});

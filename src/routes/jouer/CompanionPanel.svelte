@@ -99,17 +99,25 @@
 		readonly focusId?: string;
 	}
 
+	/** Last: the name is seen under the companion, and « Changer » leads here (audit V-19). */
+	const NAME_PART: Part = {
+		id: 'companion-part-name',
+		label: m.play_companion_name_label(),
+		focusId: NAME_INPUT_ID
+	};
+	const named = $derived(choice.name.trim() !== '');
+
 	/** The parts of the page as they are on it, under their own names (audit E-19). */
 	const parts = $derived<readonly Part[]>([
-		{ id: 'companion-part-name', label: m.play_companion_name_label(), focusId: NAME_INPUT_ID },
-		{ id: 'companion-part-colors', label: m.play_companion_colors() },
 		{ id: 'companion-part-items', label: m.play_companion_items() },
+		{ id: 'companion-part-colors', label: m.play_companion_colors() },
 		...(tricks.length > 0
 			? [{ id: 'companion-part-tricks', label: m.play_companion_tricks() }]
 			: []),
 		...(trophies.length > 0
 			? [{ id: 'companion-part-trophies', label: m.play_companion_trophies() }]
-			: [])
+			: []),
+		NAME_PART
 	]);
 
 	/**
@@ -176,9 +184,24 @@
 	back={{ label: m.play_companion_back(), onclick: onback }}
 >
 	<div class="stage" data-companion-stage {@attach keepClear}>
-		{#key shown?.run}
-			<Companion mood="happy" trick={shown?.artId ?? null} />
-		{/key}
+		<div class="figure">
+			{#key shown?.run}
+				<Companion mood="happy" trick={shown?.artId ?? null} />
+			{/key}
+			<div class="named">
+				{#if named}
+					<p class="its-name" data-companion-name>{choice.name}</p>
+				{/if}
+				<a
+					class="rename"
+					href="#{NAME_PART.id}"
+					aria-label={named ? m.play_companion_name_change_label() : undefined}
+					onclick={(event) => goTo(event, NAME_PART)}
+				>
+					{named ? m.play_companion_name_change() : m.play_companion_name_give()}
+				</a>
+			</div>
+		</div>
 		<!-- Anchors, not tabs: every part stays on the page, a link only brings it into view. -->
 		<nav class="parts" aria-label={m.play_companion_parts_label()} data-companion-parts>
 			<ul>
@@ -190,37 +213,6 @@
 			</ul>
 		</nav>
 	</div>
-
-	<div class="part name" id="companion-part-name">
-		<CompanionName
-			id="companion-name"
-			name={choice.name}
-			suggestions={catalogue.nameSuggestions}
-			onname={rename}
-		/>
-		<p class="status" role="status">{status}</p>
-	</div>
-
-	<fieldset class="part colors" id="companion-part-colors" tabindex="-1">
-		<legend>{m.play_companion_colors()}</legend>
-		<div class="swatches">
-			{#each catalogue.colors as color (color.id)}
-				<label class="swatch" data-checked={colorId === color.id || undefined}>
-					<input
-						type="radio"
-						name="companion-color"
-						value={color.id}
-						checked={colorId === color.id}
-						onchange={() => onchange({ ...choice, colorId: color.id })}
-					/>
-					<span class="mini" aria-hidden="true">
-						<Companion mood="idle" colorId={color.id} itemArtIds={[]} />
-					</span>
-					<span>{color.title}</span>
-				</label>
-			{/each}
-		</div>
-	</fieldset>
 
 	<section
 		class="part collection"
@@ -269,6 +261,27 @@
 			</section>
 		{/each}
 	</section>
+
+	<fieldset class="part colors" id="companion-part-colors" tabindex="-1">
+		<legend>{m.play_companion_colors()}</legend>
+		<div class="swatches">
+			{#each catalogue.colors as color (color.id)}
+				<label class="swatch" data-checked={colorId === color.id || undefined}>
+					<input
+						type="radio"
+						name="companion-color"
+						value={color.id}
+						checked={colorId === color.id}
+						onchange={() => onchange({ ...choice, colorId: color.id })}
+					/>
+					<span class="mini" aria-hidden="true">
+						<Companion mood="idle" colorId={color.id} itemArtIds={[]} />
+					</span>
+					<span>{color.title}</span>
+				</label>
+			{/each}
+		</div>
+	</fieldset>
 
 	{#if tricks.length > 0}
 		<section
@@ -341,6 +354,16 @@
 		</section>
 	{/if}
 
+	<div class="part name" id="companion-part-name">
+		<CompanionName
+			id="companion-name"
+			name={choice.name}
+			suggestions={catalogue.nameSuggestions}
+			onname={rename}
+		/>
+		<p class="status" role="status">{status}</p>
+	</div>
+
 	{#if saveFailed}
 		<p class="warning" role="alert">{m.play_companion_save_error()}</p>
 	{/if}
@@ -362,9 +385,11 @@
 		position: sticky;
 		inset-block-start: 0;
 		z-index: var(--dd-z-index-sticky);
-		display: grid;
-		gap: var(--dd-space-sm);
-		justify-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--dd-space-sm) var(--dd-space-lg);
 		inline-size: 100%;
 		padding-block: var(--dd-space-sm);
 		border-block-end: var(--dd-border-width-thick) solid var(--dd-color-border-subtle);
@@ -374,6 +399,42 @@
 	.stage :global(svg.companion) {
 		inline-size: var(--dd-size-companion-preview);
 		block-size: var(--dd-size-companion-preview);
+	}
+
+	/* The name under the companion; beside it on a narrow page, where the height is short. */
+	.figure {
+		display: grid;
+		justify-items: center;
+	}
+
+	.named {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0 var(--dd-space-sm);
+	}
+
+	.its-name {
+		font-size: var(--dd-font-size-lg);
+		font-weight: var(--dd-font-weight-bold);
+		overflow-wrap: anywhere;
+	}
+
+	.rename {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--dd-size-touch-target-min);
+		padding-inline: var(--dd-space-xs);
+		color: var(--dd-color-accent-base);
+		font-weight: var(--dd-font-weight-bold);
+	}
+
+	@media (max-width: 40rem) {
+		.figure {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+		}
 	}
 
 	.parts ul {

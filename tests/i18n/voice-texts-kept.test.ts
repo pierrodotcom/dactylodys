@@ -32,7 +32,7 @@ const listed = new Set(texts.map((text) => text.key));
 
 describe('the voice already recorded', () => {
 	it('keeps a text for every published recording that had one', () => {
-		expect(before.published.length).toBeGreaterThanOrEqual(48);
+		expect(before.published.length).toBeGreaterThanOrEqual(47);
 		expect(before.published.filter((key) => !listed.has(key))).toEqual([]);
 	});
 

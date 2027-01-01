@@ -16,6 +16,11 @@
 		 * the way to the settings and to the other players is always in view (E-05).
 		 */
 		sticky?: boolean;
+		/**
+		 * On a row of the screen itself instead of above it, its buttons drawn small: a screen that
+		 * needs its whole height (the one before a lesson) loses none of its ways.
+		 */
+		inline?: boolean;
 	}
 
 	let {
@@ -24,7 +29,8 @@
 		onhideout,
 		onsettings,
 		onchangeplayer,
-		sticky = false
+		sticky = false,
+		inline = false
 	}: Props = $props();
 
 	/** The buttons keep only their pictures; their names stay, out of sight, for screen readers. */
@@ -78,53 +84,64 @@
 	};
 </script>
 
-<header
-	class="top-bar"
-	data-top-bar
-	data-sticky={sticky || undefined}
-	{@attach sticky ? keepClear : undefined}
->
-	<div class="line" data-folded={folded || undefined} {@attach fitOneLine}>
+{#snippet actions()}
+	<nav class="actions" aria-label={m.play_top_bar_label()}>
+		{#if oncompanion}
+			<Button variant="secondary" size="sm" onclick={oncompanion}>
+				<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+					<path d="M7 9L8.5 4.5L11 8M11 8L13 3.5L15 8M15 8L17.5 5L18 10" />
+					<circle cx="12" cy="14.5" r="6.5" />
+				</svg>
+				<span class="label">{m.play_companion_open()}</span>
+			</Button>
+		{/if}
+		{#if onhideout}
+			<Button variant="secondary" size="sm" onclick={onhideout}>
+				<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+					<path d="M3.5 11.5L12 4L20.5 11.5M6 9.5V20H18V9.5" />
+					<path d="M10 20V15H14V20" />
+				</svg>
+				<span class="label">{m.play_hideout_open()}</span>
+			</Button>
+		{/if}
+		<Button variant="secondary" size="sm" onclick={onsettings}>
+			<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+				<circle cx="12" cy="12" r="3.2" />
+				<path
+					d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"
+				/>
+			</svg>
+			<span class="label">{m.play_settings_open()}</span>
+		</Button>
+		<Button variant="quiet" size="sm" onclick={onchangeplayer}>
+			<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+				<circle cx="9" cy="8" r="3.5" />
+				<path d="M3 20C3 15.5 5.5 13.5 9 13.5C10.6 13.5 12 13.9 13 14.8" />
+				<path d="M15 12.5H21M18.5 10L21 12.5L18.5 15M21 18.5H15M17.5 16L15 18.5L17.5 21" />
+			</svg>
+			<span class="label">{m.play_change_player()}</span>
+		</Button>
+	</nav>
+{/snippet}
+
+{#if inline}
+	<div class="inline" data-top-bar data-inline>
 		<p class="player">{name}</p>
-		<nav class="actions" aria-label={m.play_top_bar_label()}>
-			{#if oncompanion}
-				<Button variant="secondary" size="sm" onclick={oncompanion}>
-					<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-						<path d="M7 9L8.5 4.5L11 8M11 8L13 3.5L15 8M15 8L17.5 5L18 10" />
-						<circle cx="12" cy="14.5" r="6.5" />
-					</svg>
-					<span class="label">{m.play_companion_open()}</span>
-				</Button>
-			{/if}
-			{#if onhideout}
-				<Button variant="secondary" size="sm" onclick={onhideout}>
-					<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-						<path d="M3.5 11.5L12 4L20.5 11.5M6 9.5V20H18V9.5" />
-						<path d="M10 20V15H14V20" />
-					</svg>
-					<span class="label">{m.play_hideout_open()}</span>
-				</Button>
-			{/if}
-			<Button variant="secondary" size="sm" onclick={onsettings}>
-				<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-					<circle cx="12" cy="12" r="3.2" />
-					<path
-						d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"
-					/>
-				</svg>
-				<span class="label">{m.play_settings_open()}</span>
-			</Button>
-			<Button variant="quiet" size="sm" onclick={onchangeplayer}>
-				<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-					<circle cx="9" cy="8" r="3.5" />
-					<path d="M3 20C3 15.5 5.5 13.5 9 13.5C10.6 13.5 12 13.9 13 14.8" />
-					<path d="M15 12.5H21M18.5 10L21 12.5L18.5 15M21 18.5H15M17.5 16L15 18.5L17.5 21" />
-				</svg>
-				<span class="label">{m.play_change_player()}</span>
-			</Button>
-		</nav>
+		{@render actions()}
 	</div>
-</header>
+{:else}
+	<header
+		class="top-bar"
+		data-top-bar
+		data-sticky={sticky || undefined}
+		{@attach sticky ? keepClear : undefined}
+	>
+		<div class="line" data-folded={folded || undefined} {@attach fitOneLine}>
+			<p class="player">{name}</p>
+			{@render actions()}
+		</div>
+	</header>
+{/if}
 
 <style>
 	/*
@@ -176,7 +193,23 @@
 		white-space: nowrap;
 	}
 
+	/* Beside the way out and the prize: the nickname gives way first, cut on one line. */
+	.inline {
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		gap: var(--dd-space-sm);
+		min-inline-size: 0;
+	}
+
+	.inline .player {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		font-size: var(--dd-font-size-base);
+	}
+
 	/* Folded: the picture alone, the name kept for screen readers. */
+	.inline .label,
 	.line[data-folded] .label {
 		position: absolute;
 		inline-size: var(--dd-size-visually-hidden);

@@ -108,6 +108,8 @@
 	let storage = $state<HTMLElement>();
 	let sceneSticky = $state(false);
 	let sceneStuck = $state(false);
+	/** « Mes objets » is beside the cabin: it scrolls by itself, the page stays (audit V-18). */
+	let storageBeside = $state(false);
 
 	const arranged = $derived(arrangeHideout(layout, rules, catalogue, owned));
 	const objects = $derived<Readonly<Record<string, SceneObject>>>(
@@ -379,6 +381,7 @@
 				? scene.height < window.innerHeight * STICKY_SHARE_MAX
 				: scene.height <= window.innerHeight;
 			sceneStuck = stacked && sceneSticky;
+			storageBeside = !stacked;
 			if (sceneStuck) html.style.setProperty('--dd-hideout-stuck-height', `${scene.height}px`);
 			else html.style.removeProperty('--dd-hideout-stuck-height');
 		};
@@ -405,7 +408,7 @@
 
 <ScreenFrame
 	title={m.play_hideout_title()}
-	wide
+	roomy
 	back={{ label: m.play_hideout_back(), onclick: onback }}
 >
 	<div class="room" bind:this={root} {@attach fitRoom}>
@@ -469,7 +472,7 @@
 			</div>
 		</div>
 
-		<div class="side" data-hideout-side>
+		<div class="side" data-hideout-side data-beside={storageBeside || undefined}>
 			<!-- « Écouter » beside the sentence that tells what to do, once it is recorded (answer C4). -->
 			<div class="said" data-hideout-said>
 				{#if hinting}
@@ -594,7 +597,7 @@
 		min-inline-size: var(--dd-size-hideout-scene-min);
 		max-inline-size: calc(
 			var(--dd-size-viewport-full) * 1.75 - var(--dd-hideout-scene-top) * 1.75 -
-				var(--dd-space-xl) * 1.75
+				var(--dd-space-xl) * 1.75 - var(--dd-border-width-target)
 		);
 		overflow: hidden;
 		border-width: var(--dd-border-width-thick);
@@ -679,6 +682,49 @@
 		flex: 1 1 var(--dd-size-hideout-storage);
 		gap: var(--dd-space-sm);
 		text-align: start;
+	}
+
+	/*
+	 * Beside the cabin, « Mes objets » goes down to the foot of the screen and scrolls by itself: the
+	 * cabin, where the objects go, never leaves the screen.
+	 */
+	.side[data-beside] {
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		min-block-size: var(--dd-size-hideout-storage-min);
+		max-block-size: calc(
+			var(--dd-size-viewport-full) - var(--dd-hideout-scene-top) - var(--dd-space-xl)
+		);
+	}
+
+	.side[data-beside] .storage {
+		grid-template-rows: auto minmax(0, 1fr);
+		min-block-size: 0;
+	}
+
+	/*
+	 * Room for what an object draws around itself: its mark, its frame, its shadow once lifted. The
+	 * frame says that the list is a box of its own, with more in it, where the scroll bar hides.
+	 */
+	.side[data-beside] .tiles {
+		border-color: var(--dd-color-border-subtle);
+		border-style: solid;
+		border-width: var(--dd-border-width-thin);
+		border-radius: var(--dd-radius-md);
+		align-content: start;
+		overflow-y: auto;
+		padding: var(--dd-space-sm);
+	}
+
+	/* A screen taller than wide: the cabin over the whole width, the objects under it. */
+	@media (orientation: portrait) {
+		.scene {
+			flex-basis: 100%;
+			max-inline-size: none;
+		}
+
+		.side {
+			flex-basis: 100%;
+		}
 	}
 
 	.said {

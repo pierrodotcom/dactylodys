@@ -1,4 +1,4 @@
-# DactyloDys
+# Clavoyage
 
 Application web **libre et gratuite** pour apprendre à taper au clavier en jouant, pensée pour les enfants de 8 à 12 ans avec un TDAH et/ou une dysgraphie.
 
@@ -6,7 +6,7 @@ Application web **libre et gratuite** pour apprendre à taper au clavier en joua
 - Séances courtes, récompenses liées aux progrès, aucun mécanisme addictif.
 - Français et clavier AZERTY d'abord ; autres langues et dispositions ensuite.
 
-**État : version 1.0 en préparation** : huit mini-jeux, 34 leçons en six mondes, un récit, un espace adulte, jouable hors connexion et installable. DactyloDys est un outil d'apprentissage, pas un traitement médical.
+**État : version 1.0 en préparation** : huit mini-jeux, 34 leçons en six mondes, un récit, un espace adulte, jouable hors connexion et installable. Clavoyage est un outil d'apprentissage, pas un traitement médical.
 
 ## Pages pour les adultes
 

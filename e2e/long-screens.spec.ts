@@ -131,7 +131,8 @@ test.describe(
 			}
 			// The world to play has no fold: it is open, its lessons shown, its proposed lesson in view.
 			await expect(worldFold(page, LAST_WORLD.id)).toHaveCount(0);
-			await expect(region(page, LAST_WORLD)).toContainText(message('play_world_current'));
+			// Everything is passed: no world is said to be under way any more (audit V-04).
+			await expect(page.getByText(message('play_world_current'))).toHaveCount(0);
 			await expect(region(page, LAST_WORLD).getByRole('listitem')).toHaveCount(
 				LAST_WORLD.lessons.length
 			);
@@ -286,12 +287,11 @@ test.describe('the links to the parts of the companion', () => {
 		const stage = page.locator('[data-companion-stage]');
 
 		const parts = [
-			['play_companion_name_label', page.getByLabel(message('play_companion_name_label'))],
+			['play_companion_items', page.getByRole('region', { name: message('play_companion_items') })],
 			[
 				'play_companion_colors',
 				page.getByRole('group', { name: message('play_companion_colors') })
 			],
-			['play_companion_items', page.getByRole('region', { name: message('play_companion_items') })],
 			[
 				'play_companion_tricks',
 				page.getByRole('region', { name: message('play_companion_tricks') })
@@ -299,7 +299,8 @@ test.describe('the links to the parts of the companion', () => {
 			[
 				'play_companion_trophies',
 				page.getByRole('region', { name: message('play_companion_trophies') })
-			]
+			],
+			['play_companion_name_label', page.getByLabel(message('play_companion_name_label'))]
 		] as const;
 		// From the bottom up, then back to the top: every link works wherever the page is.
 		for (const [key, part] of [...parts].reverse()) {

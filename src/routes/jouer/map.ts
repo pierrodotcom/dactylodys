@@ -188,6 +188,8 @@ export interface WorldMapLayout {
 	readonly worlds: readonly MapWorld[];
 	/** The lesson the page scrolls to. */
 	readonly focusId: string | null;
+	/** Every lesson on the way is passed: no world is under way any more. */
+	readonly finished: boolean;
 }
 
 /** Every world one after the other, locked lessons included, the current world and lesson marked. */
@@ -230,7 +232,9 @@ export function layoutMap(
 			lessons
 		};
 	});
-	return { worlds, focusId };
+	const way = worlds.flatMap((world) => world.lessons).filter((lesson) => !lesson.detour);
+	const finished = way.length > 0 && way.every((lesson) => lesson.status === 'done');
+	return { worlds, focusId, finished };
 }
 
 /**
@@ -247,6 +251,24 @@ export function isFoldedOnArrival(world: MapWorld): boolean {
 /** The identifiers of the worlds folded on arrival, in the order of the map. */
 export function foldedOnArrival(layout: WorldMapLayout): ReadonlySet<string> {
 	return new Set(layout.worlds.filter(isFoldedOnArrival).map((world) => world.id));
+}
+
+/**
+ * A world still to come: none of its lessons is open. The map shows it as a postcard, its lessons
+ * on demand (audit V-04). A world the adult opened, one with a lesson kept open or set aside, and
+ * the world of the proposed lesson have an open lesson: they are never folded for that.
+ */
+export function isStillToCome(world: MapWorld): boolean {
+	return !world.current && world.lessons.length > 0 && !world.lessons.some(isOpen);
+}
+
+/** The worlds still to come, each with the title of the world before it: when it opens. */
+export function worldsToCome(layout: WorldMapLayout): ReadonlyMap<string, string> {
+	return new Map(
+		layout.worlds.flatMap((world, index) =>
+			isStillToCome(world) ? [[world.id, layout.worlds[index - 1]?.title ?? ''] as const] : []
+		)
+	);
 }
 
 /** The stars won in every lesson of the world, detours included: its folded line shows them. */

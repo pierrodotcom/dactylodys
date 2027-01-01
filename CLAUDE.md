@@ -1,4 +1,4 @@
-# DactyloDys — guide de travail des agents
+# Clavoyage (dépôt `dactylodys`) — guide de travail des agents
 
 > Chargé à chaque session : **rester sous 200 lignes**. Le détail vit dans `.claude/rules/` (chargé selon les fichiers touchés) et dans `docs/`. Une règle n'entre ici que si elle sert à presque toutes les tâches.
 

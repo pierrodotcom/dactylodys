@@ -322,6 +322,8 @@ test.describe('a child on the way when the order of the lessons changed (ADR-075
 			await expect(lessonButton(page, lesson)).toBeVisible();
 			await expect(row(page, lesson)).toContainText(message('play_lesson_current'));
 		}
+		// The worlds to come are postcards (audit V-04): the child opens one to look at it.
+		await openWorld(page, worldOf('vehicules').id);
 		await expect(row(page, lessonOf('klaxon-question-exclamation'))).toContainText(
 			message('play_lesson_locked')
 		);

@@ -15,7 +15,7 @@ Chaque texte est montré entre deux exercices : l'ouverture quand l'enfant entre
 3. **Le saut du diplodocus** : « Le diplodocus saute la rivière. Sa queue, elle, reste dans l'eau. » — image : le long corps au-dessus de l'eau, le bout de la queue qui trempe.
 4. **Le nid du tricératops** : « Pour entrer dans le nid, il faut un mot de passe. » — image : le tricératops devant son nid, une pancarte avec un cadenas.
 5. **La mare du stégosaure** : « Le stégosaure plonge dans la mare. La mare est maintenant vide. » — image : le stégosaure trempé, l'eau partout autour, la mare à sec.
-6. **Les mots du raptor** : « Le raptor écrit son tout premier mot : miam. » — image : le raptor, un crayon à la patte, « miam » écrit sur un rocher.
+6. **Les mots du raptor** : « Le raptor écrit son tout premier mot : miam ! » — image : le raptor, un crayon à la patte, « miam » écrit sur un rocher.
 7. **Le rugissement du T-rex** : « Le T-rex rugit si fort que sa casquette s'envole. » — image : le T-rex bouche ouverte, sa casquette dans les airs.
 8. **Fin** : « Première page du carnet : remplie. Prochaine étape, la cuisine. » — image : le dino qui colle une photo des dinos dans son carnet.
 

@@ -27,10 +27,26 @@
 		 * screen then reads from the left, like a page under its header: its title starts at the left.
 		 */
 		aside?: Snippet;
+		/** On the line of the title, before it to the eye and after it to the ear: its number, for one. */
+		lead?: Snippet;
+		/** A full screen: smaller title and gaps on a low window, so that nothing has to be scrolled. */
+		compact?: boolean;
+		/** As wide as a game: a picture and its list side by side. */
+		roomy?: boolean;
 		children: Snippet;
 	}
 
-	let { title, focusHeading = true, wide = false, back, aside, children }: Props = $props();
+	let {
+		title,
+		focusHeading = true,
+		wide = false,
+		back,
+		aside,
+		lead,
+		compact = false,
+		roomy = false,
+		children
+	}: Props = $props();
 
 	function leaveOnEscape(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || event.defaultPrevented || !back) return;
@@ -41,11 +57,19 @@
 
 <svelte:window onkeydown={leaveOnEscape} />
 
-<section class="frame" data-wide={wide || undefined}>
-	{#if focusHeading}
-		<h1 id={SCREEN_TITLE_ID} tabindex="-1" {@attach focusOnMount}>{title}</h1>
+<section
+	class="frame"
+	data-wide={wide || undefined}
+	data-roomy={roomy || undefined}
+	data-compact={compact || undefined}
+>
+	{#if lead}
+		<div class="heading">
+			{@render heading()}
+			<div class="lead">{@render lead()}</div>
+		</div>
 	{:else}
-		<h1 id={SCREEN_TITLE_ID}>{title}</h1>
+		{@render heading()}
 	{/if}
 	<!--
 		Shown above the title, but after it for the keyboard: from the title the screen opens on,
@@ -63,6 +87,14 @@
 	{/if}
 	{@render children()}
 </section>
+
+{#snippet heading()}
+	{#if focusHeading}
+		<h1 id={SCREEN_TITLE_ID} tabindex="-1" {@attach focusOnMount}>{title}</h1>
+	{:else}
+		<h1 id={SCREEN_TITLE_ID}>{title}</h1>
+	{/if}
+{/snippet}
 
 {#snippet wayOut(leave: { label: string; onclick: () => void })}
 	<div class="back" data-screen-back>
@@ -88,6 +120,10 @@
 
 	.frame[data-wide] {
 		max-inline-size: var(--dd-size-page-wide);
+	}
+
+	.frame[data-roomy] {
+		max-inline-size: var(--dd-size-page-roomy);
 	}
 
 	/* A screen one can leave starts at the top, its way out first. */
@@ -116,6 +152,12 @@
 	}
 
 	.aside {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: end;
+		gap: var(--dd-space-sm) var(--dd-space-md);
+		min-inline-size: 0;
 		margin-inline-start: auto;
 	}
 
@@ -127,10 +169,36 @@
 		outline: none;
 	}
 
+	/* The number and the title on one line, the number first. */
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--dd-space-md);
+	}
+
+	.lead {
+		order: -1;
+	}
+
+	/* The low window of a laptop: what the screen is for comes before the room around it. */
+	@media (max-height: 59.99rem) {
+		.frame[data-compact] {
+			gap: var(--dd-space-sm);
+			padding-block: var(--dd-space-sm);
+		}
+
+		.frame[data-compact] h1 {
+			font-size: var(--dd-font-size-2xl);
+			line-height: var(--dd-line-height-tight);
+		}
+	}
+
 	/* On paper the screen is a page: no height of a window, no way out to press. */
 	@media print {
 		.frame,
-		.frame[data-wide] {
+		.frame[data-wide],
+		.frame[data-roomy] {
 			gap: var(--dd-space-sm);
 			min-block-size: 0;
 			max-inline-size: none;

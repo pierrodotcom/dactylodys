@@ -104,6 +104,18 @@ export async function throughStory(
 	return told;
 }
 
+/**
+ * A new child goes from the keyboard check straight on to the first lesson, its story first (audit
+ * V-13): passes both and takes the way out, to the map.
+ */
+export async function throughFirstLessonToMap(page: Page): Promise<void> {
+	const { message } = loadMessages();
+	const back = page.getByRole('button', { name: message('play_intro_back'), exact: true });
+	await throughStory(page, back);
+	await back.click();
+	await expect(page.getByRole('heading', { name: message('play_map_title') })).toBeVisible();
+}
+
 const RESULT_STEP = '[data-result-step="result"]';
 const STEP_CONTINUE = '[data-result-step] [data-result-continue]';
 const NAME_STEP = '[data-result-step="name"]';

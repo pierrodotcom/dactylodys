@@ -17,7 +17,7 @@ Ouvre le jeu dans Chrome ou Firefox. Ne regarde pas l'écran : écoute.
 
 ## Les étapes
 
-1. **Ouvre la page d'accueil du jeu.** → Tu dois entendre le nom du jeu, DactyloDys, puis « titre niveau 1 ».
+1. **Ouvre la page d'accueil du jeu.** → Tu dois entendre le nom du jeu, Clavoyage, puis « titre niveau 1 ».
 
 2. **Appuie sur Tab, puis sur Entrée.** → Tu dois entendre « Jouer, lien », puis « Qui joue ?, titre ».
 

@@ -13,7 +13,7 @@ Ce que l'application doit à d'autres : chaque ressource tierce embarquée et ch
 
 ## Créations originales
 
-Tout le reste est une création originale du projet DactyloDys, sans source tierce, sous licence CC BY-SA 4.0 : le compagnon et l'icône de l'appli, les dessins des huit mini-jeux, de la carte, du récit et de la cabane, les leçons, les phrases, les textes à taper, le récit, les textes de l'interface et les sons, fabriqués par le jeu lui-même.
+Tout le reste est une création originale du projet Clavoyage, sans source tierce, sous licence CC BY-SA 4.0 : le compagnon et l'icône de l'appli, les dessins des huit mini-jeux, de la carte, du récit et de la cabane, les leçons, les phrases, les textes à taper, le récit, les textes de l'interface et les sons, fabriqués par le jeu lui-même.
 
 Le code est sous licence AGPL-3.0-or-later (fichier `LICENSE` du dépôt).
 

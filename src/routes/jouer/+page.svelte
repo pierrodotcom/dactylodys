@@ -155,10 +155,12 @@
 	import TopBar from './TopBar.svelte';
 	import WorldMap from './WorldMap.svelte';
 
-	/** Screens with the bar of the player and the settings at the top: never during a game. */
+	/**
+	 * Screens with the bar of the player and the settings at the top: never during a game. The screen
+	 * before a lesson has them on the row of its way out: it needs its whole height (audit V-05).
+	 */
 	const TOP_BAR_SCREENS: ReadonlySet<Screen['name']> = new Set([
 		'map',
-		'intro',
 		'result',
 		'break',
 		'help-done',
@@ -686,7 +688,21 @@
 
 	async function finishKeyboardCheck() {
 		if (profile) await commit(markCalibrated);
-		go({ type: 'keyboard-checked' });
+		const first = firstLessonToPlay();
+		if (first === null) go({ type: 'keyboard-checked' });
+		else tellOnTheWay(openingOf(first), first);
+	}
+
+	/** For a child who has played no lesson yet, the one the map would propose; `null` otherwise. */
+	function firstLessonToPlay(): string | null {
+		if (!profile || !progression || Object.keys(profile.progress.lessons).length > 0) return null;
+		return focusLessonId(
+			progression,
+			profile.progress,
+			profile.openedWorldIds,
+			profile.keptOpenLessonIds,
+			profile.setAsideLessonIds
+		);
 	}
 
 	/**
@@ -1297,7 +1313,7 @@
 			onhideout={catalogue && screen.name === 'map' ? openHideout : undefined}
 			onsettings={openSettings}
 			onchangeplayer={changePlayer}
-			sticky={screen.name === 'map' || screen.name === 'intro'}
+			sticky={screen.name === 'map'}
 		/>
 	{/if}
 	<main>
@@ -1413,8 +1429,19 @@
 			{@const lesson = findLesson(progression, screen.lessonId)}
 			{@const lessonId = screen.lessonId}
 			{@const world = worldOfLesson(progression, lessonId)}
+			{@const playerName = profile.name}
 			{#if lesson && world}
+				{#snippet tools()}
+					<TopBar
+						name={playerName}
+						oncompanion={catalogue ? openCompanion : undefined}
+						onsettings={openSettings}
+						onchangeplayer={changePlayer}
+						inline
+					/>
+				{/snippet}
 				<LessonIntro
+					{tools}
 					{lesson}
 					fresh={freshChars(progression, lessonId)}
 					number={lessonNumber(progression, lessonId)}

@@ -4,6 +4,7 @@
 	import { MAX_NAME_LENGTH, MIN_NAME_LENGTH } from '$lib/state/profile';
 	import type { AgeBand } from '$lib/state/types';
 	import Button from '$lib/ui/components/Button.svelte';
+	import Companion from '$lib/ui/components/Companion.svelte';
 	import ChoiceGroup from '$lib/ui/components/ChoiceGroup.svelte';
 	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
 	import { readDurationToken } from '$lib/ui/motion';
@@ -78,47 +79,63 @@
 	}
 </script>
 
-<ScreenFrame title={m.play_new_title()} back={{ label: m.play_new_cancel(), onclick: onback }}>
-	<form onsubmit={submit} novalidate>
-		<p id={HINT_ID} class="hint">{m.play_new_hint()}</p>
-		<label for={INPUT_ID}>{m.play_new_label()}</label>
-		<input
-			id={INPUT_ID}
-			type="text"
-			autocomplete="off"
-			autocapitalize="off"
-			spellcheck="false"
-			maxlength={MAX_NAME_LENGTH}
-			bind:value={name}
-			aria-invalid={error === null ? undefined : 'true'}
-			aria-describedby={error === null ? HINT_ID : `${HINT_ID} ${ERROR_ID}`}
-		/>
-		<p id={ERROR_ID} class="error" role="alert">{message}</p>
-		<div class="age" data-new-player-age>
-			<ChoiceGroup
-				centered
-				legend={m.play_new_age_legend()}
-				name="new-player-age"
-				options={AGE_OPTIONS}
-				value={age}
-				onchange={(value) => (age = value as AgeAnswer)}
+<ScreenFrame title={m.play_new_title()} wide back={{ label: m.play_new_cancel(), onclick: onback }}>
+	<div class="step">
+		<!-- Decorative: the friend the child is about to meet, still, beside the question. -->
+		<div class="companion" aria-hidden="true" data-new-player-companion>
+			<Companion mood="idle" />
+		</div>
+		<form onsubmit={submit} novalidate>
+			<p id={HINT_ID} class="hint">{m.play_new_hint()}</p>
+			<label for={INPUT_ID}>{m.play_new_label()}</label>
+			<input
+				id={INPUT_ID}
+				type="text"
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+				maxlength={MAX_NAME_LENGTH}
+				bind:value={name}
+				aria-invalid={error === null ? undefined : 'true'}
+				aria-describedby={error === null ? HINT_ID : `${HINT_ID} ${ERROR_ID}`}
 			/>
-		</div>
-		<div class="actions">
-			<Button type="submit" disabled={busy}>{m.play_new_submit()}</Button>
-		</div>
-		<!-- Always there, so that a screen reader hears the message when it comes. -->
-		<p class="busy" role="status" data-new-player-busy>{slow ? m.play_new_busy() : ''}</p>
-	</form>
+			<p id={ERROR_ID} class="error" role="alert">{message}</p>
+			<div class="age" data-new-player-age>
+				<ChoiceGroup
+					centered
+					legend={m.play_new_age_legend()}
+					name="new-player-age"
+					options={AGE_OPTIONS}
+					value={age}
+					onchange={(value) => (age = value as AgeAnswer)}
+				/>
+			</div>
+			<div class="actions">
+				<Button type="submit" disabled={busy}>{m.play_new_submit()}</Button>
+			</div>
+			<!-- Always there, so that a screen reader hears the message when it comes. -->
+			<p class="busy" role="status" data-new-player-busy>{slow ? m.play_new_busy() : ''}</p>
+		</form>
+	</div>
 </ScreenFrame>
 
 <style>
+	/* The companion at the left of the questions, above them on a narrow page. */
+	.step {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--dd-space-lg);
+		inline-size: 100%;
+	}
+
 	form {
 		display: grid;
+		flex: 0 1 var(--dd-size-content-max);
 		gap: var(--dd-space-md);
 		justify-items: center;
-		inline-size: 100%;
-		max-inline-size: var(--dd-size-panel-max);
+		min-inline-size: 0;
 	}
 
 	.hint {
@@ -132,6 +149,7 @@
 
 	input {
 		inline-size: 100%;
+		max-inline-size: var(--dd-size-panel-max);
 		min-block-size: calc(var(--dd-size-touch-target-min) * 1.25);
 		padding: var(--dd-space-sm) var(--dd-space-md);
 		border-width: var(--dd-border-width-thick);
@@ -151,9 +169,18 @@
 	}
 
 	.error {
-		min-block-size: calc(var(--dd-font-size-base) * 1.6);
+		max-inline-size: var(--dd-size-panel-max);
 		color: var(--dd-color-error-text);
 		font-weight: var(--dd-font-weight-bold);
+	}
+
+	/*
+	 * There from the start, so that a screen reader says them when they are written; empty, they take
+	 * no room, and « C'est moi ! » stays in view on a laptop (audit V-09).
+	 */
+	.error:empty,
+	.busy:empty {
+		margin-block-end: calc(var(--dd-space-md) * -1);
 	}
 
 	.age {

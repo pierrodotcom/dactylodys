@@ -1,4 +1,4 @@
-# Feuille de route DactyloDys
+# Feuille de route Clavoyage
 
 Fondée sur la synthèse de recherche `reports/Dactylo ludique TDAH dysgraphie.md` (notes sources dans `research_notes/`). État d'avancement : `docs/SUIVI.md`. Décisions : `docs/DECISIONS.md`.
 

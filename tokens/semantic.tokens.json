@@ -2488,6 +2488,10 @@
 			"$description": "Width of a game: the wide page on a laptop, more of a large screen so that its scene can grow (E-20).",
 			"$value": "clamp({size.page-wide}, 70vw, 84rem)"
 		},
+		"page-roomy": {
+			"$description": "Width of a screen made of a large picture and its list, side by side (« Ma cabane »): most of a laptop.",
+			"$value": "84rem"
+		},
 		"control-min": {
 			"$value": "16rem"
 		},
@@ -2737,6 +2741,10 @@
 			"$description": "Keys of the keyboard of the screen before a lesson: the instruction, the keys and the games hold together on a laptop.",
 			"$value": "2rem"
 		},
+		"key-unit-intro": {
+			"$description": "The same keyboard beside the instruction, where the page has the width: a little larger (V-05).",
+			"$value": "2.375rem"
+		},
 		"visually-hidden": {
 			"$value": "1px"
 		},
@@ -2761,6 +2769,17 @@
 		"map-fold-picture": {
 			"$description": "The picture of a finished world, at the start of its folded line.",
 			"$value": "4.5rem"
+		},
+		"map-postcard-picture": {
+			"$description": "The picture of a world still to come, on its postcard: the width of a card, two on a row of the map.",
+			"$value": "100%"
+		},
+		"map-postcard-min": {
+			"$description": "Narrowest postcard of a world still to come: two on a row where the page has the room, one on a phone.",
+			"$value": "min({size.map-postcard}, 100%)"
+		},
+		"map-postcard": {
+			"$value": "15rem"
 		},
 		"player-companion": {
 			"$description": "The companion of a player beside their nickname, in « Qui joue ? ».",
@@ -2794,8 +2813,17 @@
 			"$value": "min({size.text-zone-side-min}, 100%)"
 		},
 		"hideout-storage": {
-			"$description": "Width « Mes objets » starts from beside the hideout: three objects side by side.",
-			"$value": "16rem"
+			"$description": "Width « Mes objets » starts from beside the hideout: three objects side by side on a tablet, four on a laptop.",
+			"$value": "clamp({size.hideout-storage-min}, {size.hideout-storage-share}, {size.hideout-storage-max})"
+		},
+		"hideout-storage-share": {
+			"$value": "33%"
+		},
+		"hideout-storage-min": {
+			"$value": "17rem"
+		},
+		"hideout-storage-max": {
+			"$value": "26rem"
 		},
 		"hideout-tile": {
 			"$description": "Side of an object of « Mes objets », a target for a finger.",

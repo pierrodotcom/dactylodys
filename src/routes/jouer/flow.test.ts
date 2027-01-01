@@ -304,6 +304,17 @@ describe('screen automaton', () => {
 	});
 
 	describe('story between two exercises', () => {
+		it('leads a new child from the keyboard check to the opening, the first lesson, then the map', () => {
+			const told = transition(
+				{ name: 'keyboard-check' },
+				{ type: 'tell', moments: [OPENING], then: { name: 'intro', lessonId: LESSON } }
+			);
+			expect(told).toMatchObject({ name: 'story', index: 0 });
+			expect(run([{ type: 'story-next' }], told)).toEqual({ name: 'intro', lessonId: LESSON });
+			expect(run([{ type: 'story-next' }, { type: 'back-to-map' }], told)).toEqual({ name: 'map' });
+			expect(run([{ type: 'back-to-map' }], told)).toEqual({ name: 'map' });
+		});
+
 		it('tells the opening of a world before the lesson screen', () => {
 			const screen = transition(
 				{ name: 'map' },
