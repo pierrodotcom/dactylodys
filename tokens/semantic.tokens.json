@@ -2339,6 +2339,19 @@
 			},
 			"current": {
 				"$value": "{typing.size.md}"
+			},
+			"answer-md": {
+				"$description": "Three answers one under the other above the whole keyboard of a laptop: smaller than a text to type alone, and it follows the same setting.",
+				"$value": "1.8rem"
+			},
+			"answer-lg": {
+				"$value": "2.4rem"
+			},
+			"answer-xl": {
+				"$value": "3rem"
+			},
+			"answer-current": {
+				"$value": "{typing.size.answer-md}"
 			}
 		},
 		"letter-spacing": {

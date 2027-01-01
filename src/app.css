@@ -74,10 +74,12 @@ p {
  */
 :root[data-text-scale='lg'] {
 	--dd-typing-size-current: var(--dd-typing-size-lg);
+	--dd-typing-size-answer-current: var(--dd-typing-size-answer-lg);
 }
 
 :root[data-text-scale='xl'] {
 	--dd-typing-size-current: var(--dd-typing-size-xl);
+	--dd-typing-size-answer-current: var(--dd-typing-size-answer-xl);
 }
 
 :root[data-text-spacing='wide'] {

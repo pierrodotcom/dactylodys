@@ -25,6 +25,7 @@
 		<li
 			data-picked={picked || undefined}
 			data-left={left || undefined}
+			data-whole={(picked && position >= option.length) || undefined}
 			aria-hidden={left || undefined}
 		>
 			<TargetText
@@ -46,5 +47,18 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* Typed to its end, it stands out from the answers left aside. */
+	li[data-whole] {
+		--dd-color-typing-done: var(--dd-color-text-primary);
+	}
+
+	/* Three lines and the whole keyboard on a laptop: the answers are smaller, still large to read. */
+	@media (max-height: 44rem) {
+		.answers > li:nth-last-child(n + 3),
+		.answers > li:nth-last-child(n + 3) ~ li {
+			--dd-typing-size-current: var(--dd-typing-size-answer-current);
+		}
 	}
 </style>

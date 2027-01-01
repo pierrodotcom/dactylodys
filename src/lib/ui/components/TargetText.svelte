@@ -303,7 +303,7 @@
 	}
 
 	.target-text[data-aside] .cell {
-		color: var(--dd-color-text-secondary);
+		color: var(--dd-color-typing-done);
 		font-weight: var(--dd-font-weight-regular);
 	}
 

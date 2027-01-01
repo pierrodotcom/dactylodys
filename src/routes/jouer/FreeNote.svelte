@@ -16,7 +16,7 @@
 	interface Props {
 		/** Which beginning comes first; the next ones follow in their order. */
 		rank: number;
-		/** Calm motion: the letter fades where it is. */
+		/** Calm motion: the letter stays beside the companion. */
 		still: boolean;
 		onback: () => void;
 	}
@@ -61,7 +61,12 @@
 </script>
 
 {#if sent}
-	<ScreenFrame title={m.play_note_thanks()} back={{ label: m.play_note_back(), onclick: onback }}>
+	<ScreenFrame
+		title={m.play_note_thanks()}
+		wide
+		compact
+		back={{ label: m.play_note_back(), onclick: onback }}
+	>
 		<div class="sending" data-still={still || undefined}>
 			<Companion mood="cheer" />
 			<svg class="letter" viewBox="0 0 96 48" focusable="false" aria-hidden="true">
@@ -80,6 +85,7 @@
 		title={m.play_note_title()}
 		focusHeading={false}
 		wide
+		compact
 		back={{ label: m.play_note_back(), onclick: onback }}
 	>
 		<p id={NOTICE_ID} class="notice">{m.play_note_notice()}</p>
@@ -133,7 +139,7 @@
 		font-weight: var(--dd-font-weight-bold);
 	}
 
-	/* Written as large and as spaced as the texts to type, with the settings of the child. */
+	/* Large and spaced as the settings of the child ask; small enough for a sentence to fit a line. */
 	textarea {
 		display: block;
 		inline-size: 100%;
@@ -145,7 +151,7 @@
 		background-color: var(--dd-color-surface-raised);
 		color: var(--dd-color-text-primary);
 		font-family: var(--dd-font-family-base);
-		font-size: var(--dd-typing-size-current);
+		font-size: var(--dd-typing-size-answer-current);
 		line-height: var(--dd-line-height-base);
 		letter-spacing: var(--dd-typing-letter-spacing-current);
 		resize: none;
@@ -179,28 +185,31 @@
 	}
 
 	.sending {
+		position: relative;
 		display: flex;
-		align-items: end;
 		justify-content: center;
-		gap: var(--dd-space-md);
 		inline-size: 100%;
 		/* The letter leaves over the side: the page never scrolls for it. */
 		overflow: clip visible;
 	}
 
+	/* From the hands of the companion, who stays in the middle once it has left. */
 	.letter {
+		position: absolute;
+		inset-block-end: 0;
+		translate: 75% 0;
 		inline-size: var(--dd-size-note-letter);
 		block-size: auto;
 		overflow: visible;
-		animation-name: fly-away;
+		animation-name: fly-away, vanish;
 		animation-duration: var(--dd-duration-scene);
-		animation-timing-function: var(--dd-easing-standard);
+		animation-timing-function: var(--dd-easing-exit);
 		animation-delay: var(--dd-duration-reward-delay);
 		animation-fill-mode: both;
 	}
 
 	.sending[data-still] .letter {
-		animation-name: fade-away;
+		animation-name: none;
 	}
 
 	.paper,
@@ -234,23 +243,22 @@
 	/* Up and away: the letter is gone at the end, as the words of the child will be. */
 	@keyframes fly-away {
 		0% {
-			translate: 0 0;
+			translate: 75% 0;
 			rotate: 0deg;
 		}
 
 		30% {
-			translate: 10% -30%;
+			translate: 90% -30%;
 			rotate: -8deg;
 		}
 
 		100% {
-			translate: 140% -140%;
+			translate: 230% -140%;
 			rotate: 6deg;
-			opacity: 0;
 		}
 	}
 
-	@keyframes fade-away {
+	@keyframes vanish {
 		to {
 			opacity: 0;
 		}
