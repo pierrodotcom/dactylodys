@@ -2,8 +2,16 @@
  * What the decors of the tower add to the scene (`shared/decor.ts`), in the units of the scene
  * (520 x 240). The building site, the crane and the blocks never change.
  */
-import { birdPath, dotPath, flakePath, leafShape, leafVein, ovalShape } from '../shared/decor-art';
-import { GROUND_Y } from './blocks';
+import {
+	birdPath,
+	dotPath,
+	flakePath,
+	leafShape,
+	leafVein,
+	ovalShape,
+	starShape
+} from '../shared/decor-art';
+import { GROUND_Y, SCENE } from './blocks';
 
 /* ------------------------------------------------------------------ Sunset */
 
@@ -98,3 +106,42 @@ export const SNOWMAN = {
 		dotPath(SNOWMAN_X, BODY.cy + 1, 1.2),
 	twigs: `M${SNOWMAN_X - 10} ${BODY.cy - 4}L${SNOWMAN_X - 21} ${BODY.cy - 12}M${SNOWMAN_X - 17} ${BODY.cy - 9.6}L${SNOWMAN_X - 19} ${BODY.cy - 15}M${SNOWMAN_X + 10} ${BODY.cy - 4}L${SNOWMAN_X + 21} ${BODY.cy - 13}M${SNOWMAN_X + 17.4} ${BODY.cy - 10.4}L${SNOWMAN_X + 21} ${BODY.cy - 8.6}`
 } as const;
+
+/* ------------------------------------------------------------------ The end of the building */
+
+const GARLAND_TOP = 6;
+const GARLAND_SAG = 20;
+const GARLAND_SPANS = 2;
+const PENNANTS_A_SPAN = 7;
+const PENNANT_TONES = ['a', 'b', 'c'] as const;
+
+/** Height of the string at `x`: it hangs from the top of the scene, once on each half. */
+function garlandY(x: number): number {
+	const share = ((x / SCENE.width) * GARLAND_SPANS) % 1;
+	return GARLAND_TOP + GARLAND_SAG * 4 * share * (1 - share);
+}
+
+/** Little pennants on a string across the sky, for the tower that is done. */
+export const BUNTING = {
+	string: Array.from({ length: GARLAND_SPANS }, (_, span) => {
+		const width = SCENE.width / GARLAND_SPANS;
+		const from = span * width;
+		return `M${from} ${GARLAND_TOP}Q${from + width / 2} ${GARLAND_TOP + GARLAND_SAG * 2} ${from + width} ${GARLAND_TOP}`;
+	}).join(''),
+	pennants: Array.from({ length: GARLAND_SPANS * PENNANTS_A_SPAN }, (_, index) => {
+		const x = ((index + 0.5) * SCENE.width) / (GARLAND_SPANS * PENNANTS_A_SPAN);
+		const [left, right] = [x - 8, x + 8];
+		return {
+			tone: PENNANT_TONES[index % PENNANT_TONES.length],
+			d: `M${left.toFixed(1)} ${garlandY(left).toFixed(1)}L${right.toFixed(1)} ${garlandY(right).toFixed(1)}L${x.toFixed(1)} ${(garlandY(x) + 16).toFixed(1)}Z`
+		};
+	})
+} as const;
+
+/** Stars around the finished tower: always the same ones, in the same places. */
+export const PARTY_STARS = [
+	starShape(182, 70, 9),
+	starShape(344, 62, 8),
+	starShape(168, 118, 6),
+	starShape(362, 112, 7)
+] as const;

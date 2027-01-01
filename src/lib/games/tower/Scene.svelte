@@ -1,13 +1,14 @@
 <script lang="ts">
 	import StoryDino from '$lib/ui/story/StoryDino.svelte';
 	import type { DecorOf } from '../shared/decor';
-	import { isRewarded, type GameView } from '../shared/game-view';
+	import { isOver, isRewarded, type GameView } from '../shared/game-view';
 	import { stageFor } from '../shared/stage';
 	import BlockShape from './BlockShape.svelte';
 	import { blockDepth } from './block-art';
 	import {
 		DROP_STAGES,
 		GROUND_Y,
+		FAR_VIEW,
 		HOVER_GAP,
 		SCENE,
 		TOWER_X,
@@ -94,8 +95,10 @@
 		twinkle
 	} from './shapes';
 	import {
+		BUNTING,
 		CROWN_SNOW,
 		FALLING_LEAVES,
+		PARTY_STARS,
 		SNOWFLAKES,
 		SNOWMAN,
 		SNOW_DOTS,
@@ -115,12 +118,17 @@
 
 	const size = $derived(blockSize(view.total));
 	const depth = $derived(blockDepth(size));
+	const over = $derived(isOver(view));
 	const rewarded = $derived(isRewarded(view));
 	const stage = $derived(
 		view.phase === 'typing' ? stageFor(view.position, view.group.length, DROP_STAGES) : DROP_STAGES
 	);
-	const sceneId = $derived(rewarded && view.scene.kind === 'scene' ? view.scene.id : undefined);
-	const entrance = $derived(rewarded && view.scene.kind === 'variant' ? view.scene.index : null);
+	const sceneId = $derived(
+		rewarded && !over && view.scene.kind === 'scene' ? view.scene.id : undefined
+	);
+	const entrance = $derived(
+		rewarded && !over && view.scene.kind === 'variant' ? view.scene.index : null
+	);
 	const below = $derived(Array.from({ length: view.groupIndex }, (_, index) => index));
 	const spot = $derived(blockSpot(view.groupIndex, size));
 	const lift = $derived(rewarded ? 0 : hoverOffset(stage));
@@ -263,297 +271,364 @@
 	</g>
 
 	<!-- The crane, right of the speech bubble: its arm runs above the tower. -->
-	<path class="fine" d={PENDANTS} />
-	<path class="crane" fill-rule="evenodd" d={TAIL} />
-	<path class="fine" d={TAIL_ALL_HOLES} />
-	<path class="line" d={TAIL_OUTLINE} />
-	<path class="concrete" d={COUNTERWEIGHT} />
-	<path class="shade" d={COUNTERWEIGHT_SHADE} />
-	<path class="fine" d={COUNTERWEIGHT_SEAMS} />
-	<path class="line" d={COUNTERWEIGHT} />
-	<path class="crane" fill-rule="evenodd" d={JIB} />
-	<path class="shade" d={JIB_SHADE} />
-	<path class="fine" d={JIB_ALL_HOLES} />
-	<path class="line" d={JIB_OUTLINE} />
-	<path class="crane" fill-rule="evenodd" d={APEX} />
-	<path class="fine" d={APEX_ALL_HOLES} />
-	<path class="line" d={APEX_OUTLINE} />
-	<path class="crane" fill-rule="evenodd" d={MAST} />
-	<path class="shade" d={MAST_SHADE} />
-	<path class="shine" d={MAST_LIGHT} />
-	<path class="fine" d={MAST_HOLES} />
-	<path class="line" d={MAST_OUTLINE} />
-	<path class="crane" d={CAB} />
-	<path class="shade" d={CAB_SHADE} />
-	<path class="glass" d={CAB_WINDOW} />
-	<path class="shine" d={CAB_GLINT} />
-	<path class="fine" d={CAB_WINDOW} />
-	<path class="line" d={CAB} />
-	<path class="concrete" d={FOOTING} />
-	<path class="soft-shine" d={FOOTING_TOP} />
-	<path class="shade" d={FOOTING_SHADE} />
-	<path class="line" d={FOOTING} />
-
-	<ellipse
-		class="ground-shadow"
-		cx={TOWER_X + depth.x}
-		cy={GROUND_Y - 1}
-		rx={size.width / 2 + 10}
-		ry="3.6"
-	/>
-
-	<g class="stack">
-		{#each below as index (index)}
-			{@const at = blockSpot(index, size)}
-			<g transform="translate({at.x} {at.y})">
-				<BlockShape {size} look={blockLook(view.playOffset + index)} />
-			</g>
+	{#if !over}
+		<path class="fine" d={PENDANTS} />
+		<path class="crane" fill-rule="evenodd" d={TAIL} />
+		<path class="fine" d={TAIL_ALL_HOLES} />
+		<path class="line" d={TAIL_OUTLINE} />
+		<path class="concrete" d={COUNTERWEIGHT} />
+		<path class="shade" d={COUNTERWEIGHT_SHADE} />
+		<path class="fine" d={COUNTERWEIGHT_SEAMS} />
+		<path class="line" d={COUNTERWEIGHT} />
+		<path class="crane" fill-rule="evenodd" d={JIB} />
+		<path class="shade" d={JIB_SHADE} />
+		<path class="fine" d={JIB_ALL_HOLES} />
+		<path class="line" d={JIB_OUTLINE} />
+		<path class="crane" fill-rule="evenodd" d={APEX} />
+		<path class="fine" d={APEX_ALL_HOLES} />
+		<path class="line" d={APEX_OUTLINE} />
+		<path class="crane" fill-rule="evenodd" d={MAST} />
+		<path class="shade" d={MAST_SHADE} />
+		<path class="shine" d={MAST_LIGHT} />
+		<path class="fine" d={MAST_HOLES} />
+		<path class="line" d={MAST_OUTLINE} />
+		<path class="crane" d={CAB} />
+		<path class="shade" d={CAB_SHADE} />
+		<path class="glass" d={CAB_WINDOW} />
+		<path class="shine" d={CAB_GLINT} />
+		<path class="fine" d={CAB_WINDOW} />
+		<path class="line" d={CAB} />
+		<path class="concrete" d={FOOTING} />
+		<path class="soft-shine" d={FOOTING_TOP} />
+		<path class="shade" d={FOOTING_SHADE} />
+		<path class="line" d={FOOTING} />
+	{:else}
+		<!-- The end (V-06): the crane is gone, a garland is up, and one steps back to see it all. -->
+		<path class="fine open" d={BUNTING.string} />
+		{#each BUNTING.pennants as pennant (pennant.d)}
+			<path class="balloon outlined" data-tone={pennant.tone} d={pennant.d} />
 		{/each}
-
-		{#if !rewarded}
-			<!-- Where the block will land: its shadow grows as it comes down. -->
-			<ellipse
-				class="drop-shadow"
-				cx={spot.x + depth.x / 2}
-				cy={spot.y - depth.y / 2}
-				rx={size.width * (0.28 + 0.04 * stage)}
-				ry={depth.y * 0.45}
+		{#each PARTY_STARS as star, index (star)}
+			<path
+				class="poof-star outlined"
+				d={star}
+				data-reward
+				data-reward-variant={index % 4}
+				data-effect
 			/>
-		{/if}
+		{/each}
+		<g transform={placed(424, 196, 1.5)}>
+			{#each BALLOONS as balloon (balloon.tone)}
+				<path class="fine" d={balloon.string} />
+				<path class="balloon" data-tone={balloon.tone} d={balloon.body} />
+				<path class="balloon" data-tone={balloon.tone} d={balloon.knot} />
+				<path class="shine" d={balloon.light} />
+				<path class="line" d={balloon.body} />
+			{/each}
+		</g>
+		<StoryDino x={60} y={104} size={104} mood="cheer" />
+	{/if}
 
-		<g transform={place}>
-			{#if sceneId === 'drop-land'}
-				{#each [-1, 1] as side (side)}
-					<g class="dust" data-side={side}>
-						<g transform={placed(side * (size.width / 2 + 4) + (side > 0 ? depth.x : 0), 0)}>
-							<path class="dust-fill" d={PUFF.body} />
-							<path class="soft-shade" d={PUFF.shade} />
-							<path class="thin-line" d={PUFF.body} />
-						</g>
+	<g class="tower" data-far={over || undefined}>
+		<g transform={over ? FAR_VIEW : undefined}>
+			<ellipse
+				class="ground-shadow"
+				cx={TOWER_X + depth.x}
+				cy={GROUND_Y - 1}
+				rx={size.width / 2 + 10}
+				ry="3.6"
+			/>
+
+			<g class="stack">
+				{#each below as index (index)}
+					{@const at = blockSpot(index, size)}
+					<g transform="translate({at.x} {at.y})">
+						<BlockShape {size} look={blockLook(view.playOffset + index)} />
 					</g>
 				{/each}
-			{/if}
 
-			{#if sceneId === 'spatula-flip'}
-				<g transform={placed(-size.width / 2 - 31, 22 - HOVER_GAP)}>
-					<g class="spatula">
-						<path class="handle" d={SPATULA.handle} />
-						<path class="line" d={SPATULA.handle} />
-						<path class="line" d={SPATULA.neck} />
-						<path class="metal" d={SPATULA.blade} />
-						<path class="shine" d={SPATULA.slots} />
-						<path class="fine" d={SPATULA.slots} />
-						<path class="line" d={SPATULA.blade} />
-					</g>
-				</g>
-			{/if}
-
-			{#if sceneId === 'magnet-snap'}
-				{#each SPARKS as spark (`${spark.side}${spark.rise}`)}
-					{@const x = spark.side * (size.width / 2 + 4) + (spark.side > 0 ? depth.x : 0)}
-					{@const y = -size.height * spark.rise}
-					<g class="spark">
-						<path class="spark-line" d="M {x} {y} l {spark.dx} {spark.dy}" />
-						<path class="spark-star" d={twinkle(x + spark.dx * 1.35, y + spark.dy * 1.35, 2.6)} />
-					</g>
-				{/each}
-			{/if}
-
-			<g
-				class="landing"
-				data-reward={entrance === null ? undefined : true}
-				data-reward-variant={entrance ?? undefined}
-			>
-				<BlockShape {size} look={blockLook(view.rewardIndex)} />
-
-				{#if sceneId === 'parachute-land'}
-					<g transform={placed(top.x, top.y)}>
-						<g class="chute">
-							<path class="fine" d={chute.strings} />
-							<path class="canopy" d={chute.canopy} />
-							<path class="canopy-stripe" d={chute.stripes} />
-							<path class="line" d={chute.canopy} />
-						</g>
-					</g>
+				{#if !rewarded}
+					<!-- Where the block will land: its shadow grows as it comes down. -->
+					<ellipse
+						class="drop-shadow"
+						cx={spot.x + depth.x / 2}
+						cy={spot.y - depth.y / 2}
+						rx={size.width * (0.28 + 0.04 * stage)}
+						ry={depth.y * 0.45}
+					/>
 				{/if}
 
-				{#if sceneId === 'balloon-drop'}
-					<g transform={placed(top.x, top.y)}>
-						<g class="balloons">
-							{#each BALLOONS as balloon (balloon.tone)}
-								<path class="fine" d={balloon.string} />
-								<path class="balloon" data-tone={balloon.tone} d={balloon.body} />
-								<path class="balloon" data-tone={balloon.tone} d={balloon.knot} />
-								<path class="shine" d={balloon.light} />
-								<path class="line" d={balloon.body} />
-							{/each}
-						</g>
-					</g>
-				{/if}
-
-				{#if sceneId === 'slide-in'}
-					<g class="speed">
-						{#each SPEED_LINES as speed (speed.rise)}
-							{@const x = size.width / 2 + depth.x + 5}
-							<path class="speed-line" d="M {x} {-size.height * speed.rise} l {speed.length} 0" />
-						{/each}
-					</g>
-				{/if}
-
-				{#if sceneId === 'rocket-crane'}
-					<g
-						class="rocket"
-						transform="translate({depth.x / 2} {-size.height - depth.y / 2 - ropeDrop})"
-					>
+				<g transform={place}>
+					{#if sceneId === 'drop-land'}
 						{#each [-1, 1] as side (side)}
+							<g class="dust" data-side={side}>
+								<g transform={placed(side * (size.width / 2 + 4) + (side > 0 ? depth.x : 0), 0)}>
+									<path class="dust-fill" d={PUFF.body} />
+									<path class="soft-shade" d={PUFF.shade} />
+									<path class="thin-line" d={PUFF.body} />
+								</g>
+							</g>
+						{/each}
+					{/if}
+
+					{#if sceneId === 'spatula-flip'}
+						<g transform={placed(-size.width / 2 - 31, 22 - HOVER_GAP)}>
+							<g class="spatula">
+								<path class="handle" d={SPATULA.handle} />
+								<path class="line" d={SPATULA.handle} />
+								<path class="line" d={SPATULA.neck} />
+								<path class="metal" d={SPATULA.blade} />
+								<path class="shine" d={SPATULA.slots} />
+								<path class="fine" d={SPATULA.slots} />
+								<path class="line" d={SPATULA.blade} />
+							</g>
+						</g>
+					{/if}
+
+					{#if sceneId === 'magnet-snap'}
+						{#each SPARKS as spark (`${spark.side}${spark.rise}`)}
+							{@const x = spark.side * (size.width / 2 + 4) + (spark.side > 0 ? depth.x : 0)}
+							{@const y = -size.height * spark.rise}
+							<g class="spark">
+								<path class="spark-line" d="M {x} {y} l {spark.dx} {spark.dy}" />
+								<path
+									class="spark-star"
+									d={twinkle(x + spark.dx * 1.35, y + spark.dy * 1.35, 2.6)}
+								/>
+							</g>
+						{/each}
+					{/if}
+
+					<g
+						class="landing"
+						data-reward={entrance === null ? undefined : true}
+						data-reward-variant={entrance ?? undefined}
+					>
+						<BlockShape {size} look={blockLook(view.rewardIndex)} />
+
+						{#if sceneId === 'parachute-land'}
+							<g transform={placed(top.x, top.y)}>
+								<g class="chute">
+									<path class="fine" d={chute.strings} />
+									<path class="canopy" d={chute.canopy} />
+									<path class="canopy-stripe" d={chute.stripes} />
+									<path class="line" d={chute.canopy} />
+								</g>
+							</g>
+						{/if}
+
+						{#if sceneId === 'balloon-drop'}
+							<g transform={placed(top.x, top.y)}>
+								<g class="balloons">
+									{#each BALLOONS as balloon (balloon.tone)}
+										<path class="fine" d={balloon.string} />
+										<path class="balloon" data-tone={balloon.tone} d={balloon.body} />
+										<path class="balloon" data-tone={balloon.tone} d={balloon.knot} />
+										<path class="shine" d={balloon.light} />
+										<path class="line" d={balloon.body} />
+									{/each}
+								</g>
+							</g>
+						{/if}
+
+						{#if sceneId === 'slide-in'}
+							<g class="speed">
+								{#each SPEED_LINES as speed (speed.rise)}
+									{@const x = size.width / 2 + depth.x + 5}
+									<path
+										class="speed-line"
+										d="M {x} {-size.height * speed.rise} l {speed.length} 0"
+									/>
+								{/each}
+							</g>
+						{/if}
+
+						{#if sceneId === 'rocket-crane'}
+							<g
+								class="rocket"
+								transform="translate({depth.x / 2} {-size.height - depth.y / 2 - ropeDrop})"
+							>
+								{#each [-1, 1] as side (side)}
+									<path
+										class="rope"
+										d="M {side * ROCKET.ropeSpread * ROCKET.scale} {ropeTop} L {side *
+											size.width *
+											0.3} {ropeDrop}"
+									/>
+								{/each}
+								<g transform="scale({ROCKET.scale})">
+									<path class="flame-outer" d={ROCKET.flameOuter} />
+									<path class="flame-inner" d={ROCKET.flameInner} />
+									{#each ROCKET.fins as fin (fin)}
+										<path class="fin" d={fin} />
+										<path class="line" d={fin} />
+									{/each}
+									<path class="rocket-body" d={ROCKET.body} />
+									<path class="fin" d={ROCKET.nose} />
+									<path class="shade" d={ROCKET.shade} />
+									<path class="shine" d={ROCKET.light} />
+									<path class="fine" d={ROCKET.band} />
+									<path class="fine" d={ROCKET.nose} />
+									<path class="metal" d={ROCKET.ring} />
+									<path class="glass" d={ROCKET.window} />
+									<path class="shine" d={ROCKET.glint} />
+									<path class="fine" d={ROCKET.window} />
+									<path class="line" d={ROCKET.body} />
+								</g>
+							</g>
+						{/if}
+					</g>
+
+					{#if sceneId === 'dino-stomp'}
+						<g transform="translate({depth.x / 2} {-size.height - depth.y / 2})">
+							<g class="dino">
+								<StoryDino
+									x={-STOMPER.size / 2}
+									y={-STOMPER.size * STOMPER.feet}
+									size={STOMPER.size}
+									mood="happy"
+								/>
+							</g>
+						</g>
+					{/if}
+
+					{#if sceneId === 'hat-bow'}
+						<g transform={placed(top.x, top.y)}>
+							<g class="hat">
+								<path class="hat-felt" d={TOP_HAT.crown} />
+								<path class="hat-band" d={TOP_HAT.band} />
+								<path class="shine" d={TOP_HAT.light} />
+								<path class="line" d={TOP_HAT.crown} />
+								<path class="hat-felt" d={TOP_HAT.brim} />
+								<path class="line" d={TOP_HAT.brim} />
+							</g>
+						</g>
+					{/if}
+
+					{#if sceneId === 'bird-visit'}
+						<g transform={placed(top.x, top.y, 1.5)}>
+							<g class="visitor">
+								<path class="thin-line" d={BIRD.legs} />
+								<path class="bird-wing" d={BIRD.tail} />
+								<path class="line" d={BIRD.tail} />
+								<path class="bird-body" d={BIRD.body} />
+								<path class="line" d={BIRD.body} />
+								<path class="bird-body" d={BIRD.head} />
+								<path class="line" d={BIRD.head} />
+								<path class="beak" d={BIRD.beak} />
+								<path class="thin-line" d={BIRD.beak} />
+								<path class="bird-wing" d={BIRD.wing} />
+								<path class="line" d={BIRD.wing} />
+								<path class="eye" d={BIRD.eye} />
+							</g>
+						</g>
+					{/if}
+
+					{#if sceneId === 'wand-poof'}
+						{#each POOF as star (star.x)}
 							<path
-								class="rope"
-								d="M {side * ROCKET.ropeSpread * ROCKET.scale} {ropeTop} L {side *
-									size.width *
-									0.3} {ropeDrop}"
+								class="poof"
+								d={twinkle(
+									top.x + star.x * size.width,
+									-star.y * size.height - HOVER_GAP / 2,
+									star.size
+								)}
 							/>
 						{/each}
-						<g transform="scale({ROCKET.scale})">
-							<path class="flame-outer" d={ROCKET.flameOuter} />
-							<path class="flame-inner" d={ROCKET.flameInner} />
-							{#each ROCKET.fins as fin (fin)}
-								<path class="fin" d={fin} />
-								<path class="line" d={fin} />
-							{/each}
-							<path class="rocket-body" d={ROCKET.body} />
-							<path class="fin" d={ROCKET.nose} />
-							<path class="shade" d={ROCKET.shade} />
-							<path class="shine" d={ROCKET.light} />
-							<path class="fine" d={ROCKET.band} />
-							<path class="fine" d={ROCKET.nose} />
-							<path class="metal" d={ROCKET.ring} />
-							<path class="glass" d={ROCKET.window} />
-							<path class="shine" d={ROCKET.glint} />
-							<path class="fine" d={ROCKET.window} />
-							<path class="line" d={ROCKET.body} />
+						<g transform={placed(size.width / 2 + 6, top.y - HOVER_GAP - 6, 1.6)}>
+							<g class="wand">
+								<path class="wand-stick" d={WAND.stick} />
+								<path class="wand-tip" d={WAND.tip} />
+								<path class="poof" d={WAND.star} />
+							</g>
+						</g>
+					{/if}
+				</g>
+
+				{#if planted}
+					<g transform="translate({flag.x + depth.x / 2} {flag.y - depth.y / 2})">
+						<g
+							class="flag"
+							data-reward={sceneId === undefined ? true : undefined}
+							data-reward-variant={sceneId === undefined ? 0 : undefined}
+						>
+							<path class="metal" d={FLAG.pole} />
+							<path class="shade" d={FLAG.poleShade} />
+							<path class="cloth" d={FLAG.cloth} />
+							<path class="shade" d={FLAG.fold} />
+							<path class="shine" d={FLAG.light} />
+							<path class="gold" d={FLAG.star} />
+							<path class="fine" d={FLAG.star} />
+							<path class="line" d={FLAG.cloth} />
+							<path class="fine" d={FLAG.pole} />
+							<path class="gold" d={FLAG.knob} />
+							<path class="shine" d={FLAG.knobLight} />
+							<path class="line" d={FLAG.knob} />
 						</g>
 					</g>
 				{/if}
 			</g>
-
-			{#if sceneId === 'dino-stomp'}
-				<g transform="translate({depth.x / 2} {-size.height - depth.y / 2})">
-					<g class="dino">
-						<StoryDino
-							x={-STOMPER.size / 2}
-							y={-STOMPER.size * STOMPER.feet}
-							size={STOMPER.size}
-							mood="happy"
-						/>
-					</g>
-				</g>
-			{/if}
-
-			{#if sceneId === 'hat-bow'}
-				<g transform={placed(top.x, top.y)}>
-					<g class="hat">
-						<path class="hat-felt" d={TOP_HAT.crown} />
-						<path class="hat-band" d={TOP_HAT.band} />
-						<path class="shine" d={TOP_HAT.light} />
-						<path class="line" d={TOP_HAT.crown} />
-						<path class="hat-felt" d={TOP_HAT.brim} />
-						<path class="line" d={TOP_HAT.brim} />
-					</g>
-				</g>
-			{/if}
-
-			{#if sceneId === 'bird-visit'}
-				<g transform={placed(top.x, top.y, 1.5)}>
-					<g class="visitor">
-						<path class="thin-line" d={BIRD.legs} />
-						<path class="bird-wing" d={BIRD.tail} />
-						<path class="line" d={BIRD.tail} />
-						<path class="bird-body" d={BIRD.body} />
-						<path class="line" d={BIRD.body} />
-						<path class="bird-body" d={BIRD.head} />
-						<path class="line" d={BIRD.head} />
-						<path class="beak" d={BIRD.beak} />
-						<path class="thin-line" d={BIRD.beak} />
-						<path class="bird-wing" d={BIRD.wing} />
-						<path class="line" d={BIRD.wing} />
-						<path class="eye" d={BIRD.eye} />
-					</g>
-				</g>
-			{/if}
-
-			{#if sceneId === 'wand-poof'}
-				{#each POOF as star (star.x)}
-					<path
-						class="poof"
-						d={twinkle(
-							top.x + star.x * size.width,
-							-star.y * size.height - HOVER_GAP / 2,
-							star.size
-						)}
-					/>
-				{/each}
-				<g transform={placed(size.width / 2 + 6, top.y - HOVER_GAP - 6, 1.6)}>
-					<g class="wand">
-						<path class="wand-stick" d={WAND.stick} />
-						<path class="wand-tip" d={WAND.tip} />
-						<path class="poof" d={WAND.star} />
-					</g>
-				</g>
-			{/if}
 		</g>
-
-		{#if planted}
-			<g transform="translate({flag.x + depth.x / 2} {flag.y - depth.y / 2})">
-				<g
-					class="flag"
-					data-reward={sceneId === undefined ? true : undefined}
-					data-reward-variant={sceneId === undefined ? 0 : undefined}
-				>
-					<path class="metal" d={FLAG.pole} />
-					<path class="shade" d={FLAG.poleShade} />
-					<path class="cloth" d={FLAG.cloth} />
-					<path class="shade" d={FLAG.fold} />
-					<path class="shine" d={FLAG.light} />
-					<path class="gold" d={FLAG.star} />
-					<path class="fine" d={FLAG.star} />
-					<path class="line" d={FLAG.cloth} />
-					<path class="fine" d={FLAG.pole} />
-					<path class="gold" d={FLAG.knob} />
-					<path class="shine" d={FLAG.knobLight} />
-					<path class="line" d={FLAG.knob} />
-				</g>
-			</g>
-		{/if}
 	</g>
 
 	<!-- The trolley, its cable and its hook: they hold the block until the group is typed. -->
-	<path class="cable" d={cablePath(hookX, CRANE.trolley + 3, hookY + 0.5)} />
-	<path class="metal" d={trolleyPath(hookX)} />
-	<path class="line" d={trolleyPath(hookX)} />
-	<path class="crane" d={hookBlockPath(hookX, hookY)} />
-	<path class="shade" d={`M ${hookX + 1} ${hookY + 0.6} h 3 v 4.8 h -3 z`} />
-	<path class="line" d={hookBlockPath(hookX, hookY)} />
-	<path class="hook-under" d={hookPath(hookX, hookY)} />
-	<path class="hook" d={hookPath(hookX, hookY)} />
-	{#if !rewarded}
-		<path
-			class="sling"
-			d="M {hookX - slingSpread} {topMiddle} L {hookX} {hookY + HOOK_REACH - 1} L {hookX +
-				slingSpread} {topMiddle}"
-		/>
-	{:else if magnetOn}
-		<g transform={placed(hookX, topMiddle - 1)}>
-			<path class="magnet" d={MAGNET.body} />
-			<path class="shade" d={MAGNET.shade} />
-			<path class="shine" d={MAGNET.light} />
-			<path class="metal" d={MAGNET.poles} />
-			<path class="line" d={MAGNET.body} />
-			<path class="thin-line" d={MAGNET.shackle} />
-		</g>
+	{#if !over}
+		<path class="cable" d={cablePath(hookX, CRANE.trolley + 3, hookY + 0.5)} />
+		<path class="metal" d={trolleyPath(hookX)} />
+		<path class="line" d={trolleyPath(hookX)} />
+		<path class="crane" d={hookBlockPath(hookX, hookY)} />
+		<path class="shade" d={`M ${hookX + 1} ${hookY + 0.6} h 3 v 4.8 h -3 z`} />
+		<path class="line" d={hookBlockPath(hookX, hookY)} />
+		<path class="hook-under" d={hookPath(hookX, hookY)} />
+		<path class="hook" d={hookPath(hookX, hookY)} />
+		{#if !rewarded}
+			<path
+				class="sling"
+				d="M {hookX - slingSpread} {topMiddle} L {hookX} {hookY + HOOK_REACH - 1} L {hookX +
+					slingSpread} {topMiddle}"
+			/>
+		{:else if magnetOn}
+			<g transform={placed(hookX, topMiddle - 1)}>
+				<path class="magnet" d={MAGNET.body} />
+				<path class="shade" d={MAGNET.shade} />
+				<path class="shine" d={MAGNET.light} />
+				<path class="metal" d={MAGNET.poles} />
+				<path class="line" d={MAGNET.body} />
+				<path class="thin-line" d={MAGNET.shackle} />
+			</g>
+		{/if}
 	{/if}
 </svg>
 
 <style>
+	/* One steps back: the tower was close, it is now whole, its flag on top. */
+	.tower[data-far] {
+		transform-box: view-box;
+		transform-origin: 50% 85%;
+		animation-name: step-back;
+		animation-duration: var(--dd-duration-reward);
+		animation-timing-function: var(--dd-easing-standard);
+		animation-fill-mode: both;
+	}
+
+	.scene[data-still] .tower {
+		animation-name: none;
+	}
+
+	@keyframes step-back {
+		0% {
+			scale: 1.7;
+		}
+
+		100% {
+			scale: 1;
+		}
+	}
+
+	.poof-star {
+		fill: var(--dd-color-star-fill);
+	}
+
 	.scene {
 		--dd-tower-gap: var(--dd-space-md);
 

@@ -746,6 +746,7 @@
 
 	.game[data-finale][data-arrangement='wide'] {
 		--dd-size-scene-fit: var(--dd-size-scene-fit-finale);
+		--dd-size-text-zone-min: var(--dd-size-finale-text-min);
 	}
 
 	.top {
@@ -1019,6 +1020,7 @@
 	}
 
 	.finale :global(h2) {
+		text-wrap: balance;
 		font-size: var(--dd-font-size-2xl);
 		line-height: var(--dd-line-height-tight);
 	}

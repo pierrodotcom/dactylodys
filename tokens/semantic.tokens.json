@@ -2637,6 +2637,10 @@
 			"$description": "Widest scene of a game beside its text, after the height of the screen: the scenes are at most 1.85 times as wide as tall, and the rest of the game takes about 23rem; `scene-max` from 600 to 770 pixels, larger on a tall screen (E-03, E-20).",
 			"$value": "min({size.scene-grow-max}, clamp({size.scene-min}, calc((100dvh - 23rem) * 1.75), max({size.scene-max}, calc((100dvh - 34rem) * 1.85))))"
 		},
+		"finale-text-min": {
+			"$description": "Narrowest column of words beside the final picture of a game: a title, a sentence, a button (V-06).",
+			"$value": "20rem"
+		},
 		"scene-fit-finale": {
 			"$description": "Widest final picture of a game beside its text: the keyboard is gone, the picture takes the height it leaves (V-06).",
 			"$value": "min({size.scene-grow-max}, max({size.scene-min}, calc((100dvh - 9rem) * 1.75)))"
