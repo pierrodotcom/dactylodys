@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { QuestionBank } from '$lib/engine/progression/types';
 import { QUESTIONS, REACTIONS } from '$lib/games/dialogue/texts';
 import { m } from '$lib/paraglide/messages.js';
-import { SPOKEN_MESSAGE_GROUPS, questionTexts, spokenKeys, spokenMessages } from './voice-messages';
+import { parseJourney } from '$lib/engine/journey/definition';
+import {
+	SPOKEN_MESSAGE_GROUPS,
+	journeyTexts,
+	questionTexts,
+	spokenKeys,
+	spokenMessages
+} from './voice-messages';
 
 const messages = JSON.parse(readFileSync('messages/fr.json', 'utf8')) as Record<string, string>;
 /** The messages as the screens show them: the functions compiled from the same file. */
@@ -33,15 +40,19 @@ describe('spokenMessages', () => {
 			'game.caps-lock',
 			'game.hidden-word',
 			'play.intro',
-			'play.hideout'
+			'play.hideout',
+			'play.journey'
 		]);
 		expect(textsOf('play.result')).toContain(messages['play_result_headline_0']);
 		expect(textsOf('play.result')).toContain(messages['play_result_retry']);
 		expect(textsOf('game.caps-lock')).toEqual([messages['game_shared_caps_lock']]);
 	});
 
-	it('says that a word is about to hide', () => {
-		expect(textsOf('game.hidden-word')).toEqual([messages['game_shared_hidden_word']]);
+	it('says that a word, or several, are about to hide', () => {
+		expect(textsOf('game.hidden-word')).toEqual([
+			messages['game_shared_hidden_word'],
+			messages['game_shared_hidden_words']
+		]);
 	});
 
 	it('says the sentence of the world where a mistake is erased, shown before its lessons', () => {
@@ -96,5 +107,19 @@ describe('questionTexts', () => {
 			questions: [{ question: 'Qui ?', answers: [answer('moi', 'Toi !'), answer('lui', 'Lui !')] }]
 		} as unknown as QuestionBank;
 		expect(questionTexts(bank).map(({ text }) => text)).toEqual(['Qui ?', 'Toi !', 'Lui !']);
+	});
+});
+
+describe('journeyTexts', () => {
+	it('says the stories and the beginnings of every stop, never what the child types', () => {
+		const journey = parseJourney(
+			JSON.parse(readFileSync('content/fr/journey/azerty-decouverte.json', 'utf8'))
+		);
+		const said = journeyTexts(journey).map(({ text }) => text);
+		for (const { opening, ending, parts } of journey.stops) {
+			expect(said).toEqual(expect.arrayContaining([opening, ending]));
+			for (const { lines } of parts.copy.texts) expect(said).not.toContain(lines[0]);
+		}
+		expect(new Set(said).size).toBe(said.length);
 	});
 });

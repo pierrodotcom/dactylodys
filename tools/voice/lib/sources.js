@@ -35,7 +35,7 @@ export function readJson(path) {
 export async function readVoiceTexts(locale) {
 	const { lookReminders, voiceLocale, voiceTexts } =
 		await import('../../../src/lib/audio/voice-texts.ts');
-	const { questionTexts, spokenMessages } =
+	const { journeyTexts, questionTexts, spokenMessages } =
 		await import('../../../src/lib/audio/voice-messages.ts');
 	// The reminders and the messages said by the games are listed by the page too: without them,
 	// --prune would delete their clips.
@@ -50,7 +50,12 @@ export async function readVoiceTexts(locale) {
 		const asked = source.questions
 			? questionTexts(readJson(join(REPO_ROOT, source.questions)))
 			: [];
-		for (const text of voiceTexts(progression, story, reminders, [...spoken, ...asked])) {
+		const travelled = source.journey ? journeyTexts(readJson(join(REPO_ROOT, source.journey))) : [];
+		for (const text of voiceTexts(progression, story, reminders, [
+			...spoken,
+			...asked,
+			...travelled
+		])) {
 			if (!texts.has(text.key)) texts.set(text.key, text);
 		}
 	}

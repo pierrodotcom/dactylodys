@@ -63,6 +63,10 @@
 		"keys-bottom-row": ["shelf", "desk", "chest", "window"],
 		"keys-accents": ["shelf", "desk", "chest", "window"],
 		"keys-punctuation": ["shelf", "desk", "chest", "window"],
-		"keys-digits": ["shelf", "desk", "chest", "window"]
+		"keys-digits": ["shelf", "desk", "chest", "window"],
+		"souvenir-lighthouse": ["shelf", "desk", "chest", "window"],
+		"souvenir-pot": ["shelf", "desk", "chest", "window"],
+		"souvenir-snow-globe": ["shelf", "desk", "chest", "window"],
+		"souvenir-telescope": ["shelf", "desk", "chest", "window"]
 	}
 }

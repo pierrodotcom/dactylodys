@@ -2,6 +2,8 @@ import { AMBIENCE_IDS } from '../audio/ambience';
 import { parseGhostRun } from '../engine/ghost/ghost';
 import type { GhostRun } from '../engine/ghost/types';
 import { toGraphemes } from '../engine/graphemes';
+import { emptyJourney, PART_KINDS } from '../engine/journey/state';
+import type { JourneyCopy, JourneyState, StopVisit } from '../engine/journey/types';
 import { AGE_BANDS } from '../engine/progression/banks';
 import { emptyProgress } from '../engine/progression/progress';
 import type {
@@ -86,7 +88,7 @@ const AMBIENCES = ['none', ...AMBIENCE_IDS] as const satisfies readonly Ambience
 const STAR_COUNTS = [0, 1, 2, 3] as const satisfies readonly StarCount[];
 
 /** Version of the profiles this code writes; older ones go through `migrations.ts` first. */
-export const PROFILE_SCHEMA_VERSION = 22;
+export const PROFILE_SCHEMA_VERSION = 23;
 /** Bounds of a nickname, in graphemes. */
 export const MIN_NAME_LENGTH = 1;
 export const MAX_NAME_LENGTH = 20;
@@ -120,7 +122,8 @@ const PROFILE_KEYS = [
 	'keptOpenLessonIds',
 	'setAsideLessonIds',
 	'hideout',
-	'charDays'
+	'charDays',
+	'journey'
 ] as const satisfies readonly (keyof Profile)[];
 const CHAR_DAY_KEYS = ['day', 'attempts', 'errors'] as const satisfies readonly (keyof CharDay)[];
 const SESSION_KEYS = [
@@ -186,6 +189,23 @@ const HELP_QUEST_KEYS = [
 	'char',
 	'lessonPlays'
 ] as const satisfies readonly (keyof HelpQuestRecord)[];
+const JOURNEY_KEYS = [
+	'visits',
+	'seenIds',
+	'copies'
+] as const satisfies readonly (keyof JourneyState)[];
+const VISIT_KEYS = [
+	'stopId',
+	'done',
+	'gameIds',
+	'timesFinished'
+] as const satisfies readonly (keyof StopVisit)[];
+const JOURNEY_COPY_KEYS = [
+	'textId',
+	'finishedAt',
+	'correctCharsPerMinute',
+	'accuracy'
+] as const satisfies readonly (keyof JourneyCopy)[];
 const UNNAMED = '';
 
 export interface NewProfileInput {
@@ -270,7 +290,8 @@ export function createProfile(input: NewProfileInput): Profile {
 		keptOpenLessonIds: [],
 		setAsideLessonIds: [],
 		hideout: {},
-		charDays: {}
+		charDays: {},
+		journey: emptyJourney()
 	};
 }
 
@@ -348,6 +369,10 @@ export function withOpenedWorld(profile: Profile, worldId: string): Profile {
  */
 export function withHideout(profile: Profile, hideout: Readonly<Record<string, string>>): Profile {
 	return { ...profile, hideout: parseRecordOf(hideout, 'hideout', expectIdentifier) };
+}
+
+export function withJourney(profile: Profile, journey: JourneyState): Profile {
+	return { ...profile, journey };
 }
 
 /** The words given by the adult, in place of the previous ones; an empty list removes them. */
@@ -715,6 +740,57 @@ function parseUniqueIdentifiers(data: unknown, path: string): string[] {
 	return ids;
 }
 
+function parseVisit(data: unknown, path: string): StopVisit {
+	const record = expectRecord(data, path);
+	expectExactKeys(record, VISIT_KEYS, path);
+	const done = expectArray(record['done'], `${path}.done`).map((kind, index) =>
+		expectOneOf(kind, PART_KINDS, `${path}.done[${index}]`)
+	);
+	if (new Set(done).size !== done.length) fail(`${path}.done`, 'expected each part once');
+	return {
+		stopId: expectIdentifier(record['stopId'], `${path}.stopId`),
+		done,
+		gameIds: parseUniqueIdentifiers(record['gameIds'], `${path}.gameIds`),
+		timesFinished: expectCount(record['timesFinished'], `${path}.timesFinished`)
+	};
+}
+
+function parseJourneyCopy(data: unknown, path: string): JourneyCopy {
+	const record = expectRecord(data, path);
+	expectExactKeys(record, JOURNEY_COPY_KEYS, path);
+	const finishedAt = record['finishedAt'];
+	if (!isTimestamp(finishedAt)) fail(`${path}.finishedAt`, 'expected a timestamp');
+	return {
+		textId: expectIdentifier(record['textId'], `${path}.textId`),
+		finishedAt,
+		correctCharsPerMinute: expectFiniteNumber(
+			record['correctCharsPerMinute'],
+			`${path}.correctCharsPerMinute`,
+			0,
+			Number.MAX_VALUE
+		),
+		accuracy: expectFiniteNumber(record['accuracy'], `${path}.accuracy`, 0, MAX_ACCURACY)
+	};
+}
+
+function parseJourneyState(data: unknown, path: string): JourneyState {
+	const record = expectRecord(data, path);
+	expectExactKeys(record, JOURNEY_KEYS, path);
+	const visits = expectArray(record['visits'], `${path}.visits`).map((raw, index) =>
+		parseVisit(raw, `${path}.visits[${index}]`)
+	);
+	if (new Set(visits.map(({ stopId }) => stopId)).size !== visits.length) {
+		fail(`${path}.visits`, 'expected each stop once');
+	}
+	return {
+		visits,
+		seenIds: parseUniqueIdentifiers(record['seenIds'], `${path}.seenIds`),
+		copies: expectArray(record['copies'], `${path}.copies`).map((raw, index) =>
+			parseJourneyCopy(raw, `${path}.copies[${index}]`)
+		)
+	};
+}
+
 /** Strict, and only for the current version: stored data goes through `readProfile` instead. */
 export function parseProfile(data: unknown): Profile {
 	const root = expectRecord(data, 'profile');
@@ -772,6 +848,7 @@ export function parseProfile(data: unknown): Profile {
 			'profile.setAsideLessonIds'
 		),
 		hideout: parseRecordOf(root['hideout'], 'profile.hideout', expectIdentifier),
-		charDays: parseRecordOf(root['charDays'], 'profile.charDays', parseCharDays)
+		charDays: parseRecordOf(root['charDays'], 'profile.charDays', parseCharDays),
+		journey: parseJourneyState(root['journey'], 'profile.journey')
 	};
 }

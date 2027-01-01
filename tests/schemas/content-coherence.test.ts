@@ -58,7 +58,9 @@ const CONDITION_KINDS = [
 	'world-passed',
 	'world-stars',
 	'chars-mastered',
-	'tour-mastered'
+	'tour-mastered',
+	// The keepsake of a stop told to its end, in as many days as the child likes.
+	'stop-finished'
 ];
 const MIN_USABLE_WORDS = 8;
 const MIN_USABLE_PHRASES = 6;

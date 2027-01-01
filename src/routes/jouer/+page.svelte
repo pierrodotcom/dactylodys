@@ -16,6 +16,7 @@
 	import {
 		findLesson,
 		freshChars,
+		learnedChars,
 		lessonIds,
 		lessonNumber
 	} from '$lib/engine/progression/definition';
@@ -28,6 +29,8 @@
 	import { withHiddenWords } from '$lib/engine/progression/hidden-words';
 	import { keyNeighbors } from '$lib/engine/progression/repair';
 	import { wordLimits } from '$lib/engine/progression/word-limits';
+	import { isJourneyOpen, lastLessonId } from '$lib/engine/journey/opening';
+	import { withReturn } from '$lib/engine/journey/state';
 	import { isNoteOfferedAfter, isNoteOpen } from '$lib/engine/free-note';
 	import { generateFreeExercise } from '$lib/engine/free-practice/exercise';
 	import type { ErrorPolicy } from '$lib/engine/types';
@@ -50,6 +53,7 @@
 	} from '$lib/engine/progression/types';
 	import { providePauseRequests } from '$lib/games/shared/pause-request';
 	import type { GameDefinition, GameGuide, GameOutcome, GameProps } from '$lib/games/types';
+	import { findUnproducible } from '$lib/keyboard/layout';
 	import type { LayoutId } from '$lib/keyboard/layout-ids';
 	import type { KeyCode } from '$lib/keyboard/types';
 	import { m } from '$lib/paraglide/messages.js';
@@ -64,6 +68,7 @@
 		updateSettings,
 		withCompanion,
 		withGamePlayed,
+		withJourney,
 		withLastGame
 	} from '$lib/state/profile';
 	import { isFirstOfDay, sessionPaces, utcOffsetAt, withPracticeDay } from '$lib/state/journal';
@@ -110,7 +115,8 @@
 	} from './companion';
 	import { belongingRules, HIDEOUT_RULES } from './hideout';
 	import { progressionFor } from './content';
-	import { INITIAL_SCREEN, transition, type FlowEvent, type Screen } from './flow';
+	import { INITIAL_SCREEN, transition, type FlowEvent, type Screen, type StopFace } from './flow';
+	import { recordJourneyPart, type JourneyGame, type JourneyRun } from './journey';
 	import {
 		FREE_PRACTICE_RULES,
 		freePracticeWorld,
@@ -168,7 +174,9 @@
 		'break',
 		'help-done',
 		'free-intro',
-		'free-done'
+		'free-done',
+		'journey',
+		'journey-stop'
 	]);
 	/** Moment left to the first screen to be drawn, before the others are fetched. */
 	const LATER_DELAY_TOKEN = '--dd-duration-base';
@@ -238,6 +246,13 @@
 	let helpDone = $state.raw<HelpDoneView | null>(null);
 	/** The end of a free practice: the same as the thanks of a help quest. */
 	let freeDone = $state.raw<HelpDoneView | null>(null);
+	/** The part of a stop being played, and what the last one brought. */
+	let journeyRun = $state.raw<JourneyGame | null>(null);
+	let journeyNews = $state.raw<{
+		readonly stopId: string;
+		readonly rewards: readonly RewardDefinition[];
+		readonly saveFailed: boolean;
+	} | null>(null);
 	/** "Later" to the name of the companion: not asked again during this visit. */
 	let nameLater = $state(false);
 	let companionSaveFailed = $state(false);
@@ -286,6 +301,32 @@
 	const freeWorld = $derived(
 		profile && progression ? freePracticeWorld(progression, profile) : undefined
 	);
+
+	/** The last lesson on the way: the journey keeps its keys, its helps and its rhythm. */
+	const journeyLessonId = $derived(progression ? (lastLessonId(progression) ?? '') : '');
+	const journeyOpen = $derived(
+		profile !== null &&
+			progression !== undefined &&
+			isJourneyOpen(progression, profile.progress, profile.setAsideLessonIds, profile.journey)
+	);
+	/** What a stop of the journey asks this child: the keys it knows and types, and its own pace. */
+	const journeyChild = $derived.by(() => {
+		if (!profile || !progression || !assets) return null;
+		const typed = assets.charIndex;
+		return {
+			progress: profile.progress,
+			chars: new Set(
+				learnedChars(progression, journeyLessonId).filter(
+					(char) => findUnproducible(typed, char).length === 0
+				)
+			),
+			ageBand: profile.settings.ageBand,
+			paces: [
+				...sessionPaces(profile.sessions),
+				...profile.journey.copies.map((copy) => copy.correctCharsPerMinute)
+			]
+		};
+	});
 
 	const noteOpen = $derived.by(() => {
 		const current = profile;
@@ -356,7 +397,8 @@
 		screen.name === 'map' ||
 			screen.name === 'intro' ||
 			screen.name === 'result' ||
-			screen.name === 'free-intro'
+			screen.name === 'free-intro' ||
+			screen.name === 'journey-stop'
 	);
 	const choosing = $derived(screen.name === 'map' || screen.name === 'players');
 	$effect(() => {
@@ -439,6 +481,12 @@
 			case 'back-to-map':
 				leaveStoryUntold();
 				go({ type: 'back-to-map' });
+				break;
+			case 'back-to-journey':
+				go({ type: 'back-to-journey' });
+				break;
+			case 'back-to-stop':
+				go({ type: 'back-to-stop' });
 				break;
 			case 'pause-game':
 				pauseGame?.();
@@ -754,7 +802,12 @@
 	}
 
 	function isGame(current: Screen): boolean {
-		return current.name === 'game' || current.name === 'help-game' || current.name === 'free-game';
+		return (
+			current.name === 'game' ||
+			current.name === 'help-game' ||
+			current.name === 'free-game' ||
+			current.name === 'journey-game'
+		);
 	}
 
 	function openCompanion() {
@@ -1235,7 +1288,66 @@
 		if (!stored && freeDone) freeDone = { ...freeDone, saveFailed: true };
 	}
 
-	/** The last reward of a help quest or of a free practice is over: the child is thanked. */
+	function openJourney() {
+		journeyNews = null;
+		go({ type: 'open-journey' });
+	}
+
+	function openStop(stop: StopFace) {
+		gameLoadFailed = false;
+		journeyNews = null;
+		go({ type: 'open-stop', stop });
+	}
+
+	/** A part of a stop, in the game it names: no lesson, no stars, no ghost. */
+	async function playJourney(run: JourneyGame) {
+		if (!profile || !progression) return;
+		const definition = findGame(run.gameId);
+		if (!definition) return;
+		const loaded = await loadGame(definition, progression);
+		if (loaded === 'given-up' || loaded === 'failed') return;
+		journeyRun = run;
+		journeyNews = null;
+		exercise = run.exercise;
+		raceGhost = null;
+		openGame(profile);
+		go({ type: 'start' });
+	}
+
+	/** The part is kept at once, whatever its result; the third one brings the keepsake of the stop. */
+	async function keepJourney(run: JourneyRun, outcome: GameOutcome | null) {
+		if (!profile || !progression) return;
+		keptPlay = outcome;
+		const finishedAt = Date.now();
+		const source = progression;
+		const rewards = catalogue;
+		const play =
+			outcome === null
+				? null
+				: {
+						metrics: outcome.metrics,
+						gameId: activeGameId,
+						finishedAt,
+						utcOffsetMinutes: utcOffsetAt(finishedAt)
+					};
+		const done = (current: Profile) => recordJourneyPart(current, source, rewards, run, play);
+		const stopId = run.stop.id;
+		journeyNews = { stopId, rewards: done(profile).announced, saveFailed: false };
+		const stored = await commit((current) => done(current).profile);
+		if (!stored && journeyNews) journeyNews = { ...journeyNews, saveFailed: true };
+	}
+
+	function keepWriting(run: JourneyRun) {
+		void keepJourney(run, null);
+		go({ type: 'back-to-stop' });
+	}
+
+	function returnToStop(stopId: string) {
+		journeyNews = null;
+		void commit((current) => withJourney(current, withReturn(current.journey, stopId)));
+	}
+
+	/** The last reward of a help quest, of a free practice or of a part of a stop is over. */
 	function showThanks() {
 		stopGameClock();
 		go({ type: 'completed' });
@@ -1292,7 +1404,11 @@
 					errorPolicy
 				),
 				idlePauseMs: PLAY_RULES.idlePauseMs,
-				rewardRhythm: rewardRhythmFor(PLAY_RULES, progression, exercise.lessonId)
+				rewardRhythm: rewardRhythmFor(
+					PLAY_RULES,
+					progression,
+					journeyRun?.exercise === exercise ? journeyLessonId : exercise.lessonId
+				)
 			}}
 			{sounds}
 			playCount={playsOf(current, activeGameId)}
@@ -1411,6 +1527,7 @@
 				onstory={story ? () => go({ type: 'open-story-so-far' }) : undefined}
 				onfree={freeWords.length > 0 && freeWorld ? openFree : undefined}
 				onnote={noteOpen ? openNote : undefined}
+				onjourney={journeyOpen ? openJourney : undefined}
 				onchangeplayer={changePlayer}
 				tourPrizes={tourPrizes(catalogue, owned)}
 				pictures={openingArts(story)}
@@ -1634,6 +1751,66 @@
 			{:else}
 				{@render notYet()}
 			{/if}
+		{:else if screen.name === 'journey'}
+			{@const Later = LATER_SCREENS['journey'].current}
+			{#if Later}
+				<Later
+					journey={profile.journey}
+					{catalogue}
+					{owned}
+					{voice}
+					onopen={openStop}
+					onback={() => go({ type: 'back-to-map' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
+		{:else if screen.name === 'journey-stop' && journeyChild}
+			{@const stop = screen.stop}
+			{@const brought = journeyNews?.stopId === stop.id ? journeyNews : null}
+			{@const Later = LATER_SCREENS['journey-stop'].current}
+			{#if Later}
+				<Later
+					{stop}
+					journey={profile.journey}
+					{progression}
+					child={journeyChild}
+					hiddenWords={profile.settings.hiddenWords}
+					{catalogue}
+					{owned}
+					{voice}
+					saveFailed={brought?.saveFailed ?? false}
+					loadFailed={gameLoadFailed}
+					busy={gameLoading}
+					onplay={(run) => void playJourney(run)}
+					onwrite={() => go({ type: 'open-writing' })}
+					onreturn={() => returnToStop(stop.id)}
+					onback={() => go({ type: 'back-to-journey' })}
+				>
+					{#snippet news()}
+						{#if brought && brought.rewards.length > 0}
+							{@render rewardNews(brought.rewards, false)}
+						{/if}
+					{/snippet}
+				</Later>
+			{:else}
+				{@render notYet()}
+			{/if}
+		{:else if screen.name === 'journey-write' && journeyChild}
+			{@const Later = LATER_SCREENS['journey-write'].current}
+			{#if Later}
+				<Later
+					stop={screen.stop}
+					journey={profile.journey}
+					{progression}
+					child={journeyChild}
+					{voice}
+					ondone={keepWriting}
+					onback={() => go({ type: 'back-to-stop' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
 		{:else if screen.name === 'free-intro' && freeWorld}
 			{@const Later = LATER_SCREENS['free-intro'].current}
 			{#if Later}
@@ -1686,6 +1863,19 @@
 						settingsOver,
 						fadedFor(gameProfile, lessonId),
 						errorPolicyFor(profile.settings.errorPolicy, progression, lessonId)
+					)}
+				</div>
+			{:else if shown.name === 'journey-game' && journeyRun}
+				{@const run = journeyRun}
+				<div hidden={settingsOver}>
+					{@render playing(
+						gameProfile,
+						{ ...guideFor(gameProfile, journeyLessonId), freshChars: [] },
+						(outcome) => void keepJourney(run, outcome),
+						showThanks,
+						settingsOver,
+						fadedFor(gameProfile, journeyLessonId),
+						errorPolicyFor(profile.settings.errorPolicy, progression, journeyLessonId)
 					)}
 				</div>
 			{:else if shown.name === 'help-game' && helpRun}

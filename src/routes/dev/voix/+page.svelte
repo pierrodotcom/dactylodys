@@ -83,7 +83,8 @@
 		'game.caps-lock': m.dev_voix_message_caps_lock,
 		'game.hidden-word': m.dev_voix_message_hidden_word,
 		'play.intro': m.dev_voix_message_intro,
-		'play.hideout': m.dev_voix_message_hideout
+		'play.hideout': m.dev_voix_message_hideout,
+		'play.journey': m.dev_voix_message_journey
 	};
 	const titles = new Map([
 		...progression.worlds.flatMap((world): [string, string][] => [

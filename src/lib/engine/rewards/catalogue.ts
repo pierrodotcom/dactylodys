@@ -145,10 +145,16 @@ function parseCondition(value: unknown, language: string, path: string): RewardC
 				kind: 'tour-mastered',
 				lessonId: expectId(record['lessonId'], 'lesson', language, `${path}.lessonId`)
 			};
+		case 'stop-finished':
+			rejectUnknown(record, ['kind', 'stopId'], path);
+			return {
+				kind: 'stop-finished',
+				stopId: expectId(record['stopId'], 'stop', language, `${path}.stopId`)
+			};
 		default:
 			return fail(
 				`${path}.kind`,
-				'expected one of: lesson-passed, lesson-stars, world-passed, world-stars, chars-mastered, tour-mastered'
+				'expected one of: lesson-passed, lesson-stars, world-passed, world-stars, chars-mastered, tour-mastered, stop-finished'
 			);
 	}
 }
@@ -253,6 +259,9 @@ function conditionProblems(
 	taught: ReadonlySet<string>
 ): string[] {
 	switch (condition.kind) {
+		// The stops are in the journey, not in the progression: checked with it.
+		case 'stop-finished':
+			return [];
 		case 'lesson-passed':
 		case 'lesson-stars':
 			return findLesson(progression, condition.lessonId) === undefined

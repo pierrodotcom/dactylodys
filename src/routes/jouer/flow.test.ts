@@ -257,6 +257,28 @@ describe('screen automaton', () => {
 		expect(transition(note, { type: 'back-to-map' })).toEqual({ name: 'map' });
 	});
 
+	it('visits a stop of the journey: a part played or written leads back to the stop', () => {
+		const stop = { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' };
+		const at = { name: 'journey-stop', stop } as const;
+		expect(run([{ type: 'open-journey' }, { type: 'open-stop', stop }], { name: 'map' })).toEqual(
+			at
+		);
+		const game = transition(at, { type: 'start' });
+		expect(game).toEqual({ name: 'journey-game', stop });
+		expect(transition(game, { type: 'quit' })).toEqual(at);
+		expect(transition(game, { type: 'completed' })).toEqual(at);
+		const settings = transition(game, { type: 'open-settings' });
+		expect(transition(settings, { type: 'close-settings' })).toEqual(game);
+		const writing = transition(at, { type: 'open-writing' });
+		expect(writing).toEqual({ name: 'journey-write', stop });
+		expect(transition(writing, { type: 'open-settings' })).toBe(writing);
+		expect(transition(writing, { type: 'back-to-stop' })).toEqual(at);
+		const list = transition(at, { type: 'back-to-journey' });
+		expect(list).toEqual({ name: 'journey' });
+		expect(transition(list, { type: 'back-to-map' })).toEqual({ name: 'map' });
+		expect(transition({ name: 'break' }, { type: 'open-journey' })).toEqual({ name: 'break' });
+	});
+
 	it('plays the free practice from the map, through the choice of a game, up to its end', () => {
 		const choice = transition({ name: 'map' }, { type: 'open-free' });
 		expect(choice).toEqual({ name: 'free-intro' });

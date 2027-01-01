@@ -2,6 +2,7 @@
  * Where the drawings of the companion go (lot R2). Coordinates are those of the companion, a
  * 120 × 120 view box; a hand item is drawn around its grip, the point (0, 0) held in the hand.
  */
+import type { SouvenirSign } from './souvenirs';
 import type { RewardDefinition } from '$lib/engine/rewards/types';
 import type { Frame } from './geometry';
 
@@ -142,9 +143,14 @@ export type TrophyArt =
 	| {
 			readonly kind: 'key';
 			readonly sign: 'top-row' | 'home-row' | 'bottom-row' | 'accents' | 'punctuation' | 'digits';
-	  };
+	  }
+	/** The keepsake of a stop of « Le grand voyage ». */
+	| { readonly kind: 'souvenir'; readonly sign: SouvenirSign };
 
-/** One drawing per `artId` of a trophy: a medal or a stamp with the symbol of its world, or a key. */
+/**
+ * One drawing per `artId` of a trophy: a medal or a stamp with the symbol of its world, a key, or
+ * the keepsake of a stop.
+ */
 export const TROPHY_ARTS: Readonly<Record<string, TrophyArt>> = {
 	'medal-dinosaurs': { kind: 'medal', world: 'dinosaurs' },
 	'medal-kitchen': { kind: 'medal', world: 'kitchen' },
@@ -162,7 +168,11 @@ export const TROPHY_ARTS: Readonly<Record<string, TrophyArt>> = {
 	'keys-bottom-row': { kind: 'key', sign: 'bottom-row' },
 	'keys-accents': { kind: 'key', sign: 'accents' },
 	'keys-punctuation': { kind: 'key', sign: 'punctuation' },
-	'keys-digits': { kind: 'key', sign: 'digits' }
+	'keys-digits': { kind: 'key', sign: 'digits' },
+	'souvenir-lighthouse': { kind: 'souvenir', sign: 'lighthouse' },
+	'souvenir-pot': { kind: 'souvenir', sign: 'pot' },
+	'souvenir-snow-globe': { kind: 'souvenir', sign: 'snow-globe' },
+	'souvenir-telescope': { kind: 'souvenir', sign: 'telescope' }
 };
 
 /** How many keys a trophy of a row shows, so that the three rows differ at a glance. */

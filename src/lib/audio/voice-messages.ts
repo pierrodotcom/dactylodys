@@ -1,4 +1,5 @@
 import type { QuestionBank } from '../engine/progression/types';
+import type { JourneyDefinition } from '../engine/journey/types';
 import type { VoiceReminder } from './voice-texts';
 
 /*
@@ -24,7 +25,8 @@ export type SpokenMessageGroupId =
 	| 'game.caps-lock'
 	| 'game.hidden-word'
 	| 'play.intro'
-	| 'play.hideout';
+	| 'play.hideout'
+	| 'play.journey';
 
 export interface SpokenMessageGroup {
 	readonly id: SpokenMessageGroupId;
@@ -72,9 +74,10 @@ export const SPOKEN_MESSAGE_GROUPS: readonly SpokenMessageGroup[] = [
 		]
 	},
 	{ id: 'game.caps-lock', keys: ['game_shared_caps_lock'] },
-	{ id: 'game.hidden-word', keys: ['game_shared_hidden_word'] },
+	{ id: 'game.hidden-word', keys: ['game_shared_hidden_word', 'game_shared_hidden_words'] },
 	{ id: 'play.intro', keys: ['play_intro_erasing'] },
-	{ id: 'play.hideout', keys: ['play_hideout_hint'] }
+	{ id: 'play.hideout', keys: ['play_hideout_hint'] },
+	{ id: 'play.journey', keys: ['play_journey_intro', 'play_journey_choose'] }
 ];
 
 const PARAMETER = /\{\w+\}/;
@@ -114,11 +117,29 @@ export function spokenMessages(messages: Readonly<Record<string, unknown>>): Voi
 const QUESTIONS_ID: SpokenMessageGroupId = 'game.dialogue';
 
 /** What Floup says around the answers the child picks: each question, then what he says of each answer. */
-export function questionTexts(bank: QuestionBank): VoiceReminder[] {
+export function questionTexts(bank: Pick<QuestionBank, 'questions'>): VoiceReminder[] {
 	return bank.questions.flatMap(({ question, answers }) =>
 		[question, ...answers.map(({ reaction }) => reaction)].map((text) => ({
 			id: QUESTIONS_ID,
 			text
 		}))
 	);
+}
+
+const JOURNEY_ID: SpokenMessageGroupId = 'play.journey';
+
+/**
+ * What the voice says of « Le grand voyage »: for each stop, its opening, the beginnings the child
+ * goes on from, the questions with what Floup says of each answer, and its ending. Nothing the
+ * child types: a copied text is read on the screen, and a text to remember is not dictated yet.
+ */
+export function journeyTexts(journey: JourneyDefinition): VoiceReminder[] {
+	return journey.stops.flatMap(({ opening, ending, parts: { write } }) => {
+		const said = (text: string): VoiceReminder => ({ id: JOURNEY_ID, text });
+		const written =
+			write.form === 'answers'
+				? write.sets.flatMap(questionTexts)
+				: write.prompts.flatMap(({ starts }) => starts.map(said));
+		return [said(opening), ...written, said(ending)];
+	});
 }

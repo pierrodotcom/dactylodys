@@ -5,7 +5,7 @@ import { worldOfLesson } from './map';
 /**
  * The theme of the world the child is in, on the screens that belong to one: before a lesson, during
  * its game, its result, a moment of its story, and a help quest, played with the keys of a lesson.
- * The other screens (the map, the settings, the companion…) keep the ground of the page (V-03).
+ * A stop of the journey has its own ground. The other screens (the map, the settings, the companion…) keep the ground of the page (V-03).
  */
 export function worldThemeOf(
 	screen: Screen,
@@ -25,6 +25,10 @@ export function worldThemeOf(
 			const moment = screen.moments[screen.index];
 			return progression.worlds.find((world) => world.id === moment?.worldId)?.themeId;
 		}
+		case 'journey-stop':
+		case 'journey-game':
+		case 'journey-write':
+			return screen.stop.themeId;
 		default:
 			return undefined;
 	}

@@ -217,7 +217,11 @@
 	const slotFree = $derived(typing && !erasing && !capsHelp && !away);
 	const canSeeAgain = $derived(recalling && slotFree);
 	const hiding = $derived(typing && recall !== undefined && view.position === 0);
-	const hidingText = m.game_shared_hidden_word();
+	/** What hides is several words, and not one: the sentences say so. */
+	const manyHide = $derived(view.group.includes(' '));
+	const hidingText = $derived(
+		manyHide ? m.game_shared_hidden_words() : m.game_shared_hidden_word()
+	);
 	const firstHiding = untrack(() =>
 		exercise.prompts?.findIndex((prompt) => prompt?.kind === 'hide')
 	);
@@ -641,7 +645,7 @@
 								}}
 								onclick={seeAgain}
 							>
-								{m.game_shared_hidden_word_again()}
+								{manyHide ? m.game_shared_hidden_words_again() : m.game_shared_hidden_word_again()}
 							</Button>
 						</span>
 					{/if}

@@ -53,6 +53,8 @@
 		onfree?: () => void;
 		/** Opens « Le petit mot libre »; absent before the world that brings it. */
 		onnote?: () => void;
+		/** « Le grand voyage », once the lessons are done; absent before. */
+		onjourney?: () => void;
 		onchangeplayer: () => void;
 		/** The stamp each grand tour gives, by lesson: announced beside the tour (`tourPrizes`). */
 		tourPrizes?: ReadonlyMap<string, TourPrize>;
@@ -71,6 +73,7 @@
 		onstory,
 		onfree,
 		onnote,
+		onjourney,
 		onchangeplayer,
 		tourPrizes = new Map(),
 		pictures = new Map()
@@ -100,6 +103,8 @@
 	);
 	/** The map scrolls to the bubble rather than to the lesson, so that the child sees the request. */
 	const asking = $derived(helpKey !== null && !helpLater);
+	/** Every lesson is passed: what the map proposes is the journey, no longer the last lesson. */
+	const travelling = $derived(onjourney !== undefined && !asking);
 
 	/** The finished worlds, folded in one line on arrival (audit E-19); never the world to play. */
 	const foldable = $derived(foldedOnArrival(layout));
@@ -153,6 +158,12 @@
 
 	onMount(() => {
 		// The bubble of a help quest keeps the focus it has; otherwise the proposed lesson takes it.
+		if (travelling) {
+			const journey = hero?.querySelector<HTMLElement>('[data-journey]');
+			journey?.focus({ preventScroll: true });
+			if (journey && !isInView(journey)) journey.scrollIntoView({ block: 'center' });
+			return;
+		}
 		if (!asking && companionId !== null) lessonButtons[companionId]?.focus({ preventScroll: true });
 	});
 
@@ -227,6 +238,9 @@
 			{#if onfree}
 				<Button variant="secondary" onclick={onfree} data-free-practice>{m.play_free_open()}</Button
 				>
+			{/if}
+			{#if onjourney}
+				<Button onclick={onjourney} data-journey>{m.play_journey_open()}</Button>
 			{/if}
 			{#if onnote}
 				<Button variant="secondary" onclick={onnote} data-free-note>{m.play_note_open()}</Button>
@@ -319,7 +333,9 @@
 									data-detour={lesson.detour || undefined}
 									data-tour={lesson.tour || undefined}
 									data-companion={lesson.id === companionId || undefined}
-									{@attach lesson.id === layout.focusId && !asking ? revealInView : undefined}
+									{@attach lesson.id === layout.focusId && !asking && !travelling
+										? revealInView
+										: undefined}
 								>
 									{#if index < world.lessons.length - 1}
 										{@render steps(lesson.side)}

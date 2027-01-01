@@ -8,6 +8,7 @@ import type {
 	ProgressState,
 	StarCount
 } from '../engine/progression/types';
+import type { JourneyState } from '../engine/journey/types';
 import type { CompanionChoice, HelpQuestRecord } from '../engine/rewards/types';
 import type { FingeringProfileId, LayoutId } from '../keyboard/layout-ids';
 
@@ -158,7 +159,7 @@ export interface CharDay {
 
 /** One child on this device. Plain JSON, never leaves the device. */
 export interface Profile {
-	readonly schemaVersion: 22;
+	readonly schemaVersion: 23;
 	readonly id: string;
 	/** Nickname chosen by the child; shown only on this device. */
 	readonly name: string;
@@ -228,6 +229,11 @@ export interface Profile {
 	 * change adds to the results of a character counts on the day it is stored (`withNewCharDays`).
 	 */
 	readonly charDays: Readonly<Record<string, readonly CharDay[]>>;
+	/**
+	 * « Le grand voyage » (version 23): the stops visited, what was met there and the pace of the texts
+	 * copied. Never what the child wrote, nor anything that tells how long ago it came.
+	 */
+	readonly journey: JourneyState;
 }
 
 /**

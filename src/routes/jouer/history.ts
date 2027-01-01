@@ -17,6 +17,8 @@ export type WayBack =
 	| 'close-companion'
 	| 'close-hideout'
 	| 'back-to-map'
+	| 'back-to-journey'
+	| 'back-to-stop'
 	/** A game is never lost to the Back button: it pauses, and the child chooses. */
 	| 'pause-game';
 
@@ -39,6 +41,7 @@ export function wayBackOf(screen: Screen): WayBack | null {
 		case 'game':
 		case 'help-game':
 		case 'free-game':
+		case 'journey-game':
 			return 'pause-game';
 		case 'intro':
 		case 'result':
@@ -49,7 +52,12 @@ export function wayBackOf(screen: Screen): WayBack | null {
 		case 'free-intro':
 		case 'free-note':
 		case 'free-done':
+		case 'journey':
 			return 'back-to-map';
+		case 'journey-stop':
+			return 'back-to-journey';
+		case 'journey-write':
+			return 'back-to-stop';
 	}
 }
 

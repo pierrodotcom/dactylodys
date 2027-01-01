@@ -120,7 +120,7 @@ test.describe(
 	() => {
 		test.use({ viewport: LAPTOP });
 
-		test('folds the map to much less than its unfolded height, the world to play open and in view', async ({
+		test('folds the map to much less than its unfolded height, the last world open, the journey in view', async ({
 			page
 		}) => {
 			await reachMapAs(page, finishedChild('Lou'));
@@ -129,14 +129,15 @@ test.describe(
 				await expectFoldedLine(page, world);
 				await expect(region(page, world).getByRole('listitem')).toHaveCount(0);
 			}
-			// The world to play has no fold: it is open, its lessons shown, its proposed lesson in view.
+			// The last world has no fold: it is open, its lessons shown.
 			await expect(worldFold(page, LAST_WORLD.id)).toHaveCount(0);
 			// Everything is passed: no world is said to be under way any more (audit V-04).
 			await expect(page.getByText(message('play_world_current'))).toHaveCount(0);
 			await expect(region(page, LAST_WORLD).getByRole('listitem')).toHaveCount(
 				LAST_WORLD.lessons.length
 			);
-			const proposed = page.locator('li[data-companion] button');
+			// The lessons are done: the map proposes the journey, at its top (ADR-113).
+			const proposed = page.locator('button[data-journey]');
 			await expect(proposed).toBeFocused();
 			await expect(proposed).toBeInViewport();
 

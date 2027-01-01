@@ -78,6 +78,26 @@ export const TEXT_FIELDS = {
 		shown: ['questions[].question', 'questions[].answers[].reaction'],
 		typed: ['questions[].answers[].text']
 	},
+	journey: {
+		shown: [
+			'stops[].title',
+			'stops[].opening',
+			'stops[].ending',
+			'stops[].parts.copy.title',
+			'stops[].parts.recall.title',
+			'stops[].parts.write.title',
+			'stops[].parts.write.prompts[].starts[]',
+			'stops[].parts.write.prompts[].ideas[]',
+			'stops[].parts.write.sets[].questions[].question',
+			'stops[].parts.write.sets[].questions[].answers[].reaction'
+		],
+		typed: [
+			'stops[].parts.copy.texts[].lines[]',
+			'stops[].parts.recall.series[].words[]',
+			'stops[].parts.recall.series[].groups[]',
+			'stops[].parts.write.sets[].questions[].answers[].text'
+		]
+	},
 	words: {
 		shown: ['themes[].title'],
 		typed: ['words[].text'],

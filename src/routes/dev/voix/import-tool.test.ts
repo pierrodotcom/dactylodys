@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { voiceKey } from '$lib/audio/voice-key';
 import type { QuestionBank } from '$lib/engine/progression/types';
-import { questionTexts, spokenMessages } from '$lib/audio/voice-messages';
+import { journeyTexts, questionTexts, spokenMessages } from '$lib/audio/voice-messages';
 import { parseVoiceManifest } from '$lib/audio/voice-player';
 import { encodeWav, readWavHeader } from '$lib/audio/voice-signal';
 import {
@@ -15,6 +15,7 @@ import {
 	type VoiceText
 } from '$lib/audio/voice-texts';
 import { parseProgression } from '$lib/engine/progression/definition';
+import { parseJourney } from '$lib/engine/journey/definition';
 import { parseStory } from '$lib/engine/story';
 import { buildVoiceArchive } from './archive';
 import type { Take } from './take-store';
@@ -42,12 +43,15 @@ const REMINDER: VoiceText = voiceTexts(readProgression(), undefined, lookReminde
 	-1
 ) as VoiceText;
 const FLOUP = JSON.parse(readFileSync('content/fr/questions/floup.json', 'utf8')) as QuestionBank;
-/** The messages of the interface the voice says (audit P-12), then the questions of Floup. */
+const JOURNEY = parseJourney(
+	JSON.parse(readFileSync('content/fr/journey/azerty-decouverte.json', 'utf8'))
+);
+/** The messages of the interface (audit P-12), the questions of Floup, then the journey. */
 const SPOKEN = voiceTexts(
 	readProgression(),
 	undefined,
 	[],
-	[...spokenMessages(MESSAGES), ...questionTexts(FLOUP)]
+	[...spokenMessages(MESSAGES), ...questionTexts(FLOUP), ...journeyTexts(JOURNEY)]
 ).filter((text) => parseVoiceOrigin(text.origin)?.kind === 'message');
 /** A short sentence of an instruction (P-13) and an instruction for the Mac (P-09). */
 function textOfKind(kind: string): VoiceText {

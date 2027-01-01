@@ -726,6 +726,50 @@
 				"minAttempts": 20,
 				"maxErrorRate": 0.1
 			}
+		},
+		{
+			"id": "fr.reward.souvenir-phare",
+			"kind": "trophy",
+			"title": "Le petit phare",
+			"description": "Finis l'escale « Le phare du bout du monde » du grand voyage.",
+			"artId": "souvenir-lighthouse",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.phare"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-auberge",
+			"kind": "trophy",
+			"title": "La marmite de l'auberge",
+			"description": "Finis l'escale « L'auberge des vingt assiettes » du grand voyage.",
+			"artId": "souvenir-pot",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.auberge"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-banquise",
+			"kind": "trophy",
+			"title": "La boule à neige",
+			"description": "Finis l'escale « La radio de la banquise » du grand voyage.",
+			"artId": "souvenir-snow-globe",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.banquise"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-observatoire",
+			"kind": "trophy",
+			"title": "La longue-vue",
+			"description": "Finis l'escale « La montagne aux étoiles » du grand voyage.",
+			"artId": "souvenir-telescope",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.observatoire"
+			}
 		}
 	]
 }

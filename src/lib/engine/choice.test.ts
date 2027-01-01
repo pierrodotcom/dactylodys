@@ -26,16 +26,13 @@ function asked(
 	return createSession(choices[0] as string, { errorPolicy, choices });
 }
 
+/** Built once: made inside `chain`, it was built again at every run and took ten seconds. */
+const endings = fc.stringMatching(/^[a-z]{0,6}( [a-z]{1,5}){0,2}$/);
+
 /** Texts of one to three words that each start with their own letter. */
 const answers = fc
 	.uniqueArray(fc.constantFrom(...'abcdefghijklmnopqrstuvwxyzéà'), { minLength: 2, maxLength: 4 })
-	.chain((starts) =>
-		fc.tuple(
-			...starts.map((start) =>
-				fc.stringMatching(/^[a-z]{0,6}( [a-z]{1,5}){0,2}$/).map((rest) => start + rest)
-			)
-		)
-	);
+	.chain((starts) => fc.tuple(...starts.map((start) => endings.map((rest) => start + rest))));
 
 describe('a text the child picks', () => {
 	it('is picked by its first character, which is typed at the same time', () => {

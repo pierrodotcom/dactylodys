@@ -387,6 +387,13 @@ function toVersion22(record: StoredRecord): StoredRecord {
 	};
 }
 
+/*
+ * Version 23: « Le grand voyage ». Nobody had left yet. Nothing else changes.
+ */
+function toVersion23(record: StoredRecord): StoredRecord {
+	return { journey: { visits: [], seenIds: [], copies: [] }, ...record, schemaVersion: 23 };
+}
+
 /** Keyed by the version a step starts from; each step leads to the version just after. */
 const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[FIRST_SCHEMA_VERSION, toVersion2],
@@ -409,7 +416,8 @@ const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[18, toVersion19],
 	[19, toVersion20],
 	[20, toVersion21],
-	[21, toVersion22]
+	[21, toVersion22],
+	[22, toVersion23]
 ]);
 
 function versionOf(record: StoredRecord): number {

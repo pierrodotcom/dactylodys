@@ -63,7 +63,7 @@ describe('the typography of the texts the content shows or says', () => {
 	it('uses the no-break space it asks for, in the instructions, the story, the rewards and the questions', () => {
 		const spaced = shown.filter((item) => /\u00a0[:;!?»]/u.test(item.text));
 		expect(new Set(spaced.map(kindOf))).toEqual(
-			new Set(['progression', 'story', 'rewards', 'dev', 'questions', 'free-notes'])
+			new Set(['progression', 'story', 'rewards', 'dev', 'questions', 'free-notes', 'journey'])
 		);
 	});
 });

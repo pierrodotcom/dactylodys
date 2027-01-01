@@ -33,6 +33,7 @@ function nameOf(screen: Screen, names: ScreenNames): string | null {
 		case 'game':
 		case 'help-game':
 		case 'free-game':
+		case 'journey-game':
 			return names.game ?? null;
 		case 'result':
 			return m.play_result_page_title();
@@ -50,6 +51,11 @@ function nameOf(screen: Screen, names: ScreenNames): string | null {
 			return m.play_note_title();
 		case 'free-done':
 			return m.play_free_done();
+		case 'journey':
+			return m.play_journey_title();
+		case 'journey-stop':
+		case 'journey-write':
+			return screen.stop.title;
 	}
 }
 

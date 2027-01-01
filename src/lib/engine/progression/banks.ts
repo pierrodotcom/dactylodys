@@ -182,7 +182,7 @@ function parseWordText(value: unknown, path: string): string {
 	return text;
 }
 
-function parsePhraseText(value: unknown, path: string): string {
+export function parsePhraseText(value: unknown, path: string): string {
 	const text = expectString(value, path);
 	if (text !== text.normalize('NFC')) fail(path, 'expected a phrase in NFC');
 	if (CONTROL_PATTERN.test(text)) fail(path, 'a phrase must only contain printable characters');
@@ -473,7 +473,7 @@ export function lessonTexts(bank: TextBank, lessonId: string, ageBand?: AgeBand)
  * together as long as a group holds at most `maxLength` graphemes; a longer line stays alone.
  * Without `maxLength`, one line per group.
  */
-export function textGroups(entry: TextEntry, maxLength = 0): string[] {
+export function textGroups(entry: Pick<TextEntry, 'lines'>, maxLength = 0): string[] {
 	const groups: string[] = [];
 	let current = '';
 	entry.lines.forEach((line, index) => {
