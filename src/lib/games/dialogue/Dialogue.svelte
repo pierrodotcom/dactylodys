@@ -5,7 +5,8 @@
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
 	import { lessonRankOf } from '../shared/lesson-flavor';
-	import { isRewarded, type GameView } from '../shared/game-view';
+	import { isOver, isRewarded, type GameView } from '../shared/game-view';
+	import Album from './Album.svelte';
 	import Progress from './Progress.svelte';
 	import Scene from './Scene.svelte';
 	import { questionAnnouncement, questionOf, reactionOf, type QuestionWords } from './talk';
@@ -25,6 +26,7 @@
 	};
 
 	function announce(view: GameView): string {
+		if (isOver(view)) return m.game_dialogue_announce_finale();
 		if (isRewarded(view)) {
 			const quip = reactionOf(REACTIONS, view)?.line() ?? '';
 			return view.groupIndex === view.total - 1
@@ -42,6 +44,7 @@
 	arrangement="wide"
 	{progress}
 	{scene}
+	{finale}
 	{announce}
 />
 
@@ -54,5 +57,14 @@
 {/snippet}
 
 {#snippet scene(view: GameView)}
-	<Scene {view} {decor} voice={props.voice} />
+	{#if isOver(view)}
+		<Album {view} {decor} />
+	{:else}
+		<Scene {view} {decor} voice={props.voice} />
+	{/if}
+{/snippet}
+
+{#snippet finale()}
+	<h2>{m.game_dialogue_finale_title()}</h2>
+	<p>{m.game_dialogue_finale_intro()}</p>
 {/snippet}

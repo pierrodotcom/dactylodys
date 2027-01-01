@@ -4,6 +4,7 @@ import type { NormalizedKeystroke } from '../../keyboard/types';
 import { createGame, reduce, type GameState } from '../shared/game-state';
 import { viewOf, type GameView } from '../shared/game-view';
 import {
+	albumPages,
 	answerSoFar,
 	hostFace,
 	questionAnnouncement,
@@ -35,6 +36,23 @@ function type(state: GameState, text: string): GameState {
 function viewAfter(text: string, playCount = 0, groups = ['fj', 'dk', 'sl fj']): GameView {
 	return viewOf(type(createGame(groups, 'retry'), text), false, [], playCount);
 }
+
+describe('albumPages', () => {
+	it('keeps every answer under the question it answered, on two pages', () => {
+		const view = { ...viewOf(createGame(['la', 'lu', 'li'], 'retry'), false), playOffset: 4 };
+		expect(albumPages(['q1', 'q2', 'q3', 'q4', 'q5'], view)).toEqual([
+			[
+				{ index: 0, question: 'q5', answer: 'la' },
+				{ index: 1, question: 'q1', answer: 'lu' }
+			],
+			[{ index: 2, question: 'q2', answer: 'li' }]
+		]);
+	});
+
+	it('has one page for a single answer', () => {
+		expect(albumPages(['q1'], viewOf(createGame(['la'], 'retry'), false))).toHaveLength(1);
+	});
+});
 
 describe('questionOf and reactionOf', () => {
 	it('ask the questions in order, one per group, and start over when they are used up', () => {
