@@ -137,6 +137,20 @@ p {
 }
 
 /*
+ * From one screen to the next, a soft fade (decision A3): the screen that arrives is there at once,
+ * it takes the keys and the focus from its first frame. Calm motion cuts it (the rule below).
+ */
+@keyframes dd-screen-in {
+	0% {
+		opacity: 0;
+	}
+
+	100% {
+		opacity: 100%;
+	}
+}
+
+/*
  * Rewards: what a game draws when a group is typed. It starts a moment after the last key, while
  * the child's eyes come back to the screen, and it lasts long enough to be seen. A game marks the
  * element with data-reward and picks a variant (0 to 3) in a fixed order, never at random.
