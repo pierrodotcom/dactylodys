@@ -82,10 +82,6 @@
 		z-index: var(--dd-z-index-bubble);
 	}
 
-	h2 {
-		font-size: var(--dd-font-size-2xl);
-	}
-
 	.dish-name {
 		font-size: var(--dd-font-size-2xl);
 		font-weight: var(--dd-font-weight-bold);

@@ -289,6 +289,12 @@
 			"paper": {
 				"$value": "{color.brown.50}"
 			},
+			"gallery-wall": {
+				"$value": "{color.charcoal.700}"
+			},
+			"gallery-stripe": {
+				"$value": "{color.charcoal.600}"
+			},
 			"desk": {
 				"$value": "{color.charcoal.600}"
 			},
@@ -479,6 +485,20 @@
 					"$value": "{color.amber.300}"
 				}
 			},
+			"valley": {
+				"volcano": {
+					"$value": "{color.plum.500}"
+				},
+				"lava": {
+					"$value": "{color.orange.500}"
+				},
+				"smoke": {
+					"$value": "{color.slate.400}"
+				},
+				"frond": {
+					"$value": "{color.teal.600}"
+				}
+			},
 			"meadow": {
 				"grass": {
 					"$value": "{color.green.900}"
@@ -605,6 +625,29 @@
 			},
 			"general": {
 				"$value": "{color.pink.500}"
+			}
+		},
+		"world-stage": {
+			"wall": {
+				"$value": "{color.brown.800}"
+			},
+			"road": {
+				"$value": "{color.charcoal.600}"
+			},
+			"red": {
+				"$value": "{color.tomato.600}"
+			},
+			"planet": {
+				"$value": "{color.orange.500}"
+			},
+			"planet-far": {
+				"$value": "{color.lagoon.500}"
+			},
+			"moon": {
+				"$value": "{color.slate.400}"
+			},
+			"crater": {
+				"$value": "{color.slate.600}"
 			}
 		},
 		"world": {

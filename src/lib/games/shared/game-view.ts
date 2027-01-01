@@ -123,6 +123,11 @@ export function isRewarded(view: GameView): boolean {
 	return view.phase !== 'typing';
 }
 
+/** Every group is typed and its reward is over: the game shows its final picture. */
+export function isOver(view: GameView): boolean {
+	return view.phase === 'finale' || view.phase === 'complete';
+}
+
 /** Item `index` of a list that starts over when it is used up, in order and without any chance. */
 export function pickCyclic<T>(list: readonly T[], index: number): T | undefined {
 	if (list.length === 0) return undefined;

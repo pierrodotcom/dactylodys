@@ -5,7 +5,7 @@
  * first decor of each list is the one the game always had: a child who never replays sees no change.
  */
 export const GAME_DECORS = {
-	hatching: ['bare', 'nest', 'beach', 'snow'],
+	hatching: ['valley', 'nest', 'beach', 'snow'],
 	rocket: ['blue-night', 'rose-nebula', 'milky-way'],
 	recipe: ['day', 'evening', 'winter'],
 	drawing: ['desk', 'meadow', 'beach'],
