@@ -124,6 +124,7 @@ test.describe('the world of useful texts', () => {
 		await page.locator('button[data-proposed]').click();
 		await expect(page.locator('#game-input')).toBeFocused();
 
+		const finale = button(page, message('game_shared_finale_continue'));
 		const typed: string[] = [];
 		for (;;) {
 			const group = await currentGroup(page);
@@ -138,15 +139,16 @@ test.describe('the world of useful texts', () => {
 			}
 			typed.push(group);
 			await expect(async () => {
-				const ended = await resultButton(page).isVisible();
+				const ended = (await resultButton(page).isVisible()) || (await finale.isVisible());
 				// Never waits for the text zone: it is gone once the result is on screen.
 				const label = (await groupLabel(page).allTextContents()).join('');
 				const moved =
 					GROUP_LABEL.test(label) && GROUP_LABEL.exec(label)?.groups?.['text'] !== group;
 				expect(ended || moved).toBe(true);
 			}).toPass({ timeout: STEP_TIMEOUT });
-			if (await resultButton(page).isVisible()) break;
+			if ((await resultButton(page).isVisible()) || (await finale.isVisible())) break;
 		}
+		if (await finale.isVisible()) await finale.press('Enter');
 
 		await expect(resultButton(page)).toBeVisible();
 		const all = typed.join('');

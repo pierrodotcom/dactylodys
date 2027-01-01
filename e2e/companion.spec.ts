@@ -571,6 +571,9 @@ test.describe('companion and rewards, light and dark themes', () => {
 		);
 		await expectNoAxeViolation(page);
 
+		// The steps of a result carry no bar of the player (audit V-10): the way out, then the map.
+		await button(page, message('play_result_map')).click();
+		await throughStory(page, heading(page, message('play_map_title')));
 		await button(page, message('play_companion_open')).click();
 		await expect(heading(page, message('play_companion_title'))).toBeVisible();
 		await expectNoAxeViolation(page);

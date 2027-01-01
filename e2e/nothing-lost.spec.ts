@@ -190,6 +190,8 @@ test.describe('a play typed to its end', () => {
 		await expect(groupLabel(page)).toHaveText(GROUP_DONE);
 
 		await passReward(page);
+		// The end of the game, its own picture, saves nothing again (audit V-06).
+		await button(page, message('game_shared_finale_continue')).click();
 		await throughResult(page);
 		await expect(page.getByText(message('play_result_save_error'))).toHaveCount(0);
 		expect(await keptPlays(page, child)).toEqual([FIFTH.id]);
@@ -228,7 +230,8 @@ test.describe('a play typed to its end', () => {
  * characters of the group on screen are typed already.
  */
 async function typeToResult(page: Page, typed = 0) {
-	const over = page.locator('[data-result-step]');
+	const finale = button(page, message('game_shared_finale_continue'));
+	const over = page.locator('[data-result-step]').or(finale);
 	for (let index = 0; index < MOST_GROUPS; index++) {
 		await expect(over.or(groupLabel(page).filter({ hasText: GROUP_LABEL })).first()).toBeVisible();
 		if (await over.isVisible()) break;
@@ -236,6 +239,7 @@ async function typeToResult(page: Page, typed = 0) {
 		const group = GROUP_LABEL.exec(text)?.groups?.['text'] ?? '';
 		await page.keyboard.type(group.slice(index === 0 ? typed : 0));
 	}
+	if (await finale.isVisible()) await finale.click();
 	await throughResult(page);
 }
 
