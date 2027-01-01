@@ -33,7 +33,8 @@ const run = (kind: PartKind): JourneyRun => ({
 	kind,
 	seenId: `fr.journey-text.${kind}`,
 	souvenirId: PHARE.souvenirId,
-	keptCopies: JOURNEY.rules.keptCopies
+	keptCopies: JOURNEY.rules.keptCopies,
+	...(kind === 'copy' ? { lineCount: 3 } : {})
 });
 
 function finish(profile: Profile, kind: PartKind): Profile {
@@ -57,7 +58,8 @@ describe('recordJourneyPart', () => {
 				textId: 'fr.journey-text.copy',
 				finishedAt: FINISHED_AT,
 				correctCharsPerMinute: 9,
-				accuracy: 100 / 3
+				accuracy: 100 / 3,
+				lineCount: 3
 			}
 		]);
 	});

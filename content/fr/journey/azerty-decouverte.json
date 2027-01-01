@@ -7,12 +7,15 @@
 		"copyMinutes": 3,
 		"recallWords": 4,
 		"recallGroups": 3,
-		"keptCopies": 30
+		"keptCopies": 30,
+		"paceCopies": 3,
+		"freshAfterCopies": 10
 	},
 	"stops": [
 		{
 			"id": "fr.stop.phare",
 			"title": "Le phare du bout du monde",
+			"place": "Le phare",
 			"themeId": "general",
 			"artId": "lighthouse",
 			"souvenirId": "fr.reward.souvenir-phare",
@@ -123,6 +126,7 @@
 		{
 			"id": "fr.stop.auberge",
 			"title": "L'auberge des vingt assiettes",
+			"place": "L'auberge",
 			"themeId": "cuisine",
 			"artId": "inn",
 			"souvenirId": "fr.reward.souvenir-auberge",
@@ -242,6 +246,7 @@
 		{
 			"id": "fr.stop.banquise",
 			"title": "La radio de la banquise",
+			"place": "La banquise",
 			"themeId": "animaux",
 			"artId": "ice",
 			"souvenirId": "fr.reward.souvenir-banquise",
@@ -477,6 +482,7 @@
 		{
 			"id": "fr.stop.observatoire",
 			"title": "La montagne aux étoiles",
+			"place": "L'observatoire",
 			"themeId": "espace",
 			"artId": "observatory",
 			"souvenirId": "fr.reward.souvenir-observatoire",
@@ -585,6 +591,1220 @@
 								"Tu clignotes exprès ?",
 								"Qui éteint la lumière, le matin ?",
 								"Il y a des frites, chez toi ?"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.gare",
+			"title": "La gare des valises perdues",
+			"place": "La gare",
+			"themeId": "vehicules",
+			"artId": "station",
+			"souvenirId": "fr.reward.souvenir-gare",
+			"opening": "À la gare des valises perdues, les bagages attendent leurs propriétaires. Certains s'ennuient, d'autres jouent aux cartes. Ce matin, une valise jaune a éclaté de rire. Il faut ouvrir l'enquête, pas la valise.",
+			"ending": "La valise jaune a retrouvé sa famille. Dans le train, elle rit encore. On lui a quand même demandé son billet.",
+			"parts": {
+				"copy": {
+					"title": "Le courrier de la gare",
+					"gameIds": ["train", "river", "drawing", "recipe"],
+					"texts": [
+						{
+							"id": "fr.journey-text.valise",
+							"lines": [
+								"Cher bureau des valises,",
+								"j'ai perdu la mienne",
+								"dans le train de 8 h 12.",
+								"Elle est jaune. Elle rit",
+								"quand on la chatouille.",
+								"Merci de la retrouver",
+								"avant la fin du voyage.",
+								"Un parapluie très triste"
+							],
+							"ends": [3, 5, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.heure",
+							"lines": [
+								"Avant les trains, chaque",
+								"ville avait son heure,",
+								"réglée sur le soleil.",
+								"D'un bout à l'autre du",
+								"pays, l'écart faisait",
+								"près de 50 minutes !",
+								"En 1891, la France",
+								"prend l'heure de Paris."
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Le tapis à bagages",
+					"gameIds": ["hatching", "tower", "rocket", "river"],
+					"series": [
+						{
+							"id": "fr.journey-series.quai",
+							"words": [
+								"valise",
+								"ticket",
+								"wagon",
+								"quai",
+								"billet",
+								"bagage",
+								"voyage",
+								"sifflet"
+							],
+							"groups": [
+								"un quai tout vide",
+								"la valise à roulettes",
+								"le dernier wagon",
+								"deux billets bleus"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.gare",
+							"words": [
+								"parapluie",
+								"horloge",
+								"tunnel",
+								"départ",
+								"retard",
+								"gare",
+								"sandwich",
+								"manteau"
+							],
+							"groups": [
+								"un train de nuit",
+								"une étiquette rouge",
+								"trois gants perdus",
+								"un quai sans train"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "La parole aux valises",
+					"form": "letter",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.valise",
+							"starts": ["Je suis une valise. On m'a oubliée à la gare, et depuis,"],
+							"ideas": [
+								"je connais l'heure de tous les trains",
+								"un chat dort sur ma poignée",
+								"j'ai adopté trois chaussettes"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.guichet",
+							"starts": ["Bonjour, je viens chercher ma valise. Dedans, il y a"],
+							"ideas": [
+								"un pyjama pour girafe",
+								"douze cuillères et un secret",
+								"le bruit de la mer, bien plié"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.sous-marin",
+			"title": "Le sous-marin de poche",
+			"place": "Le sous-marin",
+			"themeId": "animaux",
+			"artId": "submarine",
+			"souvenirId": "fr.reward.souvenir-sous-marin",
+			"opening": "Le sous-marin de poche tient dans une baignoire, mais il préfère la mer. Au fond, le téléphone sonne. C'est un poulpe. Il a beaucoup de questions, et huit bras pour décrocher.",
+			"ending": "Le poulpe a raccroché, un bras après l'autre. En remontant, le sous-marin a fait coucou à un banc de sardines. Tout le banc a répondu.",
+			"parts": {
+				"copy": {
+					"title": "Le carnet du fond",
+					"gameIds": ["recipe", "drawing", "tower", "train"],
+					"texts": [
+						{
+							"id": "fr.journey-text.poulpe",
+							"lines": [
+								"Le poulpe a huit bras.",
+								"Son sang est bleu : il",
+								"contient du cuivre.",
+								"Pour se cacher, il peut",
+								"changer de couleur",
+								"et de relief.",
+								"Ne joue jamais avec lui",
+								"à cache-cache."
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.blagues",
+							"lines": [
+								"- Docteur, je suis un",
+								"poisson-clown.",
+								"- Quel est le souci ?",
+								"- Personne ne rit.",
+								"Que cherche un poisson",
+								"très fatigué ?",
+								"- Un banc."
+							],
+							"ends": [4, 7],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Vu par le hublot",
+					"gameIds": ["river", "rocket", "hatching", "tower"],
+					"series": [
+						{
+							"id": "fr.journey-series.fond",
+							"words": [
+								"poulpe",
+								"crabe",
+								"requin",
+								"algue",
+								"bulle",
+								"corail",
+								"coquillage",
+								"sirène"
+							],
+							"groups": [
+								"une bulle qui monte",
+								"huit bras très longs",
+								"un crabe en colère",
+								"le fond des mers"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.hublot",
+							"words": [
+								"sardine",
+								"dauphin",
+								"tortue",
+								"hublot",
+								"homard",
+								"écaille",
+								"profond",
+								"plonger"
+							],
+							"groups": [
+								"un banc de sardines",
+								"une tortue pressée",
+								"la lampe du hublot",
+								"deux pinces rouges"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Le téléphone du poulpe",
+					"form": "answers",
+					"gameIds": ["dialogue"],
+					"sets": [
+						{
+							"id": "fr.journey-prompt.poulpe",
+							"questions": [
+								{
+									"id": "fr.question.poulpe-gants",
+									"question": "Combien de temps met un poulpe à enfiler ses gants ?",
+									"answers": [
+										{
+											"text": "une heure",
+											"reaction": "Et à la fin, il lui en manque toujours un.",
+											"mood": "laughing"
+										},
+										{
+											"text": "il triche",
+											"reaction": "Deux moufles, et le reste dans les poches.",
+											"mood": "delighted"
+										},
+										{
+											"text": "pas de gants",
+											"reaction": "Voilà quelqu'un de pratique. J'ai froid pour lui.",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.sous-marin-hublot",
+									"question": "Que vois-tu par le hublot ?",
+									"answers": [
+										{
+											"text": "une baleine",
+											"reaction": "Elle nous regarde aussi. Fais coucou.",
+											"mood": "delighted"
+										},
+										{
+											"text": "mon reflet",
+											"reaction": "Belle créature. Très rare, à cette profondeur.",
+											"mood": "laughing"
+										},
+										{
+											"text": "du noir",
+											"reaction": "Normal, j'ai oublié d'ouvrir le volet.",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.sous-marin-repas",
+									"question": "Que mange-t-on à bord ?",
+									"answers": [
+										{
+											"text": "des algues",
+											"reaction": "Encore ? C'est déjà la couleur des rideaux.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "un gratin",
+											"reaction": "Il en reste dans le périscope, si tu veux.",
+											"mood": "laughing"
+										},
+										{
+											"text": "rien",
+											"reaction": "Alors ces miettes sur ton pull sont un mystère.",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								}
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.capitaine",
+							"questions": [
+								{
+									"id": "fr.question.sous-marin-bruit",
+									"question": "Quel bruit fait un sous-marin content ?",
+									"answers": [
+										{
+											"text": "bip bip",
+											"reaction": "Et ensuite, il demande si on arrive bientôt.",
+											"mood": "laughing"
+										},
+										{
+											"text": "glouglou",
+											"reaction": "Ce bruit-là, c'est une fuite. Il est trop content.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "il chante",
+											"reaction": "Faux, mais avec beaucoup de bulles.",
+											"mood": "delighted"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.sous-marin-pilote",
+									"question": "Qui conduit ?",
+									"answers": [
+										{
+											"text": "le crabe",
+											"reaction": "Il n'avance que sur le côté. Ce sera long.",
+											"mood": "laughing"
+										},
+										{
+											"text": "toi",
+											"reaction": "Moi ? Mais je tenais la carte à l'envers !",
+											"mood": "puzzled"
+										},
+										{
+											"text": "personne",
+											"reaction": "Ah. Ne le dis pas aux passagers.",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.sous-marin-souvenir",
+									"question": "Que rapporte-t-on du fond de la mer ?",
+									"answers": [
+										{
+											"text": "un trésor",
+											"reaction": "Trois pièces et une fourchette. On partage ?",
+											"mood": "delighted"
+										},
+										{
+											"text": "du sable",
+											"reaction": "Surtout dans les chaussures.",
+											"mood": "laughing"
+										},
+										{
+											"text": "mes clés",
+											"reaction": "Depuis le temps que tu les cherchais !",
+											"mood": "delighted"
+										}
+									],
+									"review": "agent"
+								}
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.theatre",
+			"title": "Le théâtre du rideau coincé",
+			"place": "Le théâtre",
+			"themeId": "general",
+			"artId": "theatre",
+			"souvenirId": "fr.reward.souvenir-theatre",
+			"opening": "Ce soir, c'est la première. Les fauteuils sont pleins, les costumes sont prêts, et le rideau est coincé. L'actrice principale est derrière. Le loup aussi. Il manque seulement la pièce.",
+			"ending": "Le rideau s'est enfin levé, d'un seul coup, avec l'actrice accrochée dessus. Le public a cru que c'était prévu. On rejoue demain.",
+			"parts": {
+				"copy": {
+					"title": "Le texte de la pièce",
+					"gameIds": ["drawing", "train", "hatching", "river"],
+					"texts": [
+						{
+							"id": "fr.journey-text.quartier",
+							"lines": [
+								"- Qui a mangé la lune ?",
+								"- Pas moi, dit le loup.",
+								"- Ta bouche brille !",
+								"- J'ai mangé du fromage.",
+								"- Rond et jaune ?",
+								"- Oui, tout là-haut.",
+								"- Rends-nous la lune !",
+								"- Il reste un quartier."
+							],
+							"ends": [4, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.nuage",
+							"lines": [
+								"Un nuage en pantoufles",
+								"traverse le plafond",
+								"et quand il s'essouffle,",
+								"il se repose en rond.",
+								"Il rêve d'une averse",
+								"qui chanterait tout bas.",
+								"Un rhume le traverse :",
+								"il pleut sur un matelas."
+							],
+							"ends": [4, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Le trou de mémoire",
+					"gameIds": ["tower", "recipe", "rocket", "train"],
+					"series": [
+						{
+							"id": "fr.journey-series.scene",
+							"words": [
+								"rideau",
+								"costume",
+								"masque",
+								"scène",
+								"acteur",
+								"trappe",
+								"affiche",
+								"public"
+							],
+							"groups": [
+								"un rideau de velours",
+								"trois coups de bâton",
+								"la salle est pleine",
+								"un loup très timide"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.coulisses",
+							"words": [
+								"chapeau",
+								"moustache",
+								"lumière",
+								"répéter",
+								"silence",
+								"décor",
+								"perruque",
+								"bravo"
+							],
+							"groups": [
+								"une fausse barbe",
+								"le rire du public",
+								"des fauteuils rouges",
+								"une porte en carton"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "La pièce du soir",
+					"form": "sentences",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.piece",
+							"starts": [
+								"Le rideau se lève, et on voit",
+								"Soudain, le loup",
+								"À la fin, tout le monde"
+							],
+							"ideas": [
+								"un fauteuil qui ronfle",
+								"demande l'heure au public",
+								"applaudit le fauteuil"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.role",
+							"starts": [
+								"Dans cette pièce, je joue",
+								"Mon costume, c'est",
+								"Je dois dire très fort"
+							],
+							"ideas": [
+								"une tempête de mauvaise humeur",
+								"un rideau avec des manches",
+								"« Qui a éteint mes bottes ? »"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.cour",
+			"title": "La cour des mille jeux",
+			"place": "La cour",
+			"themeId": "vehicules",
+			"artId": "playground",
+			"souvenirId": "fr.reward.souvenir-cour",
+			"opening": "Dans la cour des mille jeux, personne ne joue. Un coup de vent a emporté les règles, et depuis, tout le monde gagne en même temps. C'est la pagaille. Il faut les récrire.",
+			"ending": "Les règles sont affichées. Tout le monde les a lues, et personne n'est d'accord. La cour des mille jeux est redevenue normale.",
+			"parts": {
+				"copy": {
+					"title": "Le tableau des règles",
+					"gameIds": ["river", "rocket", "recipe", "hatching"],
+					"texts": [
+						{
+							"id": "fr.journey-text.soleil",
+							"lines": [
+								"1, 2, 3, soleil :",
+								"compte face au mur.",
+								"Les autres avancent.",
+								"Retourne-toi d'un coup.",
+								"Qui bouge encore",
+								"repart au début.",
+								"Qui touche le mur gagne",
+								"et compte à son tour."
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.chaussette",
+							"lines": [
+								"Il faut un seau et",
+								"une chaussette en boule.",
+								"Lance-la de cinq pas.",
+								"Raté ? Avance d'un pas.",
+								"Réussi ? Tu recules.",
+								"La partie finit quand",
+								"un adulte cherche",
+								"sa chaussette."
+							],
+							"ends": [3, 5, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Les cachettes de la cour",
+					"gameIds": ["train", "hatching", "tower", "drawing"],
+					"series": [
+						{
+							"id": "fr.journey-series.cour",
+							"words": [
+								"ballon",
+								"corde",
+								"bille",
+								"cachette",
+								"équipe",
+								"marelle",
+								"sauter",
+								"gagner"
+							],
+							"groups": [
+								"un pas de géant",
+								"la corde à sauter",
+								"trois billes vertes",
+								"une cachette parfaite"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.plateau",
+							"words": [
+								"tricher",
+								"toupie",
+								"cartes",
+								"joueur",
+								"hasard",
+								"perdre",
+								"règle",
+								"pion"
+							],
+							"groups": [
+								"un dé qui triche",
+								"la dernière carte",
+								"un tour de plus",
+								"rejouer sans se vexer"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Mon jeu à moi",
+					"form": "list",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.regles",
+							"starts": ["Les règles de mon jeu :"],
+							"ideas": [
+								"On joue à reculons",
+								"Le plus lent gagne un biscuit",
+								"Il est interdit de ne pas rire"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.dehors",
+							"starts": ["Pour jouer dehors, il faut :"],
+							"ideas": [
+								"un ballon carré, pour changer",
+								"deux arbitres qui ne savent rien",
+								"un goûter, au cas où"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.grotte",
+			"title": "La grotte aux mains",
+			"place": "La grotte",
+			"themeId": "dinos",
+			"artId": "cave",
+			"souvenirId": "fr.reward.souvenir-grotte",
+			"opening": "Au fond de la grotte, des mains colorées couvrent le mur. Elles ont l'air de dire bonjour. Ou stop. Ou cinq. Le guide a oublié sa lampe et son discours : tu prends la suite.",
+			"ending": "Dans la grotte, il y a maintenant un mot de plus. Dans vingt mille ans, quelqu'un se grattera la tête en le lisant. Mission accomplie.",
+			"parts": {
+				"copy": {
+					"title": "Le carnet du guide",
+					"gameIds": ["drawing", "recipe", "tower", "train"],
+					"texts": [
+						{
+							"id": "fr.journey-text.gargas",
+							"lines": [
+								"Dans une grotte,",
+								"à Gargas, des mains",
+								"décorent les murs depuis",
+								"environ 27 000 ans.",
+								"On posait la main,",
+								"puis on projetait",
+								"de la couleur autour.",
+								"La main reste en clair."
+							],
+							"ends": [4, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.contour",
+							"lines": [
+								"Consigne d'arts :",
+								"1. Pose une main à plat",
+								"sur une feuille.",
+								"2. Trace son contour.",
+								"3. Colorie tout autour,",
+								"jamais dedans.",
+								"4. Signe ton travail",
+								"avant le mammouth."
+							],
+							"ends": [4, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Les échos de la grotte",
+					"gameIds": ["rocket", "river", "hatching", "tower"],
+					"series": [
+						{
+							"id": "fr.journey-series.torche",
+							"words": [
+								"grotte",
+								"torche",
+								"pinceau",
+								"bison",
+								"cheval",
+								"ombre",
+								"empreinte",
+								"pierre"
+							],
+							"groups": [
+								"la trace d'une main",
+								"le feu qui éclaire",
+								"un bison au galop",
+								"un plafond de pierre"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.paroi",
+							"words": [
+								"mammouth",
+								"silex",
+								"charbon",
+								"dessin",
+								"paroi",
+								"ocre",
+								"couleur",
+								"écho"
+							],
+							"groups": [
+								"deux mains rouges",
+								"un cheval sans fin",
+								"la poudre de charbon",
+								"un écho qui répond"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Le message aux suivants",
+					"form": "letter",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.mille-ans",
+							"starts": ["Toi qui liras ce mur dans mille ans,"],
+							"ideas": [
+								"ici, on mangeait des nouilles",
+								"le dessin raté, c'est un cheval",
+								"rends-moi ma lampe"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.bison",
+							"starts": ["Hier, j'ai peint un bison dans la grotte. Depuis,"],
+							"ideas": [
+								"il réclame de l'herbe",
+								"tout le monde veut son portrait",
+								"il a changé de mur"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.oasis",
+			"title": "L'oasis du dromadaire vexé",
+			"place": "L'oasis",
+			"themeId": "cuisine",
+			"artId": "oasis",
+			"souvenirId": "fr.reward.souvenir-oasis",
+			"opening": "À l'oasis, tout le monde attend le goûter. C'est le dromadaire qui l'apporte, mais il s'est assis au milieu du chemin et il regarde ailleurs. Quelqu'un l'a vexé. Il accepte de parler, à condition qu'on l'écoute.",
+			"ending": "Le dromadaire s'est relevé, un étage après l'autre. Le goûter est arrivé à l'heure du dîner. Désormais, il faut l'appeler Son Altesse des dunes.",
+			"parts": {
+				"copy": {
+					"title": "Les papiers de l'oasis",
+					"gameIds": ["train", "hatching", "drawing", "recipe"],
+					"texts": [
+						{
+							"id": "fr.journey-text.dromadaire",
+							"lines": [
+								"Le dromadaire a",
+								"une bosse. Le chameau",
+								"d'Asie en a deux.",
+								"Dans la bosse, il n'y a",
+								"pas d'eau : c'est",
+								"une réserve de graisse.",
+								"Ne lui parle surtout pas",
+								"de son sac à dos."
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.oranges",
+							"lines": [
+								"Salade d'oranges :",
+								"- 4 oranges",
+								"- 1 cuillère de miel",
+								"- un peu de cannelle",
+								"Peler, puis couper",
+								"les oranges.",
+								"Ajouter le reste.",
+								"Servir bien frais."
+							],
+							"ends": [4, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "La liste du goûter",
+					"gameIds": ["recipe", "tower", "river", "rocket"],
+					"series": [
+						{
+							"id": "fr.journey-series.dune",
+							"words": ["désert", "datte", "palmier", "sable", "oasis", "puits", "tente", "dune"],
+							"groups": [
+								"le sable est chaud",
+								"un verre de thé",
+								"trois dattes sucrées",
+								"l'ombre du palmier"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.caravane",
+							"words": [
+								"bosse",
+								"gourde",
+								"soif",
+								"soleil",
+								"foulard",
+								"étoile",
+								"bivouac",
+								"épice"
+							],
+							"groups": [
+								"une longue caravane",
+								"une nuit sans nuage",
+								"deux grosses bosses",
+								"un vent de sable"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "L'interview du dromadaire",
+					"form": "answers",
+					"gameIds": ["dialogue"],
+					"sets": [
+						{
+							"id": "fr.journey-prompt.dromadaire",
+							"questions": [
+								{
+									"id": "fr.question.dromadaire-vexe",
+									"question": "Pourquoi le dromadaire est-il vexé ?",
+									"answers": [
+										{
+											"text": "sa coiffure",
+											"reaction": "Le vent ne connaît que deux coupes : ratée et très ratée.",
+											"mood": "laughing"
+										},
+										{
+											"text": "on a ri",
+											"reaction": "De lui ? Jamais ! De sa façon de s'asseoir.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "il boude",
+											"reaction": "Depuis mardi. Il a oublié pourquoi, mais il tient bon.",
+											"mood": "laughing"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.dromadaire-sac",
+									"question": "Que transporte-t-il aujourd'hui ?",
+									"answers": [
+										{
+											"text": "du thé",
+											"reaction": "Il en a renversé la moitié. Le sable est ravi.",
+											"mood": "delighted"
+										},
+										{
+											"text": "un piano",
+											"reaction": "Voilà d'où venait la musique dans les dunes !",
+											"mood": "delighted"
+										},
+										{
+											"text": "rien",
+											"reaction": "Et il demande une pause quand même.",
+											"mood": "laughing"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.oasis-chemin",
+									"question": "Comment retrouver l'oasis ?",
+									"answers": [
+										{
+											"text": "la carte",
+											"reaction": "Elle est jaune partout. Merci, la carte.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "au hasard",
+											"reaction": "On l'a déjà dépassée deux fois. Elle nous a fait signe.",
+											"mood": "laughing"
+										},
+										{
+											"text": "en criant",
+											"reaction": "L'écho dit que c'est à gauche.",
+											"mood": "delighted"
+										}
+									],
+									"review": "agent"
+								}
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.gouter",
+							"questions": [
+								{
+									"id": "fr.question.dromadaire-pardon",
+									"question": "Que lui offrir pour se faire pardonner ?",
+									"answers": [
+										{
+											"text": "un miroir",
+											"reaction": "Il se regarde depuis une heure. C'est gagné.",
+											"mood": "laughing"
+										},
+										{
+											"text": "des dattes",
+											"reaction": "Il en a mangé neuf. Il m'a tendu le noyau de la dixième.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "pardon",
+											"reaction": "Un seul mot, et il sourit. Enfin, je crois que c'est un sourire.",
+											"mood": "delighted"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.dromadaire-reve",
+									"question": "De quoi rêve un dromadaire ?",
+									"answers": [
+										{
+											"text": "de neige",
+											"reaction": "Il demande si ça se mange avec du miel.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "voler",
+											"reaction": "Alors c'était lui, l'ombre bizarre de ce matin.",
+											"mood": "laughing"
+										},
+										{
+											"text": "il compte",
+											"reaction": "Des moutons. Ils n'aiment pas le sable.",
+											"mood": "laughing"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.sable-parle",
+									"question": "Que dit le sable quand on marche dessus ?",
+									"answers": [
+										{
+											"text": "chut",
+											"reaction": "Il dort le jour. C'est un sable de nuit.",
+											"mood": "delighted"
+										},
+										{
+											"text": "encore",
+											"reaction": "Il adore les massages. Retire tes bottes.",
+											"mood": "laughing"
+										},
+										{
+											"text": "rien",
+											"reaction": "Il est poli. Mais il entre dans les poches.",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								}
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.volcan",
+			"title": "L'école du volcan",
+			"place": "Le volcan",
+			"themeId": "dinos",
+			"artId": "volcano",
+			"souvenirId": "fr.reward.souvenir-volcan",
+			"opening": "L'école est construite sur un volcan endormi. D'habitude, il ronfle pendant les mathématiques. Ce matin, il s'est réveillé, et il veut apprendre quelque chose. Vite, un cours !",
+			"ending": "Le volcan a tout compris, et il s'est rendormi sur son cahier. À la récréation, personne n'a crié. Enfin, pas trop fort.",
+			"parts": {
+				"copy": {
+					"title": "Le cahier de sciences",
+					"gameIds": ["tower", "river", "rocket", "hatching"],
+					"texts": [
+						{
+							"id": "fr.journey-text.mousse",
+							"lines": [
+								"Consigne de sciences :",
+								"1. Dans un grand verre,",
+								"mets du bicarbonate.",
+								"2. Verse du vinaigre.",
+								"3. Regarde : ça mousse !",
+								"Ces bulles sont du gaz.",
+								"4. Nettoie la table."
+							],
+							"ends": [5, 7],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.ponce",
+							"lines": [
+								"La pierre ponce vient",
+								"de certains volcans.",
+								"Elle est pleine de trous",
+								"laissés par du gaz.",
+								"Elle est si légère",
+								"qu'elle flotte !",
+								"Essaie avec un autre",
+								"caillou : il coule."
+							],
+							"ends": [4, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "La leçon du volcan",
+					"gameIds": ["drawing", "train", "recipe", "river"],
+					"series": [
+						{
+							"id": "fr.journey-series.lave",
+							"words": [
+								"volcan",
+								"lave",
+								"cendre",
+								"cratère",
+								"fumée",
+								"roche",
+								"secousse",
+								"tableau"
+							],
+							"groups": [
+								"une odeur de soufre",
+								"la craie qui casse",
+								"un volcan endormi",
+								"trois bulles de lave"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.classe",
+							"words": [
+								"cartable",
+								"cahier",
+								"gomme",
+								"science",
+								"bulle",
+								"pierre",
+								"récréation",
+								"éruption"
+							],
+							"groups": [
+								"la cloche a sonné",
+								"une trousse fumante",
+								"le cahier de sciences",
+								"un banc tout chaud"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Le cartable du volcan",
+					"form": "list",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.cartable",
+							"starts": ["Dans mon cartable, pour l'école du volcan :"],
+							"ideas": [
+								"une gomme qui ne fond pas",
+								"des chaussettes contre la lave",
+								"un mot d'excuse pour le volcan"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.retard",
+							"starts": ["Mes meilleures excuses pour un retard :"],
+							"ideas": [
+								"Le pont était trop chaud",
+								"Mes lacets dormaient encore",
+								"Le volcan m'a demandé son chemin"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.atelier",
+			"title": "L'atelier des inventions ratées",
+			"place": "L'atelier",
+			"themeId": "vehicules",
+			"artId": "workshop",
+			"souvenirId": "fr.reward.souvenir-atelier",
+			"opening": "Dans cet atelier, aucune invention ne marche, et tout le monde en est très fier. La brosse à dents à vapeur siffle, le grille-pain vole. Il manque les modes d'emploi. C'est urgent : le grille-pain revient.",
+			"ending": "Tout est expliqué, vissé, rangé. Une seule machine marche, et personne ne sait à quoi elle sert. L'atelier a décidé de la garder quand même.",
+			"parts": {
+				"copy": {
+					"title": "Le classeur des inventions",
+					"gameIds": ["rocket", "recipe", "train", "drawing"],
+					"texts": [
+						{
+							"id": "fr.journey-text.ballon",
+							"lines": [
+								"En 1783, un ballon",
+								"décolle à Versailles.",
+								"Un mouton, un canard",
+								"et un coq sont dedans.",
+								"Ils volent huit minutes",
+								"et reviennent vivants.",
+								"Personne n'a demandé",
+								"l'avis du mouton."
+							],
+							"ends": [4, 6, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.robot",
+							"lines": [
+								"Mode d'emploi du robot",
+								"qui range ta chambre :",
+								"1. Range ta chambre.",
+								"2. Allume le robot.",
+								"3. Dis-lui merci.",
+								"S'il refuse de marcher,",
+								"range aussi le robot."
+							],
+							"ends": [5, 7],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Les pièces détachées",
+					"gameIds": ["hatching", "tower", "drawing", "river"],
+					"series": [
+						{
+							"id": "fr.journey-series.outils",
+							"words": [
+								"moteur",
+								"ressort",
+								"boulon",
+								"machine",
+								"vapeur",
+								"hélice",
+								"inventer",
+								"bricoler"
+							],
+							"groups": [
+								"une roue carrée",
+								"trois vis de trop",
+								"la fumée verte",
+								"un plan à l'envers"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.essais",
+							"words": [
+								"ballon",
+								"nacelle",
+								"panier",
+								"mouton",
+								"aile",
+								"pédale",
+								"robot",
+								"tournevis"
+							],
+							"groups": [
+								"un robot fatigué",
+								"la corde se détend",
+								"deux ailes en carton",
+								"un bouton interdit"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "La fiche de l'invention",
+					"form": "sentences",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.machine",
+							"starts": [
+								"Ma machine sert à",
+								"Pour la démarrer, il faut",
+								"Le seul problème, c'est"
+							],
+							"ideas": [
+								"éplucher les bananes à distance",
+								"lui raconter une blague",
+								"qu'elle rit trop fort"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.robot",
+							"starts": [
+								"Un jour, le robot décide",
+								"Le mouton du ballon répond",
+								"Depuis, dans l'atelier,"
+							],
+							"ideas": [
+								"de prendre des vacances",
+								"qu'il a déjà vu pire",
+								"on frappe avant d'entrer"
 							],
 							"review": "agent"
 						}

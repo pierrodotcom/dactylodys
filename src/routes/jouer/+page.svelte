@@ -176,7 +176,9 @@
 		'free-intro',
 		'free-done',
 		'journey',
-		'journey-stop'
+		'journey-stop',
+		'journey-notebook',
+		'journey-pace'
 	]);
 	/** Moment left to the first screen to be drawn, before the others are fetched. */
 	const LATER_DELAY_TOKEN = '--dd-duration-base';
@@ -398,7 +400,8 @@
 			screen.name === 'intro' ||
 			screen.name === 'result' ||
 			screen.name === 'free-intro' ||
-			screen.name === 'journey-stop'
+			screen.name === 'journey-stop' ||
+			screen.name === 'journey-notebook'
 	);
 	const choosing = $derived(screen.name === 'map' || screen.name === 'players');
 	$effect(() => {
@@ -487,6 +490,9 @@
 				break;
 			case 'back-to-stop':
 				go({ type: 'back-to-stop' });
+				break;
+			case 'back-to-notebook':
+				go({ type: 'back-to-notebook' });
 				break;
 			case 'pause-game':
 				pauseGame?.();
@@ -1299,8 +1305,17 @@
 		go({ type: 'open-stop', stop });
 	}
 
-	/** A part of a stop, in the game it names: no lesson, no stars, no ghost. */
-	async function playJourney(run: JourneyGame) {
+	function openNotebook() {
+		gameLoadFailed = false;
+		journeyNews = null;
+		go({ type: 'open-notebook' });
+	}
+
+	/**
+	 * A part of a stop, in the game it names: no lesson, no stars, no ghost. `again`: a text of the
+	 * notebook, copied once more.
+	 */
+	async function playJourney(run: JourneyGame, again = false) {
 		if (!profile || !progression) return;
 		const definition = findGame(run.gameId);
 		if (!definition) return;
@@ -1311,7 +1326,7 @@
 		exercise = run.exercise;
 		raceGhost = null;
 		openGame(profile);
-		go({ type: 'start' });
+		go(again ? { type: 'copy-again', stop: run.stop } : { type: 'start' });
 	}
 
 	/** The part is kept at once, whatever its result; the third one brings the keepsake of the stop. */
@@ -1760,7 +1775,44 @@
 					{owned}
 					{voice}
 					onopen={openStop}
+					onnotebook={openNotebook}
 					onback={() => go({ type: 'back-to-map' })}
+				/>
+			{:else}
+				{@render notYet()}
+			{/if}
+		{:else if screen.name === 'journey-notebook' && journeyChild}
+			{@const Later = LATER_SCREENS['journey-notebook'].current}
+			{#if Later}
+				<Later
+					journey={profile.journey}
+					{progression}
+					child={journeyChild}
+					saveFailed={journeyNews?.saveFailed ?? false}
+					loadFailed={gameLoadFailed}
+					busy={gameLoading}
+					{voice}
+					oncopy={(run) => void playJourney(run, true)}
+					onpace={() => go({ type: 'open-pace' })}
+					onback={() => go({ type: 'back-to-journey' })}
+				>
+					{#snippet news()}
+						{#if journeyNews && journeyNews.rewards.length > 0}
+							{@render rewardNews(journeyNews.rewards, false)}
+						{/if}
+					{/snippet}
+				</Later>
+			{:else}
+				{@render notYet()}
+			{/if}
+		{:else if screen.name === 'journey-pace'}
+			{@const Later = LATER_SCREENS['journey-pace'].current}
+			{#if Later}
+				<Later
+					copies={profile.journey.copies}
+					hand={profile.handwritingSamples.at(-1)?.wordsPerMinute ?? null}
+					{voice}
+					onback={() => go({ type: 'back-to-notebook' })}
 				/>
 			{:else}
 				{@render notYet()}

@@ -183,6 +183,22 @@ export function withNothingKeptOpen(profile: Profile): Profile {
 	return withWorldPolicy({ ...profile, keptOpenLessonIds: [] });
 }
 
+/** What a profile becomes once migrated from version 23: the lines of its copies are not known. */
+export function withUncountedCopies(profile: Profile): Profile {
+	const copies = profile.journey.copies.map((copy) => ({ ...copy, lineCount: null }));
+	return { ...profile, journey: { ...profile.journey, copies } };
+}
+
+/** The record version 23 of the app stored: the same profile without the lines of the copies. */
+export function asVersion23(profile: Profile): Record<string, unknown> {
+	const copies = profile.journey.copies.map((copy) => {
+		const stored: Record<string, unknown> = { ...copy };
+		delete stored['lineCount'];
+		return stored;
+	});
+	return { ...profile, schemaVersion: 23, journey: { ...profile.journey, copies } };
+}
+
 /** What a profile becomes once migrated from version 22 or older: the journey is still to come. */
 export function withJourneyToCome(profile: Profile): Profile {
 	return { ...profile, journey: { visits: [], seenIds: [], copies: [] } };

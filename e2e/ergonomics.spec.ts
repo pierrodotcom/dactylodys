@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 import type { StarCount } from '../src/lib/engine/progression/types';
 import { GAMES } from '../src/lib/games/registry';
-import { updateSettings, withAdultWords, withGhost } from '../src/lib/state/profile';
+import { updateSettings, withAdultWords, withGhost, withJourney } from '../src/lib/state/profile';
 import type { Profile, SessionRecord } from '../src/lib/state/types';
 import { toTargetUnits } from '../src/lib/ui/components/target-text';
 import { CHROMIUM_ONLY } from './engines';
@@ -149,9 +149,22 @@ test(
 	CHROMIUM_ONLY,
 	async ({ page }) => {
 		const passed = progressionWorlds.flatMap((world) => world.lessons);
-		const child = advancedProfile({
+		const created = advancedProfile({
 			name: 'Lou',
 			passed: Object.fromEntries(passed.map(({ id }) => [id, PASSED_STARS]))
+		});
+		const child = withJourney(created, {
+			visits: [],
+			seenIds: [],
+			copies: [
+				{
+					textId: 'fr.journey-text.cordouan',
+					finishedAt: Date.now(),
+					correctCharsPerMinute: 40,
+					accuracy: 95,
+					lineCount: null
+				}
+			]
 		});
 		await openPage(page, '/jouer');
 		await installProfile(page, child);
@@ -160,6 +173,12 @@ test(
 		await button(page, message('play_journey_open')).click();
 		await expect(heading(page, message('play_journey_title'))).toBeVisible();
 		await expectWayOutAtTop(page, message('play_journey_back'));
+		await button(page, message('play_journey_notebook')).click();
+		await expectWayOutAtTop(page, message('play_journey_stop_back'));
+		await button(page, message('play_notebook_pace')).click();
+		await expectWayOutAtTop(page, message('play_pace_back'));
+		await button(page, message('play_pace_back')).click();
+		await button(page, message('play_journey_stop_back')).click();
 		await page.locator('[data-stop]').first().click();
 		await expectWayOutAtTop(page, message('play_journey_stop_back'));
 		await page.locator('[data-part="write"]').click();

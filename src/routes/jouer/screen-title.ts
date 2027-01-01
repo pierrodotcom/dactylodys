@@ -53,6 +53,10 @@ function nameOf(screen: Screen, names: ScreenNames): string | null {
 			return m.play_free_done();
 		case 'journey':
 			return m.play_journey_title();
+		case 'journey-notebook':
+			return m.play_notebook_title();
+		case 'journey-pace':
+			return m.play_pace_title();
 		case 'journey-stop':
 		case 'journey-write':
 			return screen.stop.title;

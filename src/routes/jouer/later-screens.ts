@@ -22,6 +22,8 @@ export const LATER_SCREENS = {
 	journey: lazy(() => import('./Journey.svelte')),
 	'journey-stop': lazy(() => import('./JourneyStop.svelte')),
 	'journey-write': lazy(() => import('./JourneyWrite.svelte')),
+	'journey-notebook': lazy(() => import('./JourneyNotebook.svelte')),
+	'journey-pace': lazy(() => import('./JourneyPace.svelte')),
 	'help-done': HelpThanks,
 	'free-done': HelpThanks
 } as const satisfies Partial<Record<Screen['name'], Lazy<unknown>>>;

@@ -394,6 +394,28 @@ function toVersion23(record: StoredRecord): StoredRecord {
 	return { journey: { visits: [], seenIds: [], copies: [] }, ...record, schemaVersion: 23 };
 }
 
+/*
+ * Version 24: the notebook of the journey shows each text as it was copied. How many lines the
+ * copies made before had is not known. Nothing else changes.
+ */
+function toVersion24(record: StoredRecord): StoredRecord {
+	const journey = record['journey'];
+	const copies = isRecord(journey) ? journey['copies'] : undefined;
+	return {
+		...record,
+		journey:
+			isRecord(journey) && Array.isArray(copies)
+				? {
+						...journey,
+						copies: copies.map((copy: unknown) =>
+							isRecord(copy) ? { lineCount: null, ...copy } : copy
+						)
+					}
+				: journey,
+		schemaVersion: 24
+	};
+}
+
 /** Keyed by the version a step starts from; each step leads to the version just after. */
 const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[FIRST_SCHEMA_VERSION, toVersion2],
@@ -417,7 +439,8 @@ const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[19, toVersion20],
 	[20, toVersion21],
 	[21, toVersion22],
-	[22, toVersion23]
+	[22, toVersion23],
+	[23, toVersion24]
 ]);
 
 function versionOf(record: StoredRecord): number {

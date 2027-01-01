@@ -257,6 +257,24 @@ describe('screen automaton', () => {
 		expect(transition(note, { type: 'back-to-map' })).toEqual({ name: 'map' });
 	});
 
+	it('opens the notebook of the journey, and a text copied again leads back to it', () => {
+		const stop = { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' };
+		const notebook = transition({ name: 'journey' }, { type: 'open-notebook' });
+		expect(notebook).toEqual({ name: 'journey-notebook' });
+		const game = transition(notebook, { type: 'copy-again', stop });
+		expect(game).toEqual({ name: 'journey-game', stop, again: true });
+		const settings = transition(game, { type: 'open-settings' });
+		expect(transition(settings, { type: 'close-settings' })).toEqual(game);
+		for (const type of ['completed', 'quit'] as const) {
+			expect(transition(game, { type })).toEqual(notebook);
+		}
+		const pace = transition(notebook, { type: 'open-pace' });
+		expect(pace).toEqual({ name: 'journey-pace' });
+		expect(transition(pace, { type: 'back-to-notebook' })).toEqual(notebook);
+		expect(transition(notebook, { type: 'back-to-journey' })).toEqual({ name: 'journey' });
+		expect(transition({ name: 'map' }, { type: 'open-pace' })).toEqual({ name: 'map' });
+	});
+
 	it('visits a stop of the journey: a part played or written leads back to the stop', () => {
 		const stop = { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' };
 		const at = { name: 'journey-stop', stop } as const;

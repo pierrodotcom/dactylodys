@@ -7,6 +7,7 @@
 	import { isElidedBefore } from '$lib/ui/elision';
 	import type { FreePracticeRules } from '../jouer/free-practice';
 	import type { AdultRules } from './adult-rules';
+	import ChildClassroom from './ChildClassroom.svelte';
 	import ChildEvolution from './ChildEvolution.svelte';
 	import ChildIdentity from './ChildIdentity.svelte';
 	import ChildKeyboard from './ChildKeyboard.svelte';
@@ -98,6 +99,7 @@
 							<li><a href="#keys-title">{m.adult_keyboard_title()}</a></li>
 							<li><a href="#evolution-title">{m.adult_evolution_title()}</a></li>
 							<li><a href="#target-title">{m.adult_target_title()}</a></li>
+							<li><a href="#classroom-title">{m.adult_classroom_title()}</a></li>
 						</ul>
 					</div>
 					<div>
@@ -130,6 +132,7 @@
 			{lessonTitle}
 		/>
 		<ChildTarget {profile} {rules} {format} {handwriting} {onmeasure} />
+		<ChildClassroom {profile} {progression} {rules} {format} {handwriting} />
 		<!-- What the adult does now and then: never on paper. -->
 		<div class="later" data-print-hidden>
 			<section class="files" aria-labelledby="child-sheet-title">

@@ -149,14 +149,16 @@ export function parseJourney(data: unknown): JourneyDefinition {
 
 	const rawRules = record(
 		root['rules'],
-		['copyMinutes', 'recallWords', 'recallGroups', 'keptCopies'],
+		['copyMinutes', 'recallWords', 'recallGroups', 'keptCopies', 'paceCopies', 'freshAfterCopies'],
 		'journey.rules'
 	);
 	const rules: JourneyRules = {
 		copyMinutes: positive(rawRules['copyMinutes'], 'journey.rules.copyMinutes'),
 		recallWords: positive(rawRules['recallWords'], 'journey.rules.recallWords'),
 		recallGroups: positive(rawRules['recallGroups'], 'journey.rules.recallGroups'),
-		keptCopies: positive(rawRules['keptCopies'], 'journey.rules.keptCopies')
+		keptCopies: positive(rawRules['keptCopies'], 'journey.rules.keptCopies'),
+		paceCopies: positive(rawRules['paceCopies'], 'journey.rules.paceCopies'),
+		freshAfterCopies: positive(rawRules['freshAfterCopies'], 'journey.rules.freshAfterCopies')
 	};
 
 	const parseSeries = (value: unknown, path: string): JourneySeries => {
@@ -235,12 +237,13 @@ export function parseJourney(data: unknown): JourneyDefinition {
 	const stops = list(root['stops'], 'journey.stops', 1, (value, path): StopDefinition => {
 		const raw = record(
 			value,
-			['id', 'title', 'themeId', 'artId', 'souvenirId', 'opening', 'ending', 'parts'],
+			['id', 'title', 'place', 'themeId', 'artId', 'souvenirId', 'opening', 'ending', 'parts'],
 			path
 		);
 		return {
 			id: id(raw['id'], 'stop', `${path}.id`),
 			title: shownText(raw['title'], `${path}.title`),
+			place: shownText(raw['place'], `${path}.place`),
 			themeId: slug(raw['themeId'], `${path}.themeId`),
 			artId: slug(raw['artId'], `${path}.artId`),
 			souvenirId: id(raw['souvenirId'], 'reward', `${path}.souvenirId`),

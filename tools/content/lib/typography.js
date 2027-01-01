@@ -81,6 +81,7 @@ export const TEXT_FIELDS = {
 	journey: {
 		shown: [
 			'stops[].title',
+			'stops[].place',
 			'stops[].opening',
 			'stops[].ending',
 			'stops[].parts.copy.title',

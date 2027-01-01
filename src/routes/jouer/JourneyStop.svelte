@@ -106,6 +106,7 @@
 			seenId: plan.seenId,
 			souvenirId: stop.souvenirId,
 			keptCopies: JOURNEY.rules.keptCopies,
+			...(plan.lineCount === undefined ? {} : { lineCount: plan.lineCount }),
 			gameId: plan.gameId,
 			exercise:
 				kind === 'recall' && !hiddenWords

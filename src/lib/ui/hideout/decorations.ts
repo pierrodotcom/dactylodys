@@ -315,7 +315,15 @@ export const DECORATION_ARTS: Readonly<Record<string, DecorationArt>> = {
 	'souvenir-lighthouse': { ...SOUVENIR, frame: [22, 10, 76, 103] },
 	'souvenir-pot': { ...SOUVENIR, frame: [12, 16, 96, 97] },
 	'souvenir-snow-globe': { ...SOUVENIR, frame: [22, 12, 76, 101] },
-	'souvenir-telescope': { ...SOUVENIR, frame: [14, 22, 90, 91] }
+	'souvenir-telescope': { ...SOUVENIR, frame: [14, 22, 90, 91] },
+	'souvenir-suitcase': { ...SOUVENIR, frame: [12, 16, 96, 97] },
+	'souvenir-submarine': { ...SOUVENIR, frame: [4, 14, 110, 99] },
+	'souvenir-masks': { ...SOUVENIR, frame: [10, 18, 101, 95] },
+	'souvenir-marbles': { ...SOUVENIR, frame: [18, 14, 94, 99] },
+	'souvenir-oil-lamp': { ...SOUVENIR, frame: [10, 14, 100, 99] },
+	'souvenir-teapot': { ...SOUVENIR, frame: [6, 12, 106, 101] },
+	'souvenir-volcano': { ...SOUVENIR, frame: [8, 5, 104, 108] },
+	'souvenir-balloon': { ...SOUVENIR, frame: [21, 6, 78, 107] }
 };
 
 /** Where the anchor of the drawing goes, from the point of the place (the hook, the ground). */

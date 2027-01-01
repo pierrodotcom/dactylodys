@@ -18,6 +18,7 @@ import type {
 	CopyPart,
 	JourneyDefinition,
 	JourneyState,
+	JourneyText,
 	PartKind,
 	RecallPart,
 	StopDefinition,
@@ -135,14 +136,19 @@ function hardestFirst(words: readonly string[], count: number, progress: Progres
 	return words.filter((word) => picked.has(word));
 }
 
+/** A part ready to be played in a game. */
+export interface PlayedPart {
+	readonly kind: PartKind;
+	readonly seenId: string;
+	readonly gameId: string;
+	readonly exercise: Exercise;
+	/** Lines of the text asked, for a text to copy. */
+	readonly lineCount?: number;
+}
+
 /** A part ready to be done: in a game, or written by the child outside any game. */
 export type PartPlan =
-	| {
-			readonly kind: PartKind;
-			readonly seenId: string;
-			readonly gameId: string;
-			readonly exercise: Exercise;
-	  }
+	| PlayedPart
 	| {
 			readonly kind: 'write';
 			readonly seenId: string;
@@ -150,6 +156,50 @@ export type PartPlan =
 			readonly part: WritingPart;
 			readonly prompt: WritingPrompt;
 	  };
+
+/** The copy of this text, as long as the pace of the child allows. */
+function planCopy(
+	journey: JourneyDefinition,
+	{ rules }: ProgressionDefinition,
+	stop: StopDefinition,
+	text: JourneyText,
+	state: JourneyState,
+	child: JourneyChild
+): PlayedPart {
+	const target = (medianPace(rules, child.paces) ?? 0) * journey.rules.copyMinutes;
+	const lines = linesFor(text, target);
+	return {
+		kind: 'copy',
+		seenId: text.id,
+		gameId: gameOfPart(stop.parts.copy, stop.id, state),
+		exercise: {
+			lessonId: `${stop.id}.copy`,
+			groups: textGroups({ lines }, rules.textGroupLength)
+		},
+		lineCount: lines.length
+	};
+}
+
+/**
+ * A text of the notebook the child asks to copy once more, whatever it has still to discover; `null`
+ * for a text the journey no longer holds, or that this keyboard no longer types.
+ */
+export function planCopyAgain(
+	journey: JourneyDefinition,
+	progression: ProgressionDefinition,
+	textId: string,
+	state: JourneyState,
+	child: JourneyChild
+): { readonly stop: StopDefinition; readonly plan: PlayedPart } | null {
+	for (const stop of journey.stops) {
+		const text = stop.parts.copy.texts.find(({ id }) => id === textId);
+		if (text === undefined) continue;
+		return canType(text.lines.join('\n'), child.chars)
+			? { stop, plan: planCopy(journey, progression, stop, text, state, child) }
+			: null;
+	}
+	return null;
+}
 
 /**
  * What a part of a stop asks this child now; the same state always gives the same part. `null` when
@@ -183,9 +233,7 @@ export function planPart(
 			canType(lines.join('\n'), child.chars)
 		);
 		if (text === undefined) return null;
-		const target = (medianPace(rules, child.paces) ?? 0) * journey.rules.copyMinutes;
-		const lines = linesFor(text, target);
-		return inGame(part, text.id, textGroups({ lines }, rules.textGroupLength));
+		return planCopy(journey, progression, stop, text, state, child);
 	}
 
 	if (kind === 'recall') {

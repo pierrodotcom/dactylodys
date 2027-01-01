@@ -41,6 +41,8 @@ describe('wayBackOf', () => {
 		expect(wayBackOf({ name: 'journey-stop', stop })).toBe('back-to-journey');
 		expect(wayBackOf({ name: 'journey-write', stop })).toBe('back-to-stop');
 		expect(wayBackOf({ name: 'journey-game', stop })).toBe('pause-game');
+		expect(wayBackOf({ name: 'journey-notebook' })).toBe('back-to-journey');
+		expect(wayBackOf({ name: 'journey-pace' })).toBe('back-to-notebook');
 	});
 
 	it('pauses a game instead of leaving it', () => {

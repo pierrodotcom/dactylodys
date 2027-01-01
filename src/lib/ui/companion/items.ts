@@ -172,7 +172,15 @@ export const TROPHY_ARTS: Readonly<Record<string, TrophyArt>> = {
 	'souvenir-lighthouse': { kind: 'souvenir', sign: 'lighthouse' },
 	'souvenir-pot': { kind: 'souvenir', sign: 'pot' },
 	'souvenir-snow-globe': { kind: 'souvenir', sign: 'snow-globe' },
-	'souvenir-telescope': { kind: 'souvenir', sign: 'telescope' }
+	'souvenir-telescope': { kind: 'souvenir', sign: 'telescope' },
+	'souvenir-suitcase': { kind: 'souvenir', sign: 'suitcase' },
+	'souvenir-submarine': { kind: 'souvenir', sign: 'submarine' },
+	'souvenir-masks': { kind: 'souvenir', sign: 'masks' },
+	'souvenir-marbles': { kind: 'souvenir', sign: 'marbles' },
+	'souvenir-oil-lamp': { kind: 'souvenir', sign: 'oil-lamp' },
+	'souvenir-teapot': { kind: 'souvenir', sign: 'teapot' },
+	'souvenir-volcano': { kind: 'souvenir', sign: 'volcano' },
+	'souvenir-balloon': { kind: 'souvenir', sign: 'balloon' }
 };
 
 /** How many keys a trophy of a row shows, so that the three rows differ at a glance. */

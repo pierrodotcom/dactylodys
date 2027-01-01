@@ -73,16 +73,32 @@ function visit(state: JourneyState, stop: StopDefinition, order: readonly PartKi
 const orderArb = fc.shuffledSubarray([...PART_KINDS], { minLength: 3, maxLength: 3 });
 
 describe('the stops shipped', () => {
-	it('are four, each with its own place, keepsake, and way of writing', () => {
-		expect(JOURNEY.stops).toHaveLength(4);
+	it('are twelve, each with its own place, picture and keepsake', () => {
+		expect(JOURNEY.stops).toHaveLength(12);
 		for (const read of [
+			(stop: StopDefinition) => stop.title,
+			(stop: StopDefinition) => stop.place,
 			(stop: StopDefinition) => stop.artId,
-			(stop: StopDefinition) => stop.themeId,
-			(stop: StopDefinition) => stop.souvenirId,
-			(stop: StopDefinition) => stop.parts.write.form
+			(stop: StopDefinition) => stop.souvenirId
 		]) {
-			expect(new Set(JOURNEY.stops.map(read)).size).toBe(4);
+			expect(new Set(JOURNEY.stops.map(read)).size).toBe(12);
 		}
+	});
+
+	it('change their ground and their way of writing from one to the next, the first after the last', () => {
+		JOURNEY.stops.forEach((stop, i) => {
+			const next = JOURNEY.stops[(i + 1) % JOURNEY.stops.length] as StopDefinition;
+			expect(next.themeId, stop.id).not.toBe(stop.themeId);
+			expect(next.parts.write.form, stop.id).not.toBe(stop.parts.write.form);
+		});
+	});
+
+	it('never ask the same words nor the same line twice', () => {
+		const typed = JOURNEY.stops.flatMap(({ parts: { copy, recall } }) => [
+			...copy.texts.flatMap((text) => text.lines),
+			...recall.series.flatMap((series) => series.groups)
+		]);
+		expect(typed.filter((text, i) => typed.indexOf(text) !== i)).toEqual([]);
 	});
 
 	it('each have their drawing, and every drawing its stop', () => {
@@ -225,9 +241,9 @@ describe('the visits', () => {
 		expect(back.seenIds).toEqual(state.seenIds);
 	});
 
-	it('keep the pace of the latest copies only', () => {
+	it('keep the pace of the latest copies, and the first one of the text', () => {
 		let state = emptyJourney();
-		for (const pace of [10, 20, 30, 40]) {
+		for (const pace of [10, 20, 30, 40, 50]) {
 			state = withPartDone(
 				state,
 				{
@@ -235,12 +251,12 @@ describe('the visits', () => {
 					kind: 'copy',
 					seenId: 'fr.journey-text.x',
 					gameId: 'tower',
-					copy: { finishedAt: pace, correctCharsPerMinute: pace, accuracy: 90 }
+					copy: { finishedAt: pace, correctCharsPerMinute: pace, accuracy: 90, lineCount: 3 }
 				},
 				3
 			);
 		}
-		expect(state.copies.map((copy) => copy.correctCharsPerMinute)).toEqual([20, 30, 40]);
+		expect(state.copies.map((copy) => copy.correctCharsPerMinute)).toEqual([10, 30, 40, 50]);
 		expect(state.seenIds).toHaveLength(1);
 	});
 });
@@ -248,7 +264,7 @@ describe('the visits', () => {
 describe('the variety of the journey', () => {
 	it('shows everything once before anything comes back, and never the same stop twice in a row', () => {
 		fc.assert(
-			fc.property(fc.array(orderArb, { minLength: 8, maxLength: 12 }), (orders) => {
+			fc.property(fc.array(orderArb, { minLength: 24, maxLength: 28 }), (orders) => {
 				const total = JOURNEY.stops.flatMap(seenIdsOf).length;
 				let state = emptyJourney();
 				const met: string[] = [];
@@ -268,7 +284,7 @@ describe('the variety of the journey', () => {
 
 	it('changes the games from a stop to the next, and never plays one twice in a visit', () => {
 		fc.assert(
-			fc.property(fc.array(orderArb, { minLength: 2, maxLength: 12 }), (orders) => {
+			fc.property(fc.array(orderArb, { minLength: 12, maxLength: 28 }), (orders) => {
 				let state = emptyJourney();
 				let before: readonly string[] = [];
 				for (const order of orders) {

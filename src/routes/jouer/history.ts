@@ -19,6 +19,7 @@ export type WayBack =
 	| 'back-to-map'
 	| 'back-to-journey'
 	| 'back-to-stop'
+	| 'back-to-notebook'
 	/** A game is never lost to the Back button: it pauses, and the child chooses. */
 	| 'pause-game';
 
@@ -55,7 +56,10 @@ export function wayBackOf(screen: Screen): WayBack | null {
 		case 'journey':
 			return 'back-to-map';
 		case 'journey-stop':
+		case 'journey-notebook':
 			return 'back-to-journey';
+		case 'journey-pace':
+			return 'back-to-notebook';
 		case 'journey-write':
 			return 'back-to-stop';
 	}

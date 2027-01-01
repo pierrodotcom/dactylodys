@@ -88,7 +88,7 @@ const AMBIENCES = ['none', ...AMBIENCE_IDS] as const satisfies readonly Ambience
 const STAR_COUNTS = [0, 1, 2, 3] as const satisfies readonly StarCount[];
 
 /** Version of the profiles this code writes; older ones go through `migrations.ts` first. */
-export const PROFILE_SCHEMA_VERSION = 23;
+export const PROFILE_SCHEMA_VERSION = 24;
 /** Bounds of a nickname, in graphemes. */
 export const MIN_NAME_LENGTH = 1;
 export const MAX_NAME_LENGTH = 20;
@@ -204,7 +204,8 @@ const JOURNEY_COPY_KEYS = [
 	'textId',
 	'finishedAt',
 	'correctCharsPerMinute',
-	'accuracy'
+	'accuracy',
+	'lineCount'
 ] as const satisfies readonly (keyof JourneyCopy)[];
 const UNNAMED = '';
 
@@ -760,6 +761,9 @@ function parseJourneyCopy(data: unknown, path: string): JourneyCopy {
 	expectExactKeys(record, JOURNEY_COPY_KEYS, path);
 	const finishedAt = record['finishedAt'];
 	if (!isTimestamp(finishedAt)) fail(`${path}.finishedAt`, 'expected a timestamp');
+	const lineCount =
+		record['lineCount'] === null ? null : expectCount(record['lineCount'], `${path}.lineCount`);
+	if (lineCount === 0) fail(`${path}.lineCount`, 'expected at least 1, or null');
 	return {
 		textId: expectIdentifier(record['textId'], `${path}.textId`),
 		finishedAt,
@@ -769,7 +773,8 @@ function parseJourneyCopy(data: unknown, path: string): JourneyCopy {
 			0,
 			Number.MAX_VALUE
 		),
-		accuracy: expectFiniteNumber(record['accuracy'], `${path}.accuracy`, 0, MAX_ACCURACY)
+		accuracy: expectFiniteNumber(record['accuracy'], `${path}.accuracy`, 0, MAX_ACCURACY),
+		lineCount
 	};
 }
 

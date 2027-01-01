@@ -26,6 +26,17 @@ export interface AcquiredRules {
 	readonly maxErrorRate: number;
 }
 
+/**
+ * When two of the signs for a first try in class are met (the third one is the child's own hand).
+ * Choices of the game, said as such on the page: no study gives a threshold.
+ */
+export interface ClassroomRules {
+	/** Right keystrokes out of 100, at least, on the new texts copied last. */
+	readonly minAccuracy: number;
+	/** Share of the learned keys, at least, whose letter the game no longer shows. */
+	readonly minFadedShare: number;
+}
+
 /** Rules of the adult space: data, never constants in the code. */
 export interface AdultRules {
 	/** Digits of the optional code of the adult space. */
@@ -50,6 +61,7 @@ export interface AdultRules {
 	 * the keyboard to read only those: below, it reads the most recent plays whatever their rule.
 	 */
 	readonly keyboardSpeedMinCurrentRule: number;
+	readonly classroom: ClassroomRules;
 	/** Words written in one minute that the adult may enter for a handwriting speed. */
 	readonly handwritingMinWords: number;
 	readonly handwritingMaxWords: number;
@@ -80,6 +92,7 @@ export const ADULT_RULES: AdultRules = {
 	weeksShown: 12,
 	keyboardSpeedSessions: 5,
 	keyboardSpeedMinCurrentRule: 3,
+	classroom: { minAccuracy: 90, minFadedShare: 0.9 },
 	handwritingMinWords: 1,
 	handwritingMaxWords: 60,
 	maxBackupFileBytes: 50_000_000

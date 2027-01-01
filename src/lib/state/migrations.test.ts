@@ -40,6 +40,7 @@ import {
 	asVersion20,
 	asVersion21,
 	asVersion22,
+	asVersion23,
 	asVersion19,
 	EMPTY_JOURNAL,
 	withEmptyHideout,
@@ -48,6 +49,7 @@ import {
 	withNothingSetAside,
 	withWordsThatHide,
 	withJourneyToCome,
+	withUncountedCopies,
 	withKeyboardFade,
 	withNothingKeptOpen,
 	withRetryPolicy,
@@ -1566,5 +1568,41 @@ describe('version 23: the journey', () => {
 		expect(readProfile(withVisits([{ ...visit, done: ['copy', 'copy'] }])).ok).toBe(false);
 		expect(readProfile(withVisits([{ ...visit, done: ['dance'] }])).ok).toBe(false);
 		expect(readProfile(withVisits([{ ...visit, late: true }])).ok).toBe(false);
+	});
+});
+
+describe('version 24: the lines of the texts copied', () => {
+	const copy = {
+		textId: 'fr.journey-text.cordouan',
+		finishedAt: 1_798_000_000_000,
+		correctCharsPerMinute: 40,
+		accuracy: 92
+	};
+	const base = parseProfile(migrateProfile(STORED_BY_VERSION_4));
+	const withCopies = (copies: unknown) => ({
+		...asVersion23(base),
+		journey: { visits: [], seenIds: [], copies }
+	});
+
+	it('says they are not known for the copies already made, and changes nothing else', () => {
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const migrated = parseProfile(migrateProfile(toJson(asVersion23(profile))));
+				expect(migrated).toEqual(withUncountedCopies(profile));
+			})
+		);
+	});
+
+	it('keeps a count already there, and refuses a damaged copy', () => {
+		const read = (one: unknown) => readProfile(withCopies([one]));
+		expect(parseProfile(migrateProfile(withCopies([copy]))).journey.copies).toEqual([
+			{ ...copy, lineCount: null }
+		]);
+		expect(
+			parseProfile(migrateProfile(withCopies([{ ...copy, lineCount: 5 }]))).journey.copies
+		).toEqual([{ ...copy, lineCount: 5 }]);
+		expect(read({ ...copy, lineCount: 0 }).ok).toBe(false);
+		expect(read('none').ok).toBe(false);
+		expect(readProfile(withCopies('none')).ok).toBe(false);
 	});
 });

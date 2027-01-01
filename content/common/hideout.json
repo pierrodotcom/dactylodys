@@ -67,6 +67,14 @@
 		"souvenir-lighthouse": ["shelf", "desk", "chest", "window"],
 		"souvenir-pot": ["shelf", "desk", "chest", "window"],
 		"souvenir-snow-globe": ["shelf", "desk", "chest", "window"],
-		"souvenir-telescope": ["shelf", "desk", "chest", "window"]
+		"souvenir-telescope": ["shelf", "desk", "chest", "window"],
+		"souvenir-suitcase": ["shelf", "desk", "chest", "window"],
+		"souvenir-submarine": ["shelf", "desk", "chest", "window"],
+		"souvenir-masks": ["shelf", "desk", "chest", "window"],
+		"souvenir-marbles": ["shelf", "desk", "chest", "window"],
+		"souvenir-oil-lamp": ["shelf", "desk", "chest", "window"],
+		"souvenir-teapot": ["shelf", "desk", "chest", "window"],
+		"souvenir-volcano": ["shelf", "desk", "chest", "window"],
+		"souvenir-balloon": ["shelf", "desk", "chest", "window"]
 	}
 }

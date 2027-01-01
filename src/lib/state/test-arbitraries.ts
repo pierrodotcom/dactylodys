@@ -235,7 +235,8 @@ export const journeyArb: fc.Arbitrary<JourneyState> = fc.record({
 			textId: identifierArb,
 			finishedAt: timestampArb,
 			correctCharsPerMinute: fc.double({ min: 0, max: 1000, noNaN: true }),
-			accuracy: fc.double({ min: 0, max: 100, noNaN: true })
+			accuracy: fc.double({ min: 0, max: 100, noNaN: true }),
+			lineCount: fc.option(fc.integer({ min: 1, max: 8 }), { nil: null })
 		}),
 		{ maxLength: 4 }
 	)
