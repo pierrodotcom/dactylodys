@@ -2580,6 +2580,10 @@
 			"$description": "The companion on the steps of a result: large, within what a low laptop window leaves (V-10).",
 			"$value": "clamp({size.companion}, calc(100dvh - 27rem), {size.result-companion-max})"
 		},
+		"result-companion-alone": {
+			"$description": "The same on a step with little else: « Nouveau ! » (V-10).",
+			"$value": "clamp({size.companion}, calc(100dvh - 22rem), {size.result-companion-max})"
+		},
 		"result-companion-max": {
 			"$value": "16.25rem"
 		},
@@ -2639,7 +2643,7 @@
 		},
 		"finale-text-min": {
 			"$description": "Narrowest column of words beside the final picture of a game: a title, a sentence, a button (V-06).",
-			"$value": "20rem"
+			"$value": "22rem"
 		},
 		"scene-fit-finale": {
 			"$description": "Widest final picture of a game beside its text: the keyboard is gone, the picture takes the height it leaves (V-06).",

@@ -156,12 +156,13 @@
 	import WorldMap from './WorldMap.svelte';
 
 	/**
-	 * Screens with the bar of the player and the settings at the top: never during a game. The screen
-	 * before a lesson has them on the row of its way out: it needs its whole height (audit V-05).
+	 * Screens with the bar of the player and the settings at the top: never during a game, nor on the
+	 * steps of a result, all for what was just won (V-10): their way out leads to the map, which has
+	 * it. The screen before a lesson has them on the row of its way out: it needs its whole height
+	 * (audit V-05).
 	 */
 	const TOP_BAR_SCREENS: ReadonlySet<Screen['name']> = new Set([
 		'map',
-		'result',
 		'break',
 		'help-done',
 		'free-intro',
@@ -1496,6 +1497,7 @@
 					saveFailed={view.saveFailed}
 					tourOpened={view.tourOpened}
 					dance={lessonIds(progression).indexOf(lessonId)}
+					theme={worldTheme}
 					date={new Date()}
 					worldLessons={worldOfLesson(progression, lessonId)?.lessons.length ?? 0}
 					still={isMotionReduced(profile.settings, systemPrefersReduced)}
