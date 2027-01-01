@@ -1,3 +1,5 @@
+import { createLongDate } from '$lib/ui/long-date';
+
 const MS_PER_MINUTE = 60_000;
 const UTC = 'UTC';
 
@@ -19,9 +21,9 @@ export interface Formatters {
 
 export function createFormatters(locale: string): Formatters {
 	const numbers = new Map<number, Intl.NumberFormat>();
-	const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: UTC });
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
-	const dateTimeFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const writeDay = createLongDate(locale, { timeZone: UTC });
+	const writeDate = createLongDate(locale);
+	const writeDateTime = createLongDate(locale, { timeStyle: 'short' });
 	const listFormat = new Intl.ListFormat(locale, { type: 'conjunction' });
 	const minutesFormat = new Intl.NumberFormat(locale, {
 		style: 'unit',
@@ -41,10 +43,10 @@ export function createFormatters(locale: string): Formatters {
 			return format.format(value);
 		},
 		sessionDate: (at, utcOffsetMinutes) =>
-			dayFormat.format(new Date(at + utcOffsetMinutes * MS_PER_MINUTE)),
-		day: (day) => dayFormat.format(new Date(`${day}T00:00:00Z`)),
-		date: (at) => dateFormat.format(new Date(at)),
-		dateTime: (at) => dateTimeFormat.format(new Date(at)),
+			writeDay(new Date(at + utcOffsetMinutes * MS_PER_MINUTE)),
+		day: (day) => writeDay(new Date(`${day}T00:00:00Z`)),
+		date: (at) => writeDate(new Date(at)),
+		dateTime: (at) => writeDateTime(new Date(at)),
 		list: (items) => listFormat.format(items),
 		minutes: (value) => minutesFormat.format(value)
 	};

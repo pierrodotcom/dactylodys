@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createLongDate } from '$lib/ui/long-date';
 	import { untrack } from 'svelte';
 	import type { SoundPlayer } from '$lib/audio';
 	import { sayInTurn } from '$lib/audio/voice-sequence';
@@ -104,9 +105,7 @@
 	const DELAY_TOKEN = '--dd-duration-reward-delay';
 	const BEAT_TOKEN = '--dd-duration-beat';
 
-	const photoDate = $derived(
-		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'long' }).format(date)
-	);
+	const photoDate = $derived(createLongDate(getLocale())(date));
 
 	// One chime per star, as each one pops in.
 	$effect(() => {
