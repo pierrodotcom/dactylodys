@@ -211,6 +211,8 @@ test.describe('a play typed to its end', () => {
 	test('is kept when the child quits during its last reward, and the pause says so', async ({
 		page
 	}) => {
+		// A whole lesson, each reward passed by hand: half a minute on WebKit alone on the machine.
+		test.slow();
 		const child = await reachMap(page);
 		await startLesson(page, FIFTH);
 		await typeToLastReward(page);
