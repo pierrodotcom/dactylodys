@@ -1,3 +1,4 @@
+import type { QuestionBank } from '../engine/progression/types';
 import type { VoiceReminder } from './voice-texts';
 
 /*
@@ -107,5 +108,17 @@ export function spokenMessages(messages: Readonly<Record<string, unknown>>): Voi
 			if (PARAMETER.test(text)) throw new Error(`The message "${key}" has a parameter`);
 			return { id: group.id, text };
 		})
+	);
+}
+
+const QUESTIONS_ID: SpokenMessageGroupId = 'game.dialogue';
+
+/** What Floup says around the answers the child picks: each question, then what he says of each answer. */
+export function questionTexts(bank: QuestionBank): VoiceReminder[] {
+	return bank.questions.flatMap(({ question, answers }) =>
+		[question, ...answers.map(({ reaction }) => reaction)].map((text) => ({
+			id: QUESTIONS_ID,
+			text
+		}))
 	);
 }

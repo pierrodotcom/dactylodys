@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { voiceKey } from '$lib/audio/voice-key';
-import { spokenMessages } from '$lib/audio/voice-messages';
+import type { QuestionBank } from '$lib/engine/progression/types';
+import { questionTexts, spokenMessages } from '$lib/audio/voice-messages';
 import { parseVoiceManifest } from '$lib/audio/voice-player';
 import { encodeWav, readWavHeader } from '$lib/audio/voice-signal';
 import {
@@ -40,10 +41,14 @@ const MESSAGES = JSON.parse(readFileSync('messages/fr.json', 'utf8')) as Record<
 const REMINDER: VoiceText = voiceTexts(readProgression(), undefined, lookReminders(MESSAGES)).at(
 	-1
 ) as VoiceText;
-/** The messages of the interface the voice says (audit P-12), as the page lists them. */
-const SPOKEN = voiceTexts(readProgression(), undefined, [], spokenMessages(MESSAGES)).filter(
-	(text) => parseVoiceOrigin(text.origin)?.kind === 'message'
-);
+const FLOUP = JSON.parse(readFileSync('content/fr/questions/floup.json', 'utf8')) as QuestionBank;
+/** The messages of the interface the voice says (audit P-12), then the questions of Floup. */
+const SPOKEN = voiceTexts(
+	readProgression(),
+	undefined,
+	[],
+	[...spokenMessages(MESSAGES), ...questionTexts(FLOUP)]
+).filter((text) => parseVoiceOrigin(text.origin)?.kind === 'message');
 /** A short sentence of an instruction (P-13) and an instruction for the Mac (P-09). */
 function textOfKind(kind: string): VoiceText {
 	const found = TEXTS.find((text) => parseVoiceOrigin(text.origin)?.kind === kind);
