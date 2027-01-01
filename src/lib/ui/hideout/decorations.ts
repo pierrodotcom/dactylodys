@@ -83,6 +83,8 @@ const ROW_KEYS: DecorationArt = {
 	scale: TROPHY_SCALE
 };
 const SIGN_KEYS: DecorationArt = { ...ROW_KEYS, frame: [8, 25, 103, 92], anchor: [60, 117] };
+/** The keepsake of a stop of the journey: it stands on its foot. */
+const SOUVENIR: DecorationArt = { ...ROW_KEYS, anchor: [60, 113] };
 /** The stamp of a grand tour: its card hangs from its pin (`TrophyArt`). */
 const STAMP: DecorationArt = {
 	source: 'trophy',
@@ -309,7 +311,11 @@ export const DECORATION_ARTS: Readonly<Record<string, DecorationArt>> = {
 	'keys-bottom-row': ROW_KEYS,
 	'keys-accents': SIGN_KEYS,
 	'keys-punctuation': SIGN_KEYS,
-	'keys-digits': SIGN_KEYS
+	'keys-digits': SIGN_KEYS,
+	'souvenir-lighthouse': { ...SOUVENIR, frame: [22, 10, 76, 103] },
+	'souvenir-pot': { ...SOUVENIR, frame: [12, 16, 96, 97] },
+	'souvenir-snow-globe': { ...SOUVENIR, frame: [22, 12, 76, 101] },
+	'souvenir-telescope': { ...SOUVENIR, frame: [14, 22, 90, 91] }
 };
 
 /** Where the anchor of the drawing goes, from the point of the place (the hook, the ground). */

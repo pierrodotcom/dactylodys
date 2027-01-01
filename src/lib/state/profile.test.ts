@@ -157,7 +157,7 @@ describe('defaultSettings', () => {
 describe('createProfile', () => {
 	it('builds an uncalibrated profile with empty progress and injected id and date', () => {
 		expect(sampleProfile()).toEqual({
-			schemaVersion: 22,
+			schemaVersion: 23,
 			id: 'p-1',
 			name: 'Léa',
 			createdAt: 1_700_000_000_000,
@@ -178,7 +178,8 @@ describe('createProfile', () => {
 			keptOpenLessonIds: [],
 			setAsideLessonIds: [],
 			hideout: {},
-			charDays: {}
+			charDays: {},
+			journey: { visits: [], seenIds: [], copies: [] }
 		});
 	});
 
@@ -485,8 +486,8 @@ describe('parseProfile', () => {
 
 	it.each<[string, string[], unknown, RegExp]>([
 		['the first schema version', ['schemaVersion'], 1, /schemaVersion/],
-		['the schema version before', ['schemaVersion'], 21, /schemaVersion/],
-		['the schema version after', ['schemaVersion'], 23, /schemaVersion/],
+		['the schema version before', ['schemaVersion'], 22, /schemaVersion/],
+		['the schema version after', ['schemaVersion'], 24, /schemaVersion/],
 		['days of keys that are not a record', ['charDays'], 'none', /charDays/],
 		[
 			'a day of a key written otherwise',

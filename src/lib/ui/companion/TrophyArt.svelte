@@ -3,13 +3,15 @@
 	 * A trophy in a 120 × 120 view box (lot R2): a medal with the symbol of its world, the stamp of
 	 * a grand tour (the same symbol inked on a card pinned up, ADR-075 choice 3), or keycaps of the
 	 * keyboard with the keys they are about, read from the catalogue (`keys`): three keys on a
-	 * podium for a row, a cluster of keys on a cushion for accents and punctuation. An unknown
+	 * podium for a row, a cluster of keys on a cushion for accents and punctuation; or the keepsake of
+	 * a stop of the journey (`souvenirs.ts`). An unknown
 	 * `artId` draws nothing. Under an ancestor with `data-silhouette`, it is one flat shape with its
 	 * letters or symbol cut out.
 	 */
 	import type { Snippet } from 'svelte';
 	import { checkerPath, ovalPath, roundedStarPath, type XY } from './geometry';
 	import { TROPHY_ARTS, type TrophyWorld } from './items';
+	import { SOUVENIRS } from './souvenirs';
 
 	interface Props {
 		artId: string;
@@ -430,6 +432,11 @@
 			{@render glint(KEY_GLINT)}
 			{@render glint(KEY_GLINT_SMALL)}
 		{/if}
+	{:else if art?.kind === 'souvenir'}
+		{#each SOUVENIRS[art.sign] as part, i (i)}
+			{@render piece(`part-${i}`, part.d, part.fill, { shade: part.shade ?? 1.6 })}
+		{/each}
+		{@render glint(KEY_GLINT)}
 	{/if}
 </g>
 

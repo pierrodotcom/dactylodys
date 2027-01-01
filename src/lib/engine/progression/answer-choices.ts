@@ -31,7 +31,7 @@ export interface AskableQuestion {
  * all of those, in the order of the bank.
  */
 export function askableQuestions(
-	bank: QuestionBank,
+	bank: Pick<QuestionBank, 'questions'>,
 	learned: Iterable<string>,
 	count: number,
 	ageBand?: AgeBand

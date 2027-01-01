@@ -37,7 +37,7 @@ export type RewardStars = Exclude<StarCount, 0>;
 /**
  * What must be true of the progress for a reward to be unlocked.
  *
- * Every kind reads accuracy only. There is on purpose no condition on time, days, number of plays
+ * Every kind reads accuracy only, but the keepsakes of the journey (`stop-finished`). There is on purpose no condition on time, days, number of plays
  * or speed: rewarding attendance or speed is ruled out by the project (CLAUDE.md § 2), so such a
  * kind must not be added here.
  */
@@ -66,7 +66,13 @@ export type RewardCondition =
 	 * its world brings on the way is acquired: `charMastery` with the `keyboardFade` rules of the
 	 * progression, the thresholds the adult's report reads, on the recent results of each key.
 	 */
-	| { readonly kind: 'tour-mastered'; readonly lessonId: string };
+	| { readonly kind: 'tour-mastered'; readonly lessonId: string }
+	/**
+	 * The three parts of a stop of « Le grand voyage » are done, whatever their result: the keepsake of a
+	 * story told to its end, announced beforehand. The progress does not say so: the profile receives it
+	 * when the stop ends (`earnedRewardIds`).
+	 */
+	| { readonly kind: 'stop-finished'; readonly stopId: string };
 
 /**
  * `item`: something the companion can wear; `skill`: something the companion has learned, shown

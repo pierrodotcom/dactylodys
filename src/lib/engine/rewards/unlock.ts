@@ -79,6 +79,8 @@ function isMet(
 			});
 		case 'tour-mastered':
 			return isTourMastered(progression, progress, condition.lessonId);
+		case 'stop-finished':
+			return false;
 	}
 }
 

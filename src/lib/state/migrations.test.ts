@@ -39,6 +39,7 @@ import {
 	asVersion18,
 	asVersion20,
 	asVersion21,
+	asVersion22,
 	asVersion19,
 	EMPTY_JOURNAL,
 	withEmptyHideout,
@@ -46,6 +47,7 @@ import {
 	withFilledHand,
 	withNothingSetAside,
 	withWordsThatHide,
+	withJourneyToCome,
 	withKeyboardFade,
 	withNothingKeptOpen,
 	withRetryPolicy,
@@ -272,6 +274,7 @@ describe('migrateProfile', () => {
 			schemaVersion: PROFILE_SCHEMA_VERSION,
 			keptOpenLessonIds: [],
 			setAsideLessonIds: [],
+			journey: { visits: [], seenIds: [], copies: [] },
 			settings: {
 				...STORED_BY_VERSION_4.settings,
 				handDrawing: 'filled',
@@ -364,6 +367,7 @@ describe('migrateProfile', () => {
 			schemaVersion: PROFILE_SCHEMA_VERSION,
 			keptOpenLessonIds: [],
 			setAsideLessonIds: [],
+			journey: { visits: [], seenIds: [], copies: [] },
 			settings: {
 				...STORED_BY_VERSION_4.settings,
 				handDrawing: 'outline',
@@ -394,6 +398,7 @@ describe('migrateProfile', () => {
 		delete withoutHideout['hideout'];
 		delete withoutHideout['keptOpenLessonIds'];
 		delete withoutHideout['setAsideLessonIds'];
+		delete withoutHideout['journey'];
 		delete withoutHideout['charDays'];
 		expect(asVersion7(profileOfVersion4)).toEqual({
 			...withoutHideout,
@@ -1528,5 +1533,38 @@ describe('version 22: the words that hide', () => {
 		expect(parseProfile(migrateProfile(withChoice(false))).settings.hiddenWords).toBe(false);
 		expect(readProfile(withChoice('no')).ok).toBe(false);
 		expect(readProfile({ ...stored, settings: 'none' }).ok).toBe(false);
+	});
+});
+
+describe('version 23: the journey', () => {
+	const base = parseProfile(migrateProfile(STORED_BY_VERSION_4));
+
+	it('describes version 22 without it', () => {
+		const stored = asVersion22(base);
+		expect(stored['schemaVersion']).toBe(22);
+		expect(stored).not.toHaveProperty('journey');
+	});
+
+	it('starts it empty and changes nothing else in any version 22 profile', () => {
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const migrated = parseProfile(migrateProfile(toJson(asVersion22(profile))));
+				expect(migrated).toEqual(withJourneyToCome(profile));
+				expect(parseProfile(migrateProfile(toJson(migrated)))).toEqual(migrated);
+			})
+		);
+	});
+
+	it('keeps the journey of a record that already holds one, and refuses a damaged one', () => {
+		const visit = { stopId: 'fr.stop.phare', done: ['copy'], gameIds: ['tower'], timesFinished: 0 };
+		const withVisits = (visits: unknown) => ({
+			...asVersion22(base),
+			journey: { visits, seenIds: [], copies: [] }
+		});
+		expect(parseProfile(migrateProfile(withVisits([visit]))).journey.visits).toEqual([visit]);
+		expect(readProfile(withVisits([visit, visit])).ok).toBe(false);
+		expect(readProfile(withVisits([{ ...visit, done: ['copy', 'copy'] }])).ok).toBe(false);
+		expect(readProfile(withVisits([{ ...visit, done: ['dance'] }])).ok).toBe(false);
+		expect(readProfile(withVisits([{ ...visit, late: true }])).ok).toBe(false);
 	});
 });

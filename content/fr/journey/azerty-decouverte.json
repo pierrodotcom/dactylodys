@@ -1,0 +1,596 @@
+{
+	"schemaVersion": 1,
+	"id": "fr.journey.azerty-decouverte",
+	"locale": "fr-FR",
+	"progressionId": "fr.progression.azerty-decouverte",
+	"rules": {
+		"copyMinutes": 3,
+		"recallWords": 4,
+		"recallGroups": 3,
+		"keptCopies": 30
+	},
+	"stops": [
+		{
+			"id": "fr.stop.phare",
+			"title": "Le phare du bout du monde",
+			"themeId": "general",
+			"artId": "lighthouse",
+			"souvenirId": "fr.reward.souvenir-phare",
+			"opening": "Au bout du monde, un phare s'est éteint. Les bateaux tournent en rond et les mouettes leur donnent des directions au hasard. Là-haut, quelqu'un agite une lanterne : on a besoin de toi !",
+			"ending": "La lampe tourne de nouveau. Un par un, les bateaux retrouvent leur chemin. Les mouettes, elles, se trompent toujours. Elles appellent ça des vacances.",
+			"parts": {
+				"copy": {
+					"title": "Le carnet du phare",
+					"gameIds": ["tower", "drawing", "train"],
+					"texts": [
+						{
+							"id": "fr.journey-text.cordouan",
+							"lines": [
+								"Le phare de Cordouan",
+								"se dresse en pleine mer,",
+								"face à la Gironde.",
+								"Il guide les bateaux",
+								"depuis plus de 400 ans.",
+								"Pour voir sa lampe,",
+								"il faut monter",
+								"301 marches !"
+							],
+							"ends": [3, 5, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.fresnel",
+							"lines": [
+								"Avant, la lampe",
+								"d'un phare se voyait",
+								"mal de loin.",
+								"En 1823, Fresnel essaie",
+								"à Cordouan une lentille",
+								"en anneaux de verre.",
+								"Son idée a fait",
+								"le tour du monde."
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Les bouteilles à la mer",
+					"gameIds": ["river", "hatching", "rocket"],
+					"series": [
+						{
+							"id": "fr.journey-series.mer",
+							"words": ["vague", "phare", "bateau", "corde", "sable", "voile", "signal", "marin"],
+							"groups": [
+								"la mer monte",
+								"un pas de crabe",
+								"le vent du large",
+								"une lampe au loin"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.port",
+							"words": [
+								"mouette",
+								"brume",
+								"ancre",
+								"coquille",
+								"port",
+								"rocher",
+								"filet",
+								"bouée"
+							],
+							"groups": [
+								"deux bottes jaunes",
+								"le chant des vagues",
+								"un bateau rentre",
+								"la nuit est claire"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Le message à la mer",
+					"form": "letter",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.phare",
+							"starts": ["Je vis dans un phare, au milieu de la mer. Ici,"],
+							"ideas": [
+								"les mouettes volent mes tartines",
+								"la nuit, je joue avec la lampe",
+								"j'attends un bateau plein de crêpes"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.bouteille",
+							"starts": ["Toi qui trouves cette bouteille, sache que"],
+							"ideas": [
+								"j'ai mangé tout le chocolat",
+								"la carte au trésor est fausse",
+								"un crabe a relu ce message"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.auberge",
+			"title": "L'auberge des vingt assiettes",
+			"themeId": "cuisine",
+			"artId": "inn",
+			"souvenirId": "fr.reward.souvenir-auberge",
+			"opening": "Ce soir, vingt voyageurs ont faim et la cheffe a perdu sa voix. Elle montre le tablier, puis le clavier, puis toi. Le message est clair : c'est toi qui écris les recettes.",
+			"ending": "Les vingt voyageurs ont tout mangé, même le menu. La cheffe retrouve sa voix pour dire un seul mot : « Encore ! »",
+			"parts": {
+				"copy": {
+					"title": "Le cahier de recettes",
+					"gameIds": ["recipe", "drawing", "river"],
+					"texts": [
+						{
+							"id": "fr.journey-text.citronnade",
+							"lines": [
+								"Citronnade pour 4 :",
+								"- 2 citrons bien lavés",
+								"- 1 litre d'eau froide",
+								"- 3 cuillères de sucre",
+								"Presser les citrons.",
+								"Ajouter l'eau, le sucre.",
+								"Remuer, puis servir.",
+								"Grimace offerte."
+							],
+							"ends": [4, 6, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.pain",
+							"lines": [
+								"Il faut, pour le pain,",
+								"de la farine, de l'eau,",
+								"du sel et de la levure.",
+								"La levure est vivante !",
+								"Elle mange du sucre",
+								"et elle rejette du gaz.",
+								"Les bulles de ce gaz",
+								"creusent la mie du pain."
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "La livraison du soir",
+					"gameIds": ["train", "tower", "hatching"],
+					"series": [
+						{
+							"id": "fr.journey-series.marche",
+							"words": [
+								"farine",
+								"beurre",
+								"poivre",
+								"sucre",
+								"carotte",
+								"fromage",
+								"citron",
+								"tomate"
+							],
+							"groups": [
+								"un sac de riz",
+								"trois pots de miel",
+								"du pain tout chaud",
+								"une soupe verte"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.verger",
+							"words": [
+								"melon",
+								"cerise",
+								"poireau",
+								"salade",
+								"persil",
+								"yaourt",
+								"navet",
+								"orange"
+							],
+							"groups": [
+								"un litre de lait",
+								"deux kilos de patates",
+								"sel, poivre et thym",
+								"une tarte aux pommes"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Le menu du jour",
+					"form": "sentences",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.menu",
+							"starts": ["En entrée,", "Ensuite,", "Et pour finir,"],
+							"ideas": [
+								"une soupe qui fait des bulles",
+								"des frites rangées par taille",
+								"un gâteau plus grand que la table"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.client",
+							"starts": ["Le client demande", "La cheffe répond", "Alors, toute la salle"],
+							"ideas": [
+								"une glace bien chaude",
+								"que le four fait la sieste",
+								"applaudit avec les cuillères"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.banquise",
+			"title": "La radio de la banquise",
+			"themeId": "animaux",
+			"artId": "ice",
+			"souvenirId": "fr.reward.souvenir-banquise",
+			"opening": "Sur la banquise, la radio des manchots ne dit plus rien. Pas de musique, pas de nouvelles, pas de blagues. Floup arrive avec un micro en mousse : il lui faut une émission, et vite !",
+			"ending": "La radio des manchots remarche. Ce soir, elle passe ton émission en boucle. Même la baleine a demandé un autographe.",
+			"parts": {
+				"copy": {
+					"title": "Les infos du froid",
+					"gameIds": ["drawing", "recipe", "tower"],
+					"texts": [
+						{
+							"id": "fr.journey-text.manchot",
+							"lines": [
+								"Le manchot empereur",
+								"ne sait pas voler,",
+								"mais il nage très bien.",
+								"Il peut plonger",
+								"à plus de 500 mètres.",
+								"En hiver, c'est le père",
+								"qui couve, debout,",
+								"sur ses deux pattes."
+							],
+							"ends": [3, 5, 8],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.ours-blanc",
+							"lines": [
+								"L'ours blanc",
+								"vit au nord. Le manchot",
+								"empereur, au sud.",
+								"Ils ne se croisent pas.",
+								"Sous ses poils, l'ours",
+								"a la peau noire.",
+								"Son nez sent un phoque",
+								"de très, très loin."
+							],
+							"ends": [4, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Les nouvelles du nid",
+					"gameIds": ["hatching", "river", "rocket", "train"],
+					"series": [
+						{
+							"id": "fr.journey-series.glace",
+							"words": ["glace", "neige", "phoque", "plume", "poisson", "flocon", "nager", "froid"],
+							"groups": [
+								"un ventre tout blanc",
+								"la neige qui craque",
+								"un vent glacé",
+								"le petit a faim"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.banquise",
+							"words": [
+								"baleine",
+								"hiver",
+								"bonnet",
+								"moufle",
+								"aurore",
+								"patins",
+								"nageoire",
+								"ours"
+							],
+							"groups": [
+								"deux moufles bleues",
+								"un long hiver blanc",
+								"une belle glissade",
+								"les pieds au chaud"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "Le micro de Floup",
+					"form": "answers",
+					"gameIds": ["dialogue"],
+					"sets": [
+						{
+							"id": "fr.journey-prompt.emission",
+							"questions": [
+								{
+									"id": "fr.question.manchot-fete",
+									"question": "Que mange un manchot à son anniversaire ?",
+									"answers": [
+										{
+											"text": "du poisson",
+											"reaction": "Avec des bougies dessus ? Ça fond, la banquise !",
+											"mood": "laughing"
+										},
+										{
+											"text": "une glace",
+											"reaction": "Ici, au moins, elle a tout son temps.",
+											"mood": "delighted"
+										},
+										{
+											"text": "mon gâteau",
+											"reaction": "Je me disais bien que tu avais l'air d'avoir faim.",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.manchot-marche",
+									"question": "Pourquoi le manchot se dandine-t-il ?",
+									"answers": [
+										{
+											"text": "il danse",
+											"reaction": "Et moi qui croyais que le sol était froid !",
+											"mood": "delighted"
+										},
+										{
+											"text": "ses bottes",
+											"reaction": "Trop grandes. Il a pris celles du phoque.",
+											"mood": "laughing"
+										},
+										{
+											"text": "pour rire",
+											"reaction": "Ça marche : regarde la baleine !",
+											"mood": "laughing"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.manchot-radio",
+									"question": "Quelle musique passe à la radio des manchots ?",
+									"answers": [
+										{
+											"text": "du rock",
+											"reaction": "Du rock sur glace, bien sûr !",
+											"mood": "delighted"
+										},
+										{
+											"text": "la valse",
+											"reaction": "Mille manchots en rond : j'ai le tournis.",
+											"mood": "puzzled"
+										},
+										{
+											"text": "un ronflement",
+											"reaction": "Ah, c'est l'heure du phoque.",
+											"mood": "laughing"
+										}
+									],
+									"review": "agent"
+								}
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.reportage",
+							"questions": [
+								{
+									"id": "fr.question.phoque-igloo",
+									"question": "Que cache le phoque dans son igloo ?",
+									"answers": [
+										{
+											"text": "un trampoline",
+											"reaction": "Voilà pourquoi il y a un trou dans le toit.",
+											"mood": "laughing"
+										},
+										{
+											"text": "des crêpes",
+											"reaction": "Empilées ? Alors ce sont les murs !",
+											"mood": "puzzled"
+										},
+										{
+											"text": "le soleil",
+											"reaction": "Il fera jour quand il ouvrira la porte.",
+											"mood": "delighted"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.baleine-bonjour",
+									"question": "Comment dit-on bonjour à une baleine ?",
+									"answers": [
+										{
+											"text": "plouf",
+											"reaction": "Elle a répondu. J'en ai plein les oreilles.",
+											"mood": "laughing"
+										},
+										{
+											"text": "très fort",
+											"reaction": "Pas si fort, l'iceberg dormait !",
+											"mood": "puzzled"
+										},
+										{
+											"text": "en chantant",
+											"reaction": "Elle connaît déjà le refrain.",
+											"mood": "delighted"
+										}
+									],
+									"review": "agent"
+								},
+								{
+									"id": "fr.question.valise-banquise",
+									"question": "Que met-on dans une valise pour la banquise ?",
+									"answers": [
+										{
+											"text": "trois bonnets",
+											"reaction": "Un pour la tête, deux pour les pieds.",
+											"mood": "delighted"
+										},
+										{
+											"text": "du chocolat",
+											"reaction": "Chaud, froid ou les deux : je porte la valise !",
+											"mood": "delighted"
+										},
+										{
+											"text": "ma couette",
+											"reaction": "Et tu la fermes comment, cette valise ?",
+											"mood": "puzzled"
+										}
+									],
+									"review": "agent"
+								}
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "fr.stop.observatoire",
+			"title": "La montagne aux étoiles",
+			"themeId": "espace",
+			"artId": "observatory",
+			"souvenirId": "fr.reward.souvenir-observatoire",
+			"opening": "Tout en haut de la montagne, un télescope géant regarde le ciel. Cette nuit, une étoile fait des clins d'œil. C'est un message, ou une ampoule fatiguée ?",
+			"ending": "L'étoile clignote une dernière fois. Dans le journal du ciel, quelqu'un a noté : « Message reçu. C'était une blague. On cherche encore la chute. »",
+			"parts": {
+				"copy": {
+					"title": "Le journal du ciel",
+					"gameIds": ["rocket", "train", "recipe"],
+					"texts": [
+						{
+							"id": "fr.journey-text.lune",
+							"lines": [
+								"La Lune tourne autour",
+								"de la Terre en 27 jours.",
+								"On en voit toujours",
+								"la même face.",
+								"Là-haut, il n'y a pas",
+								"de vent. Les pas des",
+								"astronautes sont restés."
+							],
+							"ends": [4, 7],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-text.venus",
+							"lines": [
+								"Pour faire un tour",
+								"sur elle-même, Vénus",
+								"met 243 jours.",
+								"Pour faire le tour",
+								"du Soleil, 225 jours",
+								"lui suffisent.",
+								"Chez elle, un tour",
+								"dure plus qu'une année !"
+							],
+							"ends": [3, 6, 8],
+							"review": "agent"
+						}
+					]
+				},
+				"recall": {
+					"title": "Les signaux de l'étoile",
+					"gameIds": ["tower", "river", "hatching"],
+					"series": [
+						{
+							"id": "fr.journey-series.etoile",
+							"words": [
+								"étoile",
+								"lune",
+								"comète",
+								"planète",
+								"fusée",
+								"nuage",
+								"orbite",
+								"soleil"
+							],
+							"groups": [
+								"un ciel tout noir",
+								"trois points brillants",
+								"une lune ronde",
+								"le silence du ciel"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-series.galaxie",
+							"words": [
+								"galaxie",
+								"cratère",
+								"lunette",
+								"espace",
+								"météore",
+								"rayon",
+								"éclipse",
+								"astre"
+							],
+							"groups": [
+								"un anneau de glace",
+								"deux étoiles filantes",
+								"une planète bleue",
+								"la nuit des comètes"
+							],
+							"review": "agent"
+						}
+					]
+				},
+				"write": {
+					"title": "La réponse à l'étoile",
+					"form": "list",
+					"prompts": [
+						{
+							"id": "fr.journey-prompt.nuit",
+							"starts": ["Pour passer la nuit avec les étoiles, j'emporte :"],
+							"ideas": [
+								"un oreiller en forme de lune",
+								"du chocolat pour les comètes",
+								"une lampe qui a peur du noir"
+							],
+							"review": "agent"
+						},
+						{
+							"id": "fr.journey-prompt.questions",
+							"starts": ["Mes questions pour l'étoile :"],
+							"ideas": [
+								"Tu clignotes exprès ?",
+								"Qui éteint la lumière, le matin ?",
+								"Il y a des frites, chez toi ?"
+							],
+							"review": "agent"
+						}
+					]
+				}
+			}
+		}
+	]
+}

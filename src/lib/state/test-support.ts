@@ -183,16 +183,28 @@ export function withNothingKeptOpen(profile: Profile): Profile {
 	return withWorldPolicy({ ...profile, keptOpenLessonIds: [] });
 }
 
+/** What a profile becomes once migrated from version 22 or older: the journey is still to come. */
+export function withJourneyToCome(profile: Profile): Profile {
+	return { ...profile, journey: { visits: [], seenIds: [], copies: [] } };
+}
+
+/** The record version 22 of the app stored: the same profile without the journey. */
+export function asVersion22(profile: Profile): Record<string, unknown> {
+	const stored: Record<string, unknown> = { ...profile, schemaVersion: 22 };
+	delete stored['journey'];
+	return stored;
+}
+
 /** What a profile becomes once migrated from version 21 or older: words hide. */
 export function withWordsThatHide(profile: Profile): Profile {
-	return { ...profile, settings: { ...profile.settings, hiddenWords: true } };
+	return withJourneyToCome({ ...profile, settings: { ...profile.settings, hiddenWords: true } });
 }
 
 /** The record version 21 of the app stored: the same profile without the words that hide. */
 export function asVersion21(profile: Profile): Record<string, unknown> {
 	const settings: Record<string, unknown> = { ...profile.settings };
 	delete settings['hiddenWords'];
-	return { ...profile, schemaVersion: 21, settings };
+	return { ...asVersion22(profile), schemaVersion: 21, settings };
 }
 
 /** What a profile becomes once migrated from version 20 or older: no lesson was set aside. */

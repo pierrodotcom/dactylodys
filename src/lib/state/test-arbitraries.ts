@@ -1,5 +1,7 @@
 import fc from 'fast-check';
 import { toGhostRun } from '../engine/ghost/ghost';
+import { PART_KINDS } from '../engine/journey/state';
+import type { JourneyState } from '../engine/journey/types';
 import type { GhostRun } from '../engine/ghost/types';
 import type { CharSample, ProgressState, StarCount } from '../engine/progression/types';
 import { FINGERING_PROFILE_IDS } from '../keyboard/layout-ids';
@@ -217,6 +219,28 @@ const handwritingSampleArb: fc.Arbitrary<HandwritingSample> = fc.record({
 	wordsPerMinute: fc.double({ min: 0.5, max: 60, noNaN: true })
 });
 
+export const journeyArb: fc.Arbitrary<JourneyState> = fc.record({
+	visits: fc.uniqueArray(
+		fc.record({
+			stopId: identifierArb,
+			done: fc.subarray([...PART_KINDS]),
+			gameIds: fc.uniqueArray(identifierArb, { maxLength: 3 }),
+			timesFinished: countArb
+		}),
+		{ maxLength: 4, selector: ({ stopId }) => stopId }
+	),
+	seenIds: fc.uniqueArray(identifierArb, { maxLength: 6 }),
+	copies: fc.array(
+		fc.record({
+			textId: identifierArb,
+			finishedAt: timestampArb,
+			correctCharsPerMinute: fc.double({ min: 0, max: 1000, noNaN: true }),
+			accuracy: fc.double({ min: 0, max: 100, noNaN: true })
+		}),
+		{ maxLength: 4 }
+	)
+});
+
 /** A profile that holds nothing of what version 2 added. */
 export const firstVersionProfileArb: fc.Arbitrary<Profile> = fc
 	.record({
@@ -254,17 +278,31 @@ export const profileArb: fc.Arbitrary<Profile> = fc
 			setAsideLessonIds: fc.uniqueArray(identifierArb, { maxLength: 3 })
 		}),
 		hideout: fc.dictionary(fc.string({ maxLength: 12 }), identifierArb, { maxKeys: 4 }),
-		charDays: charDaysArb
+		charDays: charDaysArb,
+		journey: journeyArb
 	})
-	.map(({ base, companion, games, ghosts, earned, helpQuest, journal, hideout, charDays }) => {
-		let profile = withCompanion(base, companion);
-		for (const [worldId, gameId] of Object.entries(games)) {
-			profile = withLastGame(profile, worldId, gameId);
+	.map(
+		({
+			base,
+			companion,
+			games,
+			ghosts,
+			earned,
+			helpQuest,
+			journal,
+			hideout,
+			charDays,
+			journey
+		}) => {
+			let profile = withCompanion(base, companion);
+			for (const [worldId, gameId] of Object.entries(games)) {
+				profile = withLastGame(profile, worldId, gameId);
+			}
+			for (const [lessonId, run] of Object.entries(ghosts)) {
+				profile = withGhost(profile, lessonId, run);
+			}
+			profile = withEarnedRewards(profile, earned);
+			profile = helpQuest === null ? profile : withHelpQuest(profile, helpQuest);
+			return parseProfile({ ...profile, ...journal, hideout, charDays, journey });
 		}
-		for (const [lessonId, run] of Object.entries(ghosts)) {
-			profile = withGhost(profile, lessonId, run);
-		}
-		profile = withEarnedRewards(profile, earned);
-		profile = helpQuest === null ? profile : withHelpQuest(profile, helpQuest);
-		return parseProfile({ ...profile, ...journal, hideout, charDays });
-	});
+	);
