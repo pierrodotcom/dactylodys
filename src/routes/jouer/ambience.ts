@@ -2,7 +2,7 @@ import type { Screen } from './flow';
 
 type ScreenName = Screen['name'];
 
-const GAMES: ReadonlySet<ScreenName> = new Set(['game', 'help-game', 'free-game']);
+const GAMES: ReadonlySet<ScreenName> = new Set(['game', 'help-game', 'free-game', 'journey-game']);
 
 /**
  * The screens of the child between two games, where the background sound goes on. Not the
@@ -18,7 +18,10 @@ const BETWEEN_GAMES: ReadonlySet<ScreenName> = new Set([
 	'story-so-far',
 	'free-intro',
 	'free-note',
-	'free-done'
+	'free-done',
+	'journey',
+	'journey-stop',
+	'journey-write'
 ]);
 
 /**

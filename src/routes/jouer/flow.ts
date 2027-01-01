@@ -6,6 +6,13 @@ export type StoryDestination =
 	| { readonly name: 'map' }
 	| { readonly name: 'break' };
 
+/** What the screens around a stop say of it, without the texts it holds. */
+export interface StopFace {
+	readonly id: string;
+	readonly title: string;
+	readonly themeId: string;
+}
+
 export type Screen =
 	| { readonly name: 'loading' }
 	| { readonly name: 'players' }
@@ -40,7 +47,12 @@ export type Screen =
 	/** Its game: no lesson, no stars. */
 	| { readonly name: 'free-game' }
 	/** Its end: the child is told well done, then goes back to the map. */
-	| { readonly name: 'free-done' };
+	| { readonly name: 'free-done' }
+	/** « Le grand voyage »: its stops, then one of them, a part played there, a part written there. */
+	| { readonly name: 'journey' }
+	| { readonly name: 'journey-stop'; readonly stop: StopFace }
+	| { readonly name: 'journey-game'; readonly stop: StopFace }
+	| { readonly name: 'journey-write'; readonly stop: StopFace };
 
 /**
  * Screens that the settings and the companion open from and come back to. A game paused for the
@@ -56,7 +68,10 @@ export type SettingsOrigin =
 	| { readonly name: 'break' }
 	| { readonly name: 'help-done' }
 	| { readonly name: 'free-intro' }
-	| { readonly name: 'free-done' };
+	| { readonly name: 'free-done' }
+	| { readonly name: 'journey' }
+	| { readonly name: 'journey-stop'; readonly stop: StopFace }
+	| { readonly name: 'journey-game'; readonly stop: StopFace };
 
 export type FlowEvent =
 	| { readonly type: 'profiles-loaded' }
@@ -73,6 +88,11 @@ export type FlowEvent =
 	| { readonly type: 'start-help' }
 	| { readonly type: 'open-free' }
 	| { readonly type: 'open-note' }
+	| { readonly type: 'open-journey' }
+	| { readonly type: 'open-stop'; readonly stop: StopFace }
+	| { readonly type: 'open-writing' }
+	| { readonly type: 'back-to-journey' }
+	| { readonly type: 'back-to-stop' }
 	| { readonly type: 'change-player' }
 	/** The profile on screen was deleted from the adult space, in another page of the app. */
 	| { readonly type: 'player-removed' }
@@ -108,7 +128,10 @@ const CAN_CHANGE_PLAYER: ReadonlySet<Screen['name']> = new Set([
 	'story-so-far',
 	'free-intro',
 	'free-note',
-	'free-done'
+	'free-done',
+	'journey',
+	'journey-stop',
+	'journey-write'
 ]);
 
 /** Screens no player is on yet. */
@@ -123,6 +146,8 @@ function originOf(screen: Screen): SettingsOrigin | null {
 		case 'help-done':
 		case 'free-intro':
 		case 'free-done':
+		case 'journey':
+		case 'journey-stop':
 			return screen;
 		default:
 			return null;
@@ -130,8 +155,14 @@ function originOf(screen: Screen): SettingsOrigin | null {
 }
 
 function openSettings(screen: Screen): Screen {
-	if (screen.name === 'game' || screen.name === 'help-game' || screen.name === 'free-game')
+	if (
+		screen.name === 'game' ||
+		screen.name === 'help-game' ||
+		screen.name === 'free-game' ||
+		screen.name === 'journey-game'
+	) {
 		return { name: 'settings', back: screen };
+	}
 	const back = originOf(screen);
 	return back === null ? screen : { name: 'settings', back };
 }
@@ -200,6 +231,7 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			if (event.type === 'open-story-so-far') return { name: 'story-so-far' };
 			if (event.type === 'open-free') return { name: 'free-intro' };
 			if (event.type === 'open-note') return { name: 'free-note' };
+			if (event.type === 'open-journey') return { name: 'journey' };
 			if (event.type === 'open-hideout') return { name: 'hideout' };
 			return screen;
 		case 'hideout':
@@ -255,5 +287,18 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			return screen;
 		case 'free-done':
 			return event.type === 'back-to-map' ? { name: 'map' } : screen;
+		case 'journey':
+			if (event.type === 'open-stop') return { name: 'journey-stop', stop: event.stop };
+			return event.type === 'back-to-map' ? { name: 'map' } : screen;
+		case 'journey-stop':
+			if (event.type === 'start') return { name: 'journey-game', stop: screen.stop };
+			if (event.type === 'open-writing') return { name: 'journey-write', stop: screen.stop };
+			return event.type === 'back-to-journey' ? { name: 'journey' } : screen;
+		case 'journey-game':
+			return event.type === 'quit' || event.type === 'completed'
+				? { name: 'journey-stop', stop: screen.stop }
+				: screen;
+		case 'journey-write':
+			return event.type === 'back-to-stop' ? { name: 'journey-stop', stop: screen.stop } : screen;
 	}
 }

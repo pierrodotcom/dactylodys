@@ -39,7 +39,9 @@ describe('screenTitle', () => {
 			{ name: 'story-so-far' },
 			{ name: 'free-intro' },
 			{ name: 'free-note' },
-			{ name: 'free-done' }
+			{ name: 'free-done' },
+			{ name: 'journey' },
+			{ name: 'journey-stop', stop: { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' } }
 		];
 		expect(new Set(screens.map(titleOf)).size).toBe(screens.length);
 	});

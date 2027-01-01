@@ -35,6 +35,14 @@ describe('wayBackOf', () => {
 		expect(wayBackOf({ name: 'story', moments: [], index: 0, then: INTRO })).toBe('back-to-map');
 	});
 
+	it('goes back one step at a time in the journey', () => {
+		const stop = { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' };
+		expect(wayBackOf({ name: 'journey' })).toBe('back-to-map');
+		expect(wayBackOf({ name: 'journey-stop', stop })).toBe('back-to-journey');
+		expect(wayBackOf({ name: 'journey-write', stop })).toBe('back-to-stop');
+		expect(wayBackOf({ name: 'journey-game', stop })).toBe('pause-game');
+	});
+
 	it('pauses a game instead of leaving it', () => {
 		expect(wayBackOf(GAME)).toBe('pause-game');
 		expect(wayBackOf({ name: 'help-game' })).toBe('pause-game');

@@ -53,6 +53,8 @@
 		onfree?: () => void;
 		/** Opens « Le petit mot libre »; absent before the world that brings it. */
 		onnote?: () => void;
+		/** « Le grand voyage », once the lessons are done; absent before. */
+		onjourney?: () => void;
 		onchangeplayer: () => void;
 		/** The stamp each grand tour gives, by lesson: announced beside the tour (`tourPrizes`). */
 		tourPrizes?: ReadonlyMap<string, TourPrize>;
@@ -71,6 +73,7 @@
 		onstory,
 		onfree,
 		onnote,
+		onjourney,
 		onchangeplayer,
 		tourPrizes = new Map(),
 		pictures = new Map()
@@ -227,6 +230,9 @@
 			{#if onfree}
 				<Button variant="secondary" onclick={onfree} data-free-practice>{m.play_free_open()}</Button
 				>
+			{/if}
+			{#if onjourney}
+				<Button onclick={onjourney} data-journey>{m.play_journey_open()}</Button>
 			{/if}
 			{#if onnote}
 				<Button variant="secondary" onclick={onnote} data-free-note>{m.play_note_open()}</Button>

@@ -24,6 +24,8 @@ describe('isAmbienceScreen', () => {
 		{ name: 'free-intro' },
 		{ name: 'free-note' },
 		{ name: 'free-done' },
+		{ name: 'journey' },
+		{ name: 'journey-stop', stop: { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' } },
 		{ name: 'settings', back: { name: 'map' } }
 	])('goes on between two games ($name)', (screen) => {
 		expect(isAmbienceScreen(screen, false)).toBe(true);

@@ -145,6 +145,29 @@ test('puts the way out of the free note at the top too', CHROMIUM_ONLY, async ({
 });
 
 test(
+	'puts the way out of the screens of the journey at the top too',
+	CHROMIUM_ONLY,
+	async ({ page }) => {
+		const passed = progressionWorlds.flatMap((world) => world.lessons);
+		const child = advancedProfile({
+			name: 'Lou',
+			passed: Object.fromEntries(passed.map(({ id }) => [id, PASSED_STARS]))
+		});
+		await openPage(page, '/jouer');
+		await installProfile(page, child);
+		await reloadPage(page);
+		await page.getByRole('button', { name: child.name }).click();
+		await button(page, message('play_journey_open')).click();
+		await expect(heading(page, message('play_journey_title'))).toBeVisible();
+		await expectWayOutAtTop(page, message('play_journey_back'));
+		await page.locator('[data-stop]').first().click();
+		await expectWayOutAtTop(page, message('play_journey_stop_back'));
+		await page.locator('[data-part="write"]').click();
+		await expectWayOutAtTop(page, message('play_journey_write_back'));
+	}
+);
+
+test(
 	'gives the keyboard check a way out at the top of its steps and of its two results, and Escape takes it',
 	CHROMIUM_ONLY,
 	async ({ page }) => {

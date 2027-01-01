@@ -3,7 +3,8 @@
 		{
 			"progression": "content/fr/progression/azerty-decouverte.json",
 			"story": "content/fr/story/azerty-decouverte.json",
-			"questions": "content/fr/questions/floup.json"
+			"questions": "content/fr/questions/floup.json",
+			"journey": "content/fr/journey/azerty-decouverte.json"
 		}
 	]
 }
