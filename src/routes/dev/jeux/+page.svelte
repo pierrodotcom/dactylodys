@@ -10,7 +10,7 @@
 	import CardChoice from '$lib/ui/components/CardChoice.svelte';
 	import { flavoredLessonIds } from '$lib/games/shared/lesson-flavor';
 	import type { PageProps } from './$types';
-	import { SAMPLE_EXERCISE } from './sample';
+	import { askedGroups, SAMPLE_EXERCISE } from './sample';
 	import SceneSheet from './SceneSheet.svelte';
 
 	type Step = 'choose' | 'loading' | 'playing' | 'done';
@@ -38,6 +38,8 @@
 	let fadeHomeRow = $state(false);
 	/** Every group is typed from memory, as a short word may be in a lesson. */
 	let hideGroups = $state(false);
+	/** Every group is a question of Floup whose answer the child picks, as some are in a lesson. */
+	let askGroups = $state(false);
 	/** Off: what the settings of a child mark as a light effect is hidden (ADR-057). */
 	let effects = $state(true);
 	let step = $state<Step>('choose');
@@ -57,7 +59,8 @@
 		...(lessonId === '' ? {} : { lessonId }),
 		...(hideGroups
 			? { prompts: SAMPLE_EXERCISE.groups.map(() => ({ kind: 'hide' }) as const) }
-			: {})
+			: {}),
+		...(askGroups ? askedGroups(SAMPLE_EXERCISE.groups.length, plays[gameId] ?? 0) : {})
 	});
 
 	// The keys under the fingers at rest, as if the child knew them well; the thumbs rest on Space.
@@ -184,6 +187,10 @@
 				<label>
 					<input type="checkbox" bind:checked={hideGroups} />
 					<span>{m.dev_games_hidden_label()}</span>
+				</label>
+				<label>
+					<input type="checkbox" bind:checked={askGroups} />
+					<span>{m.dev_games_choice_label()}</span>
 				</label>
 				<label>
 					<span>{m.dev_games_plays_label()}</span>

@@ -101,6 +101,10 @@ export interface ProgressionRules {
 	readonly rareChars?: RareCharRules;
 	/** Words typed from memory (`Exercise.prompts`). Absent: every word is copied. */
 	readonly hiddenWords?: HiddenWordRules;
+	/** Questions the child answers as they like (`Exercise.prompts`). Absent: none. */
+	readonly answerChoices?: AnswerChoiceRules;
+	/** Where « Le petit mot libre » can be opened from. Absent: nowhere. */
+	readonly freeNote?: FreeNoteRules;
 	/**
 	 * Mark that ends a sentence: once it and the capitals are learned, a phrase of the bank written
 	 * without them gets its capital first letter (when the capital is learned) and this mark at its
@@ -271,6 +275,33 @@ export interface HiddenWordRules {
 	readonly minAttempts: number;
 	/** Highest recent error rate (0 to 1) of each of them. */
 	readonly maxErrorRate: number;
+}
+
+/**
+ * « Réponds à Floup »: some groups of a play are questions whose answer the child picks by typing
+ * its first letter. Data, never constants in the code.
+ */
+export interface AnswerChoiceRules {
+	/**
+	 * Questions in one play, at least: one is added where no group can give its place, as long as
+	 * the games can draw one more group.
+	 */
+	readonly minPerPlay: number;
+	/** Questions in one play, at most. */
+	readonly maxPerPlay: number;
+	/** Answers to read for each question, by age group: at least 2. */
+	readonly answers: Readonly<Record<AgeBand, number>>;
+}
+
+/**
+ * « Le petit mot libre »: the child writes what it likes, outside any exercise. Nothing of it is
+ * kept nor measured. Data, never constants in the code.
+ */
+export interface FreeNoteRules {
+	/** World, counted from 1, from which the map offers it: once its first lesson is open. */
+	readonly fromWorld: number;
+	/** Lessons of those worlds whose result offers it too. */
+	readonly afterLessons: readonly string[];
 }
 
 /** Phrases of the first worlds, plain ones, drawn less often further on (audit D-12). */
@@ -561,12 +592,45 @@ export interface TextBank {
 	readonly texts: readonly TextEntry[];
 }
 
+/** How the character who asks takes an answer: the face that goes with its words. */
+export type AnswerMood = 'delighted' | 'puzzled' | 'laughing';
+
+/** One of the answers to a question: none is better than another. */
+export interface AnswerEntry {
+	/** One to three words, as they are typed; their first character picks the answer. */
+	readonly text: string;
+	/** What is said back to this answer. */
+	readonly reaction: string;
+	readonly mood: AnswerMood;
+}
+
+export interface QuestionEntry {
+	/** `<language>.question.<slug>`. */
+	readonly id: string;
+	readonly question: string;
+	/** At least two, each with its own first character. */
+	readonly answers: readonly AnswerEntry[];
+	readonly review: ReviewStatus;
+	/** Age groups the question is asked to; absent: every one. */
+	readonly ages?: readonly AgeBand[];
+}
+
+export interface QuestionBank {
+	readonly schemaVersion: 1;
+	/** `<language>.questions.<slug>`. */
+	readonly id: string;
+	readonly locale: string;
+	readonly questions: readonly QuestionEntry[];
+}
+
 /** Everything optional that shapes an exercise for one child at one moment. */
 export interface ExerciseContext {
 	readonly words?: WordBank;
 	readonly phrases?: PhraseBank;
 	/** Texts of the lessons that have some: such a lesson ends each exercise with one of them. */
 	readonly texts?: TextBank;
+	/** Questions the child answers as they like, for the game that asks some. */
+	readonly questions?: QuestionBank;
 	/** Enables practising weak characters more often. */
 	readonly progress?: ProgressState;
 	/** Highest word and phrase level allowed; defaults to 3. */
@@ -605,10 +669,17 @@ export interface ExerciseAid {
 
 /**
  * How a group is asked, when it is not simply shown to be copied; told apart by `kind`, so that other
- * forms (a choice, a clue, a sound) can join. `hide`: the child reads the group, it hides once the
- * first character is typed, and each right character shows again.
+ * forms (a clue, a sound) can join. `hide`: the child reads the group, it hides once the
+ * first character is typed, and each right character shows again. `choice`: the group is the answer
+ * the child picks among these by typing its first character; until then, it is the first of them.
  */
-export type GroupPrompt = { readonly kind: 'hide' };
+export type GroupPrompt =
+	| { readonly kind: 'hide' }
+	| {
+			readonly kind: 'choice';
+			readonly question: string;
+			readonly answers: readonly AnswerEntry[];
+	  };
 
 /** What a mini-game receives: short targets typed one after the other. */
 export interface Exercise {
@@ -621,7 +692,8 @@ export interface Exercise {
 	readonly starts?: readonly (SessionStart | null)[];
 	/**
 	 * How each group is asked, in the order of `groups`; `null` for a group to copy. The shell of the
-	 * games reads it: the games themselves know nothing of it. Absent: every group is copied.
+	 * games reads it; only the game that asks questions draws the question of a `choice`. Absent:
+	 * every group is copied.
 	 */
 	readonly prompts?: readonly (GroupPrompt | null)[];
 }

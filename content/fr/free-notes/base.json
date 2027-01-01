@@ -1,0 +1,199 @@
+{
+	"schemaVersion": 1,
+	"id": "fr.free-notes.base",
+	"locale": "fr-FR",
+	"starters": [
+		{
+			"id": "fr.free-note.cabane",
+			"start": "Dans ma cabane, il y a",
+			"ideas": [
+				"un hamac et trop de coussins",
+				"un panneau « interdit aux robots »",
+				"une réserve secrète de crêpes"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.invention",
+			"start": "J'ai inventé une machine qui",
+			"ideas": [
+				"range ma chambre en chantant",
+				"transforme la pluie en grenadine",
+				"traduit ce que dit mon chat"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.matin",
+			"start": "Ce matin, en ouvrant la porte, j'ai vu",
+			"ideas": [
+				"un dromadaire qui attendait le bus",
+				"de la neige orange partout",
+				"mon vélo en train de discuter"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.super-pouvoir",
+			"start": "Si j'avais un super pouvoir, je",
+			"ideas": [
+				"parlerais avec les pigeons",
+				"mettrais le lundi en pause",
+				"serais invisible aux heures de vaisselle"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.planete",
+			"start": "Sur ma planète, tout le monde",
+			"ideas": [
+				"se dit bonjour avec les pieds",
+				"vit dans des maisons rondes",
+				"a le droit de dormir jusqu'à midi"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.dragon",
+			"start": "Le dragon avait un problème :",
+			"ideas": [
+				"il avait peur du feu",
+				"ses chaussettes brûlaient toujours",
+				"personne ne riait à ses blagues"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.message-bouteille",
+			"start": "J'ai trouvé une bouteille. Le message disait :",
+			"ideas": [
+				"« Envoyez des frites, vite ! »",
+				"« Le trésor est sous ton lit »",
+				"« Qui a pris mon bateau ? »"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.repas",
+			"start": "Le pire repas du monde, c'est",
+			"ideas": ["une soupe de baskets", "des épinards à la menthe", "un gâteau au savon"],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.chef",
+			"start": "Si j'étais chef pour une journée,",
+			"ideas": [
+				"l'école commencerait par une sieste",
+				"les ascenseurs iraient sur les côtés",
+				"chaque rue aurait son toboggan"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.animal",
+			"start": "Si mon animal préféré savait écrire, il dirait :",
+			"ideas": [
+				"« La gamelle est vide »",
+				"« C'est moi qui ai caché la chaussette »",
+				"« Merci pour les câlins »"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.robot",
+			"start": "Mon robot est en panne. Depuis, il",
+			"ideas": ["danse dès qu'on dit bonjour", "range tout dans le four", "raconte la même blague"],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.voyage",
+			"start": "J'ai fait le tour du monde en",
+			"ideas": [
+				"trottinette, avec un casque",
+				"montgolfière à pois",
+				"marchant seulement à reculons"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.bruit",
+			"start": "La nuit, dans le grenier, on entend",
+			"ideas": [
+				"un orchestre de souris",
+				"quelqu'un qui cherche ses clés",
+				"le vent qui répète sa chanson"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.recette",
+			"start": "Ma recette secrète commence par",
+			"ideas": [
+				"trois citrons et du courage",
+				"une casserole plus grande que moi",
+				"éloigner tous les curieux"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.porte",
+			"start": "Derrière la petite porte bleue, il y avait",
+			"ideas": [
+				"un ascenseur pour la mer",
+				"la salle de jeux d'un géant",
+				"une autre porte, encore plus petite"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.sport",
+			"start": "J'ai inventé un sport. Pour jouer, il faut",
+			"ideas": [
+				"deux équipes et une pastèque",
+				"courir sans jamais plier les genoux",
+				"un ballon qui n'obéit pas"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.objet-perdu",
+			"start": "J'ai perdu ma chaussette. Je crois qu'elle",
+			"ideas": [
+				"est partie vivre à la mer",
+				"s'est mariée avec un gant",
+				"fait le tour du quartier"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.carte-postale",
+			"start": "Chère planète Mars,",
+			"ideas": [
+				"il paraît que tu es toute rouge",
+				"garde-moi une place au soleil",
+				"as-tu reçu mon dernier colis ?"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.temps",
+			"start": "Dans cent ans, les enfants",
+			"ideas": [
+				"iront à l'école en bulle",
+				"auront des cartables qui volent",
+				"riront de nos téléphones"
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.free-note.bonne-nouvelle",
+			"start": "La bonne nouvelle du jour, c'est que",
+			"ideas": [
+				"le chat a enfin souri",
+				"il reste deux parts de tarte",
+				"j'ai retrouvé mon stylo préféré"
+			],
+			"review": "agent"
+		}
+	]
+}

@@ -254,8 +254,13 @@ test.describe('Backspace setting', () => {
 		await page.locator('button[data-proposed]').click();
 		await expect(page.locator('#game-input')).toBeFocused();
 		const group = await currentGroup(page);
-		const [first = ''] = toGraphemes(group);
+		const [first = '', second = ''] = toGraphemes(group);
 		const wrong = wrongKeyFor(group);
+		const done = page.locator('.target-text .cell[data-state="done"]');
+
+		// Floup may ask a question first: its first letter picks the answer, which erases like a text.
+		await page.keyboard.type(first);
+		await expect(done).toHaveCount(1);
 
 		await page.keyboard.type(wrong);
 		await expect(wrongCells(page)).toHaveText([wrong]);
@@ -265,8 +270,8 @@ test.describe('Backspace setting', () => {
 		await expect(backspaceKey(page)).toHaveAttribute('data-target', 'true');
 		await page.keyboard.press('Backspace');
 		await expect(wrongCells(page)).toHaveCount(0);
-		await page.keyboard.type(first);
-		await expect(page.locator('.target-text .cell[data-state="done"]')).toHaveCount(1);
+		await page.keyboard.type(second);
+		await expect(done).toHaveCount(2);
 	});
 });
 

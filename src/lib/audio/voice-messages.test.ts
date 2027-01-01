@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { QuestionBank } from '$lib/engine/progression/types';
 import { QUESTIONS, REACTIONS } from '$lib/games/dialogue/texts';
 import { m } from '$lib/paraglide/messages.js';
-import { SPOKEN_MESSAGE_GROUPS, spokenKeys, spokenMessages } from './voice-messages';
+import { SPOKEN_MESSAGE_GROUPS, questionTexts, spokenKeys, spokenMessages } from './voice-messages';
 
 const messages = JSON.parse(readFileSync('messages/fr.json', 'utf8')) as Record<string, string>;
 /** The messages as the screens show them: the functions compiled from the same file. */
@@ -85,5 +86,15 @@ describe('spokenMessages', () => {
 	it('says the request of the companion as it is written, the key being drawn beside it', () => {
 		expect(messages['play_help_ask']).not.toMatch(/\{\w+\}/);
 		expect(textsOf('play.help')).toEqual([messages['play_help_ask'], messages['play_help_thanks']]);
+	});
+});
+
+describe('questionTexts', () => {
+	it('says each question, then what Floup says of each answer', () => {
+		const answer = (text: string, reaction: string) => ({ text, reaction, mood: 'happy' as const });
+		const bank = {
+			questions: [{ question: 'Qui ?', answers: [answer('moi', 'Toi !'), answer('lui', 'Lui !')] }]
+		} as unknown as QuestionBank;
+		expect(questionTexts(bank).map(({ text }) => text)).toEqual(['Qui ?', 'Toi !', 'Lui !']);
 	});
 });

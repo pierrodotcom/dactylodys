@@ -1,3 +1,4 @@
+import type { AnswerEntry } from '../../engine/progression/types';
 import { repairToErase } from '../shared/announce';
 import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 
@@ -19,26 +20,42 @@ export function questionOf<T>(questions: readonly T[], view: GameView): T | unde
 	return pickCyclic(questions, view.rewardIndex);
 }
 
+/** The question of a group whose answer the child picks; `null` for a group to copy. */
+export function pickedQuestion(view: GameView, groupIndex = view.groupIndex): string | null {
+	const prompt = view.prompts[groupIndex];
+	return prompt?.kind === 'choice' ? prompt.question : null;
+}
+
+/** The answer the child picked in the current group; `null` before, and for a group to copy. */
+export function pickedAnswer(view: GameView): AnswerEntry | null {
+	const prompt = view.prompts[view.groupIndex];
+	const chosen = view.choice?.chosen ?? null;
+	return prompt?.kind === 'choice' && chosen !== null ? (prompt.answers[chosen] ?? null) : null;
+}
+
 /** One answer kept in the album at the end, with the question it answers. */
-export interface AlbumEntry<T> {
+export interface AlbumEntry {
 	readonly index: number;
-	readonly question: T | undefined;
+	readonly question: string;
 	readonly answer: string;
 }
 
 /** The album of the play: every answer under its question, in order, on two facing pages. */
-export function albumPages<T>(questions: readonly T[], view: GameView): AlbumEntry<T>[][] {
+export function albumPages(questions: readonly (() => string)[], view: GameView): AlbumEntry[][] {
 	const entries = view.groups.map((answer, index) => ({
 		index,
-		question: pickCyclic(questions, view.playOffset + index),
+		question:
+			pickedQuestion(view, index) ?? pickCyclic(questions, view.playOffset + index)?.() ?? '',
 		answer
 	}));
 	const middle = Math.ceil(entries.length / 2);
 	return [entries.slice(0, middle), entries.slice(middle)].filter((page) => page.length > 0);
 }
 
-/** The reaction to the current group, in the same order as the questions. */
+/** The reaction to the answer the child picked; else, one after the other, like the questions. */
 export function reactionOf(reactions: readonly Reaction[], view: GameView): Reaction | undefined {
+	const answer = pickedAnswer(view);
+	if (answer !== null) return { line: () => answer.reaction, face: answer.mood };
 	return pickCyclic(reactions, view.rewardIndex);
 }
 
@@ -67,7 +84,8 @@ export function questionAnnouncement(
 	question: string,
 	words: QuestionWords
 ): string {
-	if (view.phase !== 'typing' || !view.untouched) return '';
+	// A question with answers to pick from is said by the shell, with all of them.
+	if (view.phase !== 'typing' || !view.untouched || view.choice !== null) return '';
 	const text = view.group.length === 1 ? words.spoken(view.group[0] ?? '') : view.group.join('');
 	const toErase = repairToErase(view, words.spoken);
 	return toErase === null ? words.question(question, text) : words.repair(question, text, toErase);

@@ -38,6 +38,7 @@ describe('screenTitle', () => {
 			{ name: 'story', moments: [moment], index: 0, then: { name: 'map' } },
 			{ name: 'story-so-far' },
 			{ name: 'free-intro' },
+			{ name: 'free-note' },
 			{ name: 'free-done' }
 		];
 		expect(new Set(screens.map(titleOf)).size).toBe(screens.length);

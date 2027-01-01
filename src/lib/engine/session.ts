@@ -1,4 +1,5 @@
 import type { NormalizedKeystroke } from '../keyboard/types';
+import { matchingOption, parseOptions } from './choice';
 import { toGraphemes } from './graphemes';
 import { countsAs } from './typed-equivalents';
 import type {
@@ -18,8 +19,11 @@ export function createSession(text: string, options: SessionSetup = {}): Session
 	if (target.length === 0) {
 		throw new RangeError('Session text must not be empty');
 	}
-	const { start, shownAt, hides } = options;
+	const { start, shownAt, hides, choices } = options;
 	if (start !== undefined) checkStart(target, start);
+	if (start !== undefined && choices !== undefined) {
+		throw new RangeError('A text to pick cannot arrive begun');
+	}
 	return {
 		target,
 		position: start?.typed ?? 0,
@@ -30,7 +34,10 @@ export function createSession(text: string, options: SessionSetup = {}): Session
 		// Mistakes already written can only be erased: the group asks for Backspace, whatever the setting.
 		options: { errorPolicy: start === undefined ? (options.errorPolicy ?? 'retry') : 'backspace' },
 		...(shownAt === undefined ? {} : { shownAt }),
-		...(hides ? { recall: 'text' as const } : {})
+		...(hides ? { recall: 'text' as const } : {}),
+		...(choices === undefined
+			? {}
+			: { choice: { options: parseOptions(target, choices), chosen: null } })
 	};
 }
 
@@ -106,7 +113,20 @@ export function applyKeystroke(state: SessionState, keystroke: NormalizedKeystro
 	if (typed === null) {
 		return ignored(state);
 	}
-	return applyCharacter(state, keystroke, typed);
+	const picked = pick(state, typed);
+	return picked === null ? ignored(state) : applyCharacter(picked, keystroke, typed);
+}
+
+/**
+ * The state once the character has picked its text, the same when there is nothing to pick; `null`
+ * for a character that starts none of the texts: it is not a mistake, nothing was expected.
+ */
+function pick(state: SessionState, typed: string): SessionState | null {
+	const { choice } = state;
+	if (choice === undefined || choice.chosen !== null) return state;
+	const chosen = matchingOption(choice.options, typed);
+	const target = choice.options[chosen];
+	return target === undefined ? null : { ...state, target, choice: { ...choice, chosen } };
 }
 
 function ignored(state: SessionState): SessionStep {

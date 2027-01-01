@@ -3,6 +3,9 @@ import type { LayoutPlatform } from '../../keyboard/types';
 import { toGraphemes } from '../graphemes';
 import type {
 	EarlyPhraseRules,
+	AgeBand,
+	AnswerChoiceRules,
+	FreeNoteRules,
 	HiddenWordRules,
 	DrillPatternRules,
 	ExerciseMix,
@@ -184,6 +187,8 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 			'rareChars',
 			'earlyPhrases',
 			'hiddenWords',
+			'answerChoices',
+			'freeNote',
 			'phraseEnd',
 			'wholePhraseMinCount',
 			'tour',
@@ -283,6 +288,14 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		record['hiddenWords'] === undefined
 			? undefined
 			: parseHiddenWords(record['hiddenWords'], `${path}.hiddenWords`);
+	const answerChoices =
+		record['answerChoices'] === undefined
+			? undefined
+			: parseAnswerChoices(record['answerChoices'], `${path}.answerChoices`);
+	const freeNote =
+		record['freeNote'] === undefined
+			? undefined
+			: parseFreeNote(record['freeNote'], `${path}.freeNote`);
 	const earlyPhrases =
 		record['earlyPhrases'] === undefined
 			? undefined
@@ -334,6 +347,8 @@ function parseRules(value: unknown, path: string): ProgressionRules {
 		...(rareChars === undefined ? {} : { rareChars }),
 		...(earlyPhrases === undefined ? {} : { earlyPhrases }),
 		...(hiddenWords === undefined ? {} : { hiddenWords }),
+		...(answerChoices === undefined ? {} : { answerChoices }),
+		...(freeNote === undefined ? {} : { freeNote }),
 		...(phraseEnd === undefined ? {} : { phraseEnd }),
 		...(wholePhraseMinCount === undefined ? {} : { wholePhraseMinCount }),
 		...pacedLength,
@@ -493,6 +508,41 @@ function parseEarlyPhrases(value: unknown, path: string): EarlyPhraseRules {
 	const weight = expectRate(record['weight'], `${path}.weight`);
 	if (weight <= 0) fail(`${path}.weight`, 'expected a number above 0 and up to 1');
 	return { worlds, fromWorld, weight };
+}
+
+function parseFreeNote(value: unknown, path: string): FreeNoteRules {
+	const record = expectRecord(value, path);
+	rejectUnknown(record, ['fromWorld', 'afterLessons'], path);
+	return {
+		fromWorld: expectAtLeastOne(record['fromWorld'], `${path}.fromWorld`),
+		afterLessons: expectArray(record['afterLessons'], `${path}.afterLessons`).map((id, i) =>
+			expectString(id, `${path}.afterLessons[${i}]`)
+		)
+	};
+}
+
+const MIN_ANSWERS = 2;
+
+function parseAnswerChoices(value: unknown, path: string): AnswerChoiceRules {
+	const record = expectRecord(value, path);
+	rejectUnknown(record, ['minPerPlay', 'maxPerPlay', 'answers'], path);
+	const answers = expectRecord(record['answers'], `${path}.answers`);
+	rejectUnknown(answers, ['8-9', '10-12'], `${path}.answers`);
+	const countFor = (band: AgeBand): number => {
+		const count = expectInteger(answers[band], `${path}.answers.${band}`);
+		if (count < MIN_ANSWERS) fail(`${path}.answers.${band}`, `expected at least ${MIN_ANSWERS}`);
+		return count;
+	};
+	const minPerPlay = expectInteger(record['minPerPlay'], `${path}.minPerPlay`);
+	const maxPerPlay = expectAtLeastOne(record['maxPerPlay'], `${path}.maxPerPlay`);
+	if (minPerPlay < 0 || minPerPlay > maxPerPlay) {
+		fail(`${path}.minPerPlay`, 'expected an integer from 0 to maxPerPlay');
+	}
+	return {
+		minPerPlay,
+		maxPerPlay,
+		answers: { '8-9': countFor('8-9'), '10-12': countFor('10-12') }
+	};
 }
 
 function parseHiddenWords(value: unknown, path: string): HiddenWordRules {
@@ -1225,6 +1275,19 @@ export function parseProgression(data: unknown): ProgressionDefinition {
 			}
 		});
 	});
+
+	const { freeNote } = rules;
+	if (freeNote !== undefined) {
+		const offering = worlds.slice(freeNote.fromWorld - 1).flatMap((world) => world.lessons);
+		freeNote.afterLessons.forEach((lessonId, i) => {
+			if (!offering.some((lesson) => lesson.id === lessonId)) {
+				fail(
+					`progression.rules.freeNote.afterLessons[${i}]`,
+					`expected a lesson from world ${freeNote.fromWorld} on`
+				);
+			}
+		});
+	}
 
 	return { schemaVersion: 1, id, locale, layoutIds, rules, worlds };
 }

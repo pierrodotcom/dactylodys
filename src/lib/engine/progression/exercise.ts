@@ -117,7 +117,7 @@ interface Settings {
 }
 
 /** A whole phrase: several words, a capital first, a mark last. */
-function isWhole(graphemes: readonly string[]): boolean {
+export function isWhole(graphemes: readonly string[]): boolean {
 	const first = graphemes[0];
 	const last = graphemes[graphemes.length - 1];
 	return (

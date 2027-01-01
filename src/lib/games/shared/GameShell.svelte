@@ -3,7 +3,9 @@
 	import { createInputNormalizer } from '$lib/keyboard/input-adapter';
 	import type { KeyPress, RawInputEvent } from '$lib/keyboard/types';
 	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import Button from '$lib/ui/components/Button.svelte';
+	import ChoiceText from '$lib/ui/components/ChoiceText.svelte';
 	import FingerHint from '$lib/ui/components/FingerHint.svelte';
 	import KeyboardView from '$lib/ui/components/KeyboardView.svelte';
 	import ListenButton from '$lib/ui/components/ListenButton.svelte';
@@ -37,6 +39,7 @@
 	import { toGraphemes } from '$lib/engine/graphemes';
 	import { isGuided } from '$lib/engine/progression/guide';
 	import { lookReminderDue, needsCapsLockHelp } from './help';
+	import { choiceAnnouncement, startKeys } from './choice';
 	import { LOOK_REMINDERS } from './look-reminders';
 	import { targetKeyPress } from './target';
 	import { fadedKeysShown, litTarget } from './keyboard-fade';
@@ -97,6 +100,12 @@
 		erase: (char) => m.game_shared_announce_erase({ char }),
 		repair: (text, char) => m.game_shared_announce_repair({ text, char }),
 		spoken: spokenGrapheme
+	};
+
+	const CHOICE_WORDS = {
+		question: (question: string, answers: string) =>
+			m.game_shared_announce_choice({ question, answers }),
+		or: new Intl.ListFormat(getLocale(), { type: 'disjunction' })
 	};
 
 	const RECALL_WORDS = {
@@ -161,7 +170,7 @@
 	const offerPause = pauseRequests();
 
 	// The race against the ghost: its clock runs only while a group is typed (`followGame`).
-	const charCount = untrack(() => exerciseCharCount(exercise.groups));
+	const charCount = $derived(exerciseCharCount(game.groups));
 	let racing = $state(untrack(() => ghost !== undefined));
 	let raceClock = $state.raw<RaceClock>(STOPPED_CLOCK);
 	let raceNow = $state(0);
@@ -177,6 +186,8 @@
 	const mood = $derived(game.mood);
 	const typing = $derived(phase === 'typing');
 	const inFinale = $derived(phase === 'finale');
+	/** The child has not picked an answer yet: any of their first letters is right. */
+	const picking = $derived(typing && view.choice !== null && view.choice.chosen === null);
 	const expected = $derived(view.group[view.position]);
 	// A wrong character is written (`backspace` policy): Backspace is the key to press first.
 	const erasing = $derived(typing && view.pending.length > 0);
@@ -187,7 +198,11 @@
 	const concealed = $derived(typing && recall === 'nothing');
 	const letterShown = $derived(typing && recall === 'letter');
 	const target = $derived(
-		erasing ? BACKSPACE_PRESS : typing && !concealed ? targetKeyPress(charIndex, expected) : null
+		erasing
+			? BACKSPACE_PRESS
+			: typing && !concealed && !picking
+				? targetKeyPress(charIndex, expected)
+				: null
 	);
 	const capsHelp = $derived(typing && !erasing && needsCapsLockHelp(capsLock, expected));
 	let speaking = $state(false);
@@ -227,7 +242,7 @@
 	const fadedTarget = $derived(target !== null && faded.includes(target.code));
 	// The reminder to look at the screen comes after so many characters typed (audit P-20); the two
 	// sentences take turns, from one reminder to the next and from one play to the next.
-	const groupLengths = untrack(() => exercise.groups.map((group) => toGraphemes(group).length));
+	const groupLengths = $derived(game.groups.map((group) => toGraphemes(group).length));
 	/** With a rhythm, the reminder waits for the next scene: a short reward stays short. */
 	const sceneEnds = untrack(() =>
 		settings.rewardRhythm === undefined
@@ -253,8 +268,8 @@
 	const announcement = $derived(
 		speaking
 			? shellAnnouncement(
-					announce(view) ||
-						typingAnnouncement(view, TYPING_WORDS) ||
+					(picking ? choiceAnnouncement(view, CHOICE_WORDS) : announce(view)) ||
+						(picking ? '' : typingAnnouncement(view, TYPING_WORDS)) ||
 						(typing ? recallAnnouncement(game.session, RECALL_WORDS) : ''),
 					{
 						away: away ? m.game_shared_keep_typing() : null,
@@ -276,6 +291,10 @@
 	// What lights, and what the finger hint names: a faded key only while the hand shows it or
 	// would show it, a missed one until the end of the game; Shift and AltGr keep their light.
 	const lit = $derived(litTarget(target, faded, guided || helped, fingering));
+	// Each answer lights the key of its first letter; one the child knows well stays dark (P-07).
+	const startsLit = $derived(
+		picking && view.choice ? startKeys(view.choice, charIndex, faded) : []
+	);
 	// Each keystroke shows the expected key again, so that a mistake brings the finger back.
 	const hands = $derived(
 		guide.mode === 'none'
@@ -570,15 +589,25 @@
 			</div>
 		{:else}
 			<div class="text-zone">
-				<TargetText
-					graphemes={view.group}
-					position={typing ? view.position : view.group.length}
-					errorIndex={view.errorIndex}
-					pending={typing ? view.pending : []}
-					lines={TEXT_LINES[arrangement]}
-					recall={typing ? recall : undefined}
-					still={settings.reducedMotion}
-				/>
+				{#if view.choice}
+					<ChoiceText
+						choice={view.choice}
+						position={typing ? view.position : view.group.length}
+						errorIndex={view.errorIndex}
+						pending={typing ? view.pending : []}
+						still={settings.reducedMotion}
+					/>
+				{:else}
+					<TargetText
+						graphemes={view.group}
+						position={typing ? view.position : view.group.length}
+						errorIndex={view.errorIndex}
+						pending={typing ? view.pending : []}
+						lines={TEXT_LINES[arrangement]}
+						recall={typing ? recall : undefined}
+						still={settings.reducedMotion}
+					/>
+				{/if}
 				<!--
 					One place for what comes and goes (finger, reminder, Caps Lock, lost focus): nothing below
 					it moves. None of it is a live region: the announcement of the game says it, once.
@@ -590,6 +619,11 @@
 								<FingerHint target={lit.target} {layout} {fingering} />
 							{/if}
 						</div>
+					{/if}
+					{#if view.choice}
+						<p class="hide-note" data-hiding={(picking && slotFree) || undefined} data-pick>
+							{m.game_shared_choice_hint()}
+						</p>
 					{/if}
 					{#if recall !== undefined}
 						<p class="hide-note" data-hiding={(hiding && slotFree) || undefined}>{hidingText}</p>
@@ -666,7 +700,7 @@
 				{geometry}
 				{fingering}
 				target={lit.target}
-				marked={lit.modifiers}
+				marked={picking ? startsLit : lit.modifiers}
 				wrongCode={game.wrongCode}
 				showFingers={true}
 				colors={settings.keyboardColors}

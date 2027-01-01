@@ -12,7 +12,7 @@
 	import Backdrop from './Backdrop.svelte';
 	import HostFigure from './HostFigure.svelte';
 	import { HOST_FRAME } from './shapes';
-	import { answerSoFar, hostFace, questionOf, reactionOf } from './talk';
+	import { answerSoFar, hostFace, pickedQuestion, questionOf, reactionOf } from './talk';
 	import { QUESTIONS, REACTIONS } from './texts';
 
 	interface Props {
@@ -25,7 +25,7 @@
 	let { view, decor = 'garden', voice }: Props = $props();
 
 	const rewarded = $derived(isRewarded(view));
-	const question = $derived(questionOf(QUESTIONS, view)?.() ?? '');
+	const question = $derived(pickedQuestion(view) ?? questionOf(QUESTIONS, view)?.() ?? '');
 	const reaction = $derived(reactionOf(REACTIONS, view)?.line() ?? '');
 	/** What Floup says now: the question while the answer is typed, then his reaction. */
 	const said = $derived(rewarded ? reaction : question);

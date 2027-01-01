@@ -1,0 +1,667 @@
+{
+	"schemaVersion": 1,
+	"id": "fr.questions.floup",
+	"locale": "fr-FR",
+	"questions": [
+		{
+			"id": "fr.question.volcan-sport",
+			"question": "Quel sport plaît à un volcan ?",
+			"answers": [
+				{
+					"text": "du ski",
+					"reaction": "Sur une lave toute fraîche, j'imagine !",
+					"mood": "laughing"
+				},
+				{
+					"text": "le surf",
+					"reaction": "Il attend la grande vague de lave.",
+					"mood": "delighted"
+				},
+				{
+					"text": "fuir",
+					"reaction": "La course à pied, tu veux dire ?",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.t-rex-dimanche",
+			"question": "Que fait un T-rex le dimanche ?",
+			"answers": [
+				{
+					"text": "lire",
+					"reaction": "Avec ses petits bras, qui lui tourne les pages ?",
+					"mood": "puzzled"
+				},
+				{
+					"text": "surfer",
+					"reaction": "Il faut une planche de six mètres !",
+					"mood": "laughing"
+				},
+				{
+					"text": "filer",
+					"reaction": "Encore parti ! Je voulais l'inviter à goûter.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.valise-lune",
+			"question": "Que dois-je mettre dans ma valise pour la Lune ?",
+			"answers": [
+				{
+					"text": "des skis",
+					"reaction": "Les pentes y sont très poussiéreuses. Parfait !",
+					"mood": "delighted"
+				},
+				{
+					"text": "le jus",
+					"reaction": "En bouteille, sinon il flotte partout !",
+					"mood": "laughing"
+				},
+				{
+					"text": "iris",
+					"reaction": "Des fleurs sur la Lune ? J'emporte l'arrosoir !",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.nid-dino",
+			"question": "Que trouve-t-on dans le nid d'un dinosaure ?",
+			"answers": [
+				{
+					"text": "des selfies",
+					"reaction": "Un à chaque œuf qui éclot, quel fier papa !",
+					"mood": "delighted"
+				},
+				{
+					"text": "ses jus",
+					"reaction": "Jus de fougère ou jus de pomme, on a le choix.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "le fil",
+					"reaction": "Il tricote un pull ? Il en faudra, de la laine !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.menu-t-rex",
+			"question": "Qu'y a-t-il au menu du T-rex ?",
+			"answers": [
+				{
+					"text": "du feu",
+					"reaction": "Le plat le plus épicé de la carte !",
+					"mood": "laughing"
+				},
+				{
+					"text": "le sel",
+					"reaction": "Juste le sel ? Il est au régime.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "suie",
+					"reaction": "Il a encore mangé une cheminée ?",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.tricorne",
+			"question": "Que cache le tricératops derrière ses cornes ?",
+			"answers": [
+				{
+					"text": "des fleurs",
+					"reaction": "Quel élégant ! Je veux les mêmes.",
+					"mood": "delighted"
+				},
+				{
+					"text": "ses rides",
+					"reaction": "À cent millions d'années, c'est permis.",
+					"mood": "laughing"
+				},
+				{
+					"text": "jeudi",
+					"reaction": "Jeudi ? Je le cherchais partout !",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.ptero-lit",
+			"question": "Sur quoi dort un ptérodactyle ?",
+			"answers": [
+				{
+					"text": "des feuilles",
+					"reaction": "Et en automne, il déménage ?",
+					"mood": "puzzled"
+				},
+				{
+					"text": "ses skis",
+					"reaction": "Il rêve de neige, c'est sûr.",
+					"mood": "delighted"
+				},
+				{
+					"text": "le fil",
+					"reaction": "Avec le linge ? Il sèche en dormant !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.diplo-reveil",
+			"question": "Comment réveiller un diplodocus ?",
+			"answers": [
+				{
+					"text": "siffler",
+					"reaction": "Le son met une heure à monter jusqu'à ses oreilles.",
+					"mood": "laughing"
+				},
+				{
+					"text": "du jus",
+					"reaction": "Un seau entier, avec une paille de dix mètres !",
+					"mood": "delighted"
+				},
+				{
+					"text": "le feu",
+					"reaction": "Il va croire que c'est le petit déjeuner.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.tomate-telephone",
+			"question": "Que répond une tomate au téléphone ?",
+			"answers": [
+				{
+					"text": "pas maintenant",
+					"reaction": "Elle est occupée à mûrir, c'est normal.",
+					"mood": "delighted"
+				},
+				{
+					"text": "des salades",
+					"reaction": "Elle raconte toujours des salades !",
+					"mood": "laughing"
+				},
+				{
+					"text": "coucou",
+					"reaction": "Rouge, mais très polie.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.trousse-pirate",
+			"question": "Qu'y a-t-il dans la trousse d'un pirate ?",
+			"answers": [
+				{
+					"text": "un canon",
+					"reaction": "Pratique pour souligner de très loin !",
+					"mood": "laughing"
+				},
+				{
+					"text": "des miettes",
+					"reaction": "Je le savais : il goûte en classe.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "la mer",
+					"reaction": "Voilà pourquoi ses cahiers sont mouillés.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.pouvoir-lundi",
+			"question": "Quel est ton super pouvoir du lundi matin ?",
+			"answers": [
+				{
+					"text": "dormir",
+					"reaction": "Moi aussi ! On s'entraîne ensemble ?",
+					"mood": "delighted"
+				},
+				{
+					"text": "parler chat",
+					"reaction": "Miaou ? Pardon, je voulais dire : vraiment ?",
+					"mood": "laughing"
+				},
+				{
+					"text": "tout ranger",
+					"reaction": "Viens vite voir mon tiroir à chaussettes !",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.resto-robots",
+			"question": "Que mange-t-on au restaurant des robots ?",
+			"answers": [
+				{
+					"text": "des clous",
+					"reaction": "Avec un peu d'huile, c'est croquant.",
+					"mood": "delighted"
+				},
+				{
+					"text": "une pile",
+					"reaction": "Une pile bien chargée, c'est un repas complet.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "soupe de pneus",
+					"reaction": "Attention, elle roule hors du bol !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.lune-nuit",
+			"question": "Que fait la Lune quand personne ne regarde ?",
+			"answers": [
+				{
+					"text": "elle danse",
+					"reaction": "Sur la pointe des cratères !",
+					"mood": "laughing"
+				},
+				{
+					"text": "la sieste",
+					"reaction": "Elle travaille de nuit, il faut comprendre.",
+					"mood": "delighted"
+				},
+				{
+					"text": "du patin",
+					"reaction": "Ça explique toutes ces traces rondes.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.fantome-magasin",
+			"question": "Que cherche un fantôme au supermarché ?",
+			"answers": [
+				{
+					"text": "un drap neuf",
+					"reaction": "Taille unique, sans repassage.",
+					"mood": "delighted"
+				},
+				{
+					"text": "des chips",
+					"reaction": "On les entend tomber derrière lui.",
+					"mood": "laughing"
+				},
+				{
+					"text": "la sortie",
+					"reaction": "Il peut passer par le mur, non ?",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.conducteur-animal",
+			"question": "Quel animal conduirait le mieux un car ?",
+			"answers": [
+				{
+					"text": "un poulpe",
+					"reaction": "Huit bras : il klaxonne et il salue !",
+					"mood": "laughing"
+				},
+				{
+					"text": "la tortue",
+					"reaction": "Alors partons hier, pour être à l'heure.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "mon chat",
+					"reaction": "Il s'arrête à chaque rayon de soleil.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.oreiller-ogre",
+			"question": "Que glisses-tu sous l'oreiller d'un ogre ?",
+			"answers": [
+				{
+					"text": "une tartine",
+					"reaction": "Il va ronfler à la confiture !",
+					"mood": "laughing"
+				},
+				{
+					"text": "mes maths",
+					"reaction": "S'il sait les faire, garde-le !",
+					"mood": "delighted"
+				},
+				{
+					"text": "des oignons",
+					"reaction": "Il va pleurer toute la nuit, le pauvre.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.chat-lunettes",
+			"question": "Comment appelle-t-on un chat à lunettes ?",
+			"answers": [
+				{
+					"text": "docteur",
+					"reaction": "Il soigne surtout les souris d'ordinateur.",
+					"mood": "laughing"
+				},
+				{
+					"text": "monsieur",
+					"reaction": "C'est la moindre des politesses.",
+					"mood": "delighted"
+				},
+				{
+					"text": "un pilote",
+					"reaction": "Voilà qui explique les poils dans l'avion.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.caillou-rire",
+			"question": "Qu'est-ce qui fait rire un caillou ?",
+			"answers": [
+				{
+					"text": "un autre caillou",
+					"reaction": "Entre eux, ils ont des blagues en béton !",
+					"mood": "laughing"
+				},
+				{
+					"text": "la pluie",
+					"reaction": "Les gouttes, ça chatouille.",
+					"mood": "delighted"
+				},
+				{
+					"text": "mes pieds",
+					"reaction": "J'ai collé l'oreille : il rit vraiment !",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.cabane-manque",
+			"question": "Que manque-t-il à ma cabane ?",
+			"answers": [
+				{
+					"text": "un ascenseur",
+					"reaction": "Pour un seul étage ? Je dis oui !",
+					"mood": "delighted"
+				},
+				{
+					"text": "des frites",
+					"reaction": "Une cabane à frites : quelle affaire !",
+					"mood": "laughing"
+				},
+				{
+					"text": "la porte",
+					"reaction": "Ah ! Voilà pourquoi j'entre par la fenêtre.",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.secret-bruit",
+			"question": "Quel bruit fait un secret qui s'échappe ?",
+			"answers": [
+				{
+					"text": "pouf",
+					"reaction": "Discret, mais il laisse un petit nuage.",
+					"mood": "delighted"
+				},
+				{
+					"text": "clac",
+					"reaction": "Il fallait bien fermer le tiroir !",
+					"mood": "laughing"
+				},
+				{
+					"text": "rien du tout",
+					"reaction": "Alors il est peut-être déjà loin…",
+					"mood": "puzzled"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.zebre-musique",
+			"question": "Quel est l'instrument préféré du zèbre ?",
+			"answers": [
+				{
+					"text": "un xylophone",
+					"reaction": "Avec des sabots ? Je veux être au premier rang !",
+					"mood": "laughing"
+				},
+				{
+					"text": "le piano",
+					"reaction": "Noir et blanc : il ne retrouve plus ses pattes.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "mon violon",
+					"reaction": "Compte bien les rayures quand il te le rend.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.fond-volcan",
+			"question": "Que trouve-t-on au fond d'un volcan ?",
+			"answers": [
+				{
+					"text": "un jacuzzi",
+					"reaction": "L'eau est à mille degrés. Prends une serviette !",
+					"mood": "laughing"
+				},
+				{
+					"text": "le wifi",
+					"reaction": "Une connexion brûlante !",
+					"mood": "delighted"
+				},
+				{
+					"text": "des bonbons",
+					"reaction": "Un peu fondus, mais très bons.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.repasser-nuage",
+			"question": "Avec quoi repasse-t-on un nuage ?",
+			"answers": [
+				{
+					"text": "du vent",
+					"reaction": "Réglage doux, sans vapeur.",
+					"mood": "delighted"
+				},
+				{
+					"text": "une brosse",
+					"reaction": "Il va friser, je te préviens.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "mon vélo",
+					"reaction": "En roulant dessus ? Il pleut déjà de rire !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.yaourt-peur",
+			"question": "Que crie un yaourt qui a peur ?",
+			"answers": [
+				{
+					"text": "au frigo",
+					"reaction": "C'est là qu'il se sent chez lui.",
+					"mood": "delighted"
+				},
+				{
+					"text": "pas la cuillère",
+					"reaction": "Mets-toi à sa place, aussi.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "zut",
+					"reaction": "Court, mais très crémeux !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.biscuit-disparu",
+			"question": "Qui a mangé mon dernier biscuit ?",
+			"answers": [
+				{
+					"text": "le vent",
+					"reaction": "Il laisse toujours des miettes, celui-là.",
+					"mood": "laughing"
+				},
+				{
+					"text": "un voisin",
+					"reaction": "Lequel ? J'habite à côté d'un dragon.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "pas moi",
+					"reaction": "Alors c'est moi. J'avais oublié !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.pizza-espace",
+			"question": "Que met-on sur une pizza de l'espace ?",
+			"answers": [
+				{
+					"text": "un satellite",
+					"reaction": "Comme ça, elle se livre toute seule.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "du miel",
+					"reaction": "Ça va coller au casque !",
+					"mood": "laughing"
+				},
+				{
+					"text": "la voie lactée",
+					"reaction": "Avec un peu de fromage en plus, merci.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.escargot-retard",
+			"question": "Quelle excuse donne un escargot en retard ?",
+			"answers": [
+				{
+					"text": "un bouchon",
+					"reaction": "Derrière une tortue, sûrement.",
+					"mood": "laughing"
+				},
+				{
+					"text": "la pluie",
+					"reaction": "Mais il adore la pluie !",
+					"mood": "puzzled"
+				},
+				{
+					"text": "trop de virages",
+					"reaction": "Je lui offre une règle pour tracer tout droit.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.metier-oreiller",
+			"question": "Quel métier ferait ton oreiller ?",
+			"answers": [
+				{
+					"text": "boxeur",
+					"reaction": "Poids plume, évidemment !",
+					"mood": "delighted"
+				},
+				{
+					"text": "chanteur",
+					"reaction": "Il connaît toutes les berceuses.",
+					"mood": "delighted"
+				},
+				{
+					"text": "garde de nuit",
+					"reaction": "Et il dort au travail, bien sûr !",
+					"mood": "laughing"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.poche-geant",
+			"question": "Que range-t-on dans la poche d'un géant ?",
+			"answers": [
+				{
+					"text": "un village",
+					"reaction": "J'espère qu'il ne court pas trop vite.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "trois vaches",
+					"reaction": "Ça doit faire meuh quand il marche !",
+					"mood": "laughing"
+				},
+				{
+					"text": "ma maison",
+					"reaction": "Bien au chaud tout l'hiver. Bonne idée !",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		},
+		{
+			"id": "fr.question.riviere-chocolat",
+			"question": "Comment traverser une rivière de chocolat ?",
+			"answers": [
+				{
+					"text": "en buvant",
+					"reaction": "Courage, il ne reste que trois kilomètres !",
+					"mood": "laughing"
+				},
+				{
+					"text": "avec du pain",
+					"reaction": "Un pont qui se mange : attention au retour.",
+					"mood": "puzzled"
+				},
+				{
+					"text": "sur un crocodile",
+					"reaction": "Demande-lui s'il préfère le lait ou le noir.",
+					"mood": "delighted"
+				}
+			],
+			"review": "agent"
+		}
+	]
+}

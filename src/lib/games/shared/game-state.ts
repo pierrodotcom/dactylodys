@@ -29,6 +29,7 @@ export type GameMood = 'idle' | 'happy' | 'oops' | 'cheer';
 export type GamePhase = 'typing' | 'celebrating' | 'finale' | 'complete';
 
 export interface GameState {
+	/** The text of each group; an answer the child picks takes its place once its first key is typed. */
 	readonly groups: readonly string[];
 	/**
 	 * How each group starts (`Exercise.starts`): a group with a start arrives begun, with mistakes to
@@ -131,8 +132,14 @@ function sessionOf(
 	shownAt: number | undefined
 ): SessionState {
 	const start = starts[index] ?? undefined;
-	const hides = prompts[index]?.kind === 'hide';
-	return createSession(groups[index] as string, { errorPolicy, start, shownAt, hides });
+	const prompt = prompts[index];
+	return createSession(groups[index] as string, {
+		errorPolicy,
+		start,
+		shownAt,
+		hides: prompt?.kind === 'hide',
+		choices: prompt?.kind === 'choice' ? prompt.answers.map(({ text }) => text) : undefined
+	});
 }
 
 export function createGame(
@@ -194,6 +201,11 @@ function advance(state: GameState, at: number | undefined): GameStep {
 	};
 }
 
+/** The child has not picked what to type yet. */
+export function isPicking({ choice }: SessionState): boolean {
+	return choice !== undefined && choice.chosen === null;
+}
+
 function type(state: GameState, keystroke: NormalizedKeystroke): GameStep {
 	if (state.phase === 'celebrating') {
 		return state.settled ? advance(state, keystroke.timestamp) : unchanged(state);
@@ -208,6 +220,11 @@ function type(state: GameState, keystroke: NormalizedKeystroke): GameStep {
 	if (step.events.length === 0) return unchanged(state);
 
 	let next: GameState = { ...state, session: step.state };
+	if (isPicking(state.session) && !isPicking(step.state)) {
+		const groups = [...state.groups];
+		groups[state.groupIndex] = step.state.target.join('');
+		next = { ...next, groups };
+	}
 	const sounds: SoundId[] = [];
 	for (const event of step.events) {
 		if (event.type === 'error') {
@@ -299,10 +316,14 @@ export function reduce(state: GameState, action: GameAction): GameStep {
 				? withSession(state, showLetter(state.session))
 				: unchanged(state);
 		case 'stop-hiding':
-			return state.prompts.length === 0
+			return !state.prompts.some((prompt) => prompt?.kind === 'hide')
 				? unchanged(state)
 				: {
-						state: { ...state, prompts: [], session: stopHiding(state.session) },
+						state: {
+							...state,
+							prompts: state.prompts.map((prompt) => (prompt?.kind === 'hide' ? null : prompt)),
+							session: stopHiding(state.session)
+						},
 						sounds: []
 					};
 		case 'finish':

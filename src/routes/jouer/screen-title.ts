@@ -46,6 +46,8 @@ function nameOf(screen: Screen, names: ScreenNames): string | null {
 			return m.play_story_so_far_title();
 		case 'free-intro':
 			return m.play_free_title();
+		case 'free-note':
+			return m.play_note_title();
 		case 'free-done':
 			return m.play_free_done();
 	}

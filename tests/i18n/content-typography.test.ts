@@ -60,10 +60,10 @@ describe('the typography of the texts the content shows or says', () => {
 		expect(offending(/[\u2018\u2019]/u)).toEqual([]);
 	});
 
-	it('uses the no-break space it asks for, in the instructions, the story and the rewards', () => {
+	it('uses the no-break space it asks for, in the instructions, the story, the rewards and the questions', () => {
 		const spaced = shown.filter((item) => /\u00a0[:;!?»]/u.test(item.text));
 		expect(new Set(spaced.map(kindOf))).toEqual(
-			new Set(['progression', 'story', 'rewards', 'dev'])
+			new Set(['progression', 'story', 'rewards', 'dev', 'questions', 'free-notes'])
 		);
 	});
 });

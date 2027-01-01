@@ -248,6 +248,15 @@ describe('screen automaton', () => {
 		expect(transition(screen, { type: 'close-settings' })).toEqual({ name: 'help-game' });
 	});
 
+	it('opens the free note from the map and from a result, and only ever leaves it for the map', () => {
+		const note = transition({ name: 'map' }, { type: 'open-note' });
+		expect(note).toEqual({ name: 'free-note' });
+		expect(transition({ name: 'result', lessonId: 'l1' }, { type: 'open-note' })).toEqual(note);
+		expect(transition({ name: 'break' }, { type: 'open-note' })).toEqual({ name: 'break' });
+		expect(transition(note, { type: 'completed' })).toBe(note);
+		expect(transition(note, { type: 'back-to-map' })).toEqual({ name: 'map' });
+	});
+
 	it('plays the free practice from the map, through the choice of a game, up to its end', () => {
 		const choice = transition({ name: 'map' }, { type: 'open-free' });
 		expect(choice).toEqual({ name: 'free-intro' });

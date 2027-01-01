@@ -281,6 +281,19 @@ describe('azerty-decouverte', () => {
 			rareChars: { maxAttempts: 20, maxGroups: 2 },
 			// The plain phrases of the first world, less often from the fourth on (audit D-12).
 			earlyPhrases: { worlds: 1, fromWorld: 4, weight: 0.2 },
+			// The free note: on the map from the third world on, and after a few lessons (form 3).
+			freeNote: {
+				fromWorld: 3,
+				afterLessons: [
+					'fr.lesson.virgule-point',
+					'fr.lesson.zebre-z-w',
+					'fr.lesson.chapeau-circonflexe',
+					'fr.lesson.message-t-rex',
+					'fr.lesson.invitation-fete'
+				]
+			},
+			// Questions answered by typing one of the answers offered (audit D-01, form 2).
+			answerChoices: { minPerPlay: 2, maxPerPlay: 4, answers: { '8-9': 2, '10-12': 3 } },
 			// Short words typed from memory in a lesson played again (audit D-01, form 1).
 			hiddenWords: {
 				fromWorld: 2,

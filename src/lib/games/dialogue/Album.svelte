@@ -32,7 +32,7 @@
 			<ol class="page" start={page[0] ? page[0].index + 1 : 1}>
 				{#each page as entry (entry.index)}
 					<li data-reward data-reward-variant={entry.index % ENTRANCES}>
-						<span class="question">{entry.question?.() ?? ''}</span>
+						<span class="question">{entry.question}</span>
 						<span class="answer">{entry.answer}</span>
 					</li>
 				{/each}

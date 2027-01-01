@@ -1,5 +1,7 @@
-import type { Exercise } from '$lib/engine/progression/types';
+import { parseQuestionBank } from '$lib/engine/progression/banks';
+import type { Exercise, QuestionEntry } from '$lib/engine/progression/types';
 import sampleData from '../../../../content/common/dev/games-sample.json';
+import questionData from '../../../../content/fr/questions/floup.json';
 
 function fail(message: string): never {
 	throw new Error(`gamesSample: ${message}`);
@@ -24,3 +26,17 @@ export function parseSample(data: unknown): Exercise {
 }
 
 export const SAMPLE_EXERCISE: Exercise = parseSample(sampleData);
+
+const { questions: QUESTIONS } = parseQuestionBank(questionData);
+
+/** As many questions as groups, all their answers offered, the next ones at each play. */
+export function askedGroups(count: number, plays: number): Pick<Exercise, 'groups' | 'prompts'> {
+	const asked = Array.from(
+		{ length: count },
+		(_, index) => QUESTIONS[(plays * count + index) % QUESTIONS.length] as QuestionEntry
+	);
+	return {
+		groups: asked.map(({ answers }) => answers[0]?.text ?? ''),
+		prompts: asked.map(({ question, answers }) => ({ kind: 'choice', question, answers }))
+	};
+}

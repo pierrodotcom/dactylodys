@@ -17,6 +17,7 @@ const BETWEEN_GAMES: ReadonlySet<ScreenName> = new Set([
 	'story',
 	'story-so-far',
 	'free-intro',
+	'free-note',
 	'free-done'
 ]);
 
