@@ -1,80 +1,536 @@
 {
-	"schemaVersion": 1,
-	"places": [
-		"ceiling",
-		"wall",
-		"pegs",
-		"window",
-		"shelf",
-		"coat-stand",
-		"chest",
-		"desk",
-		"rug",
-		"corner"
+	"schemaVersion": 2,
+	"rooms": [
+		{
+			"id": "tree",
+			"opens": {
+				"kind": "always"
+			},
+			"spots": [
+				{
+					"id": "ceiling",
+					"label": "ceiling",
+					"mount": "hang"
+				},
+				{
+					"id": "wall",
+					"label": "wall",
+					"mount": "hang"
+				},
+				{
+					"id": "pegs",
+					"label": "pegs",
+					"mount": "hang"
+				},
+				{
+					"id": "window",
+					"label": "window",
+					"mount": "stand"
+				},
+				{
+					"id": "shelf",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "coat-stand",
+					"label": "coat-stand",
+					"mount": "hang"
+				},
+				{
+					"id": "chest",
+					"label": "chest",
+					"mount": "stand"
+				},
+				{
+					"id": "desk",
+					"label": "desk",
+					"mount": "stand"
+				},
+				{
+					"id": "rug",
+					"label": "rug",
+					"mount": "stand"
+				},
+				{
+					"id": "corner",
+					"label": "corner",
+					"mount": "stand"
+				}
+			]
+		},
+		{
+			"id": "kitchen",
+			"opens": {
+				"kind": "world-played",
+				"worldId": "fr.world.cuisine"
+			},
+			"spots": [
+				{
+					"id": "kitchen-hook-1",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "kitchen-hook-2",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "kitchen-fridge",
+					"label": "fridge",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-window",
+					"label": "window",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-shelf-1",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-shelf-2",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-counter-1",
+					"label": "counter",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-counter-2",
+					"label": "counter",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-table",
+					"label": "table",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-floor-1",
+					"label": "floor",
+					"mount": "stand"
+				},
+				{
+					"id": "kitchen-floor-2",
+					"label": "floor",
+					"mount": "stand"
+				}
+			]
+		},
+		{
+			"id": "stars",
+			"opens": {
+				"kind": "world-played",
+				"worldId": "fr.world.espace"
+			},
+			"spots": [
+				{
+					"id": "stars-ceiling",
+					"label": "ceiling",
+					"mount": "hang"
+				},
+				{
+					"id": "stars-wall-1",
+					"label": "wall",
+					"mount": "hang"
+				},
+				{
+					"id": "stars-wall-2",
+					"label": "wall",
+					"mount": "hang"
+				},
+				{
+					"id": "stars-shelf-1",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "stars-shelf-2",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "stars-rocket-1",
+					"label": "rocket",
+					"mount": "stand"
+				},
+				{
+					"id": "stars-rocket-2",
+					"label": "rocket",
+					"mount": "stand"
+				},
+				{
+					"id": "stars-trunk",
+					"label": "chest",
+					"mount": "stand"
+				},
+				{
+					"id": "stars-floor-1",
+					"label": "floor",
+					"mount": "stand"
+				},
+				{
+					"id": "stars-floor-2",
+					"label": "floor",
+					"mount": "stand"
+				}
+			]
+		},
+		{
+			"id": "garden",
+			"opens": {
+				"kind": "world-played",
+				"worldId": "fr.world.animaux"
+			},
+			"spots": [
+				{
+					"id": "garden-branch",
+					"label": "branch",
+					"mount": "hang"
+				},
+				{
+					"id": "garden-line-1",
+					"label": "line",
+					"mount": "hang"
+				},
+				{
+					"id": "garden-line-2",
+					"label": "line",
+					"mount": "hang"
+				},
+				{
+					"id": "garden-line-3",
+					"label": "line",
+					"mount": "hang"
+				},
+				{
+					"id": "garden-shelf-1",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "garden-shelf-2",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "garden-table-1",
+					"label": "table",
+					"mount": "stand"
+				},
+				{
+					"id": "garden-table-2",
+					"label": "table",
+					"mount": "stand"
+				},
+				{
+					"id": "garden-stump",
+					"label": "stump",
+					"mount": "stand"
+				},
+				{
+					"id": "garden-floor-1",
+					"label": "floor",
+					"mount": "stand"
+				},
+				{
+					"id": "garden-floor-2",
+					"label": "floor",
+					"mount": "stand"
+				}
+			]
+		},
+		{
+			"id": "garage",
+			"opens": {
+				"kind": "world-played",
+				"worldId": "fr.world.vehicules"
+			},
+			"spots": [
+				{
+					"id": "garage-hook-1",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "garage-hook-2",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "garage-hook-3",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "garage-window",
+					"label": "window",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-shelf-1",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-shelf-2",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-bench-1",
+					"label": "bench",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-bench-2",
+					"label": "bench",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-tires",
+					"label": "tires",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-floor-1",
+					"label": "floor",
+					"mount": "stand"
+				},
+				{
+					"id": "garage-floor-2",
+					"label": "floor",
+					"mount": "stand"
+				}
+			]
+		},
+		{
+			"id": "post",
+			"opens": {
+				"kind": "world-played",
+				"worldId": "fr.world.poste"
+			},
+			"spots": [
+				{
+					"id": "post-board-1",
+					"label": "board",
+					"mount": "hang"
+				},
+				{
+					"id": "post-board-2",
+					"label": "board",
+					"mount": "hang"
+				},
+				{
+					"id": "post-board-3",
+					"label": "board",
+					"mount": "hang"
+				},
+				{
+					"id": "post-window",
+					"label": "window",
+					"mount": "stand"
+				},
+				{
+					"id": "post-counter-1",
+					"label": "counter",
+					"mount": "stand"
+				},
+				{
+					"id": "post-counter-2",
+					"label": "counter",
+					"mount": "stand"
+				},
+				{
+					"id": "post-bench",
+					"label": "bench-seat",
+					"mount": "stand"
+				},
+				{
+					"id": "post-mailbox",
+					"label": "mailbox",
+					"mount": "stand"
+				},
+				{
+					"id": "post-floor-1",
+					"label": "floor",
+					"mount": "stand"
+				},
+				{
+					"id": "post-floor-2",
+					"label": "floor",
+					"mount": "stand"
+				}
+			]
+		},
+		{
+			"id": "travel",
+			"opens": {
+				"kind": "journey"
+			},
+			"spots": [
+				{
+					"id": "travel-case-1",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-2",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-3",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-4",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-5",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-6",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-7",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-8",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-case-9",
+					"label": "case",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-cabinet-1",
+					"label": "cabinet",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-cabinet-2",
+					"label": "cabinet",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-cabinet-3",
+					"label": "cabinet",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-shelf-1",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-shelf-2",
+					"label": "shelf",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-hook-1",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "travel-hook-2",
+					"label": "hook",
+					"mount": "hang"
+				},
+				{
+					"id": "travel-floor-1",
+					"label": "floor",
+					"mount": "stand"
+				},
+				{
+					"id": "travel-floor-2",
+					"label": "floor",
+					"mount": "stand"
+				}
+			]
+		}
 	],
 	"decorations": {
-		"egg-necklace": ["wall", "pegs", "coat-stand"],
-		"springs": ["rug", "corner", "shelf"],
-		"nest-backpack": ["pegs", "coat-stand"],
-		"rain-boots": ["rug", "corner"],
-		"magnifier": ["desk", "shelf", "window", "chest"],
-		"crown": ["shelf", "desk", "window", "chest"],
-		"chef-hat": ["pegs", "coat-stand"],
-		"cream-moustache": ["shelf", "desk", "window"],
-		"checked-apron": ["pegs", "coat-stand"],
-		"ladle-mic": ["desk", "shelf", "window", "chest"],
-		"chili-nose": ["shelf", "desk", "window"],
-		"giraffe-bow-tie": ["wall", "pegs", "coat-stand"],
-		"ball-shoes": ["rug", "corner"],
-		"yak-beanie": ["pegs", "coat-stand"],
-		"striped-sweater": ["coat-stand", "pegs", "ceiling"],
-		"star-glasses": ["shelf", "desk", "window"],
-		"comet-cape": ["coat-stand", "pegs", "ceiling"],
-		"astronaut-helmet": ["desk", "chest", "corner"],
-		"ring-float": ["ceiling"],
-		"bulb-horn": ["desk", "shelf", "window", "chest"],
-		"train-cap": ["pegs", "coat-stand"],
-		"aviator-goggles": ["shelf", "desk", "window"],
-		"pilot-scarf": ["pegs", "coat-stand", "wall"],
-		"roller-skates": ["rug", "corner"],
-		"picnic-basket": ["chest", "rug", "corner", "desk"],
-		"mail-bag": ["pegs", "coat-stand"],
-		"napkin-bib": ["pegs", "coat-stand", "wall"],
-		"artist-beret": ["pegs", "coat-stand"],
-		"reading-glasses": ["shelf", "desk", "window"],
-		"party-balloons": ["window", "corner", "desk", "chest"],
-		"referee-whistle": ["wall", "pegs", "coat-stand"],
-		"alarm-clock": ["shelf", "desk", "window", "chest"],
-		"snail-slippers": ["rug", "corner"],
-		"eraser-pencil": ["desk", "shelf", "window", "chest"],
-		"medal-dinosaurs": ["wall", "pegs"],
-		"medal-kitchen": ["wall", "pegs"],
-		"medal-zoo": ["wall", "pegs"],
-		"medal-stars": ["wall", "pegs"],
-		"medal-racing": ["wall", "pegs"],
-		"medal-post": ["wall", "pegs"],
-		"stamp-dinosaurs": ["wall", "pegs"],
-		"stamp-kitchen": ["wall", "pegs"],
-		"stamp-stars": ["wall", "pegs"],
-		"stamp-zoo": ["wall", "pegs"],
-		"stamp-racing": ["wall", "pegs"],
-		"keys-home-row": ["shelf", "desk", "chest", "window"],
-		"keys-top-row": ["shelf", "desk", "chest", "window"],
-		"keys-bottom-row": ["shelf", "desk", "chest", "window"],
-		"keys-accents": ["shelf", "desk", "chest", "window"],
-		"keys-punctuation": ["shelf", "desk", "chest", "window"],
-		"keys-digits": ["shelf", "desk", "chest", "window"],
-		"souvenir-lighthouse": ["shelf", "desk", "chest", "window"],
-		"souvenir-pot": ["shelf", "desk", "chest", "window"],
-		"souvenir-snow-globe": ["shelf", "desk", "chest", "window"],
-		"souvenir-telescope": ["shelf", "desk", "chest", "window"],
-		"souvenir-suitcase": ["shelf", "desk", "chest", "window"],
-		"souvenir-submarine": ["shelf", "desk", "chest", "window"],
-		"souvenir-masks": ["shelf", "desk", "chest", "window"],
-		"souvenir-marbles": ["shelf", "desk", "chest", "window"],
-		"souvenir-oil-lamp": ["shelf", "desk", "chest", "window"],
-		"souvenir-teapot": ["shelf", "desk", "chest", "window"],
-		"souvenir-volcano": ["shelf", "desk", "chest", "window"],
-		"souvenir-balloon": ["shelf", "desk", "chest", "window"]
+		"egg-necklace": "hang",
+		"springs": "stand",
+		"nest-backpack": "hang",
+		"rain-boots": "stand",
+		"magnifier": "stand",
+		"crown": "stand",
+		"chef-hat": "hang",
+		"cream-moustache": "stand",
+		"checked-apron": "hang",
+		"ladle-mic": "stand",
+		"chili-nose": "stand",
+		"giraffe-bow-tie": "hang",
+		"ball-shoes": "stand",
+		"yak-beanie": "hang",
+		"striped-sweater": "hang",
+		"star-glasses": "stand",
+		"comet-cape": "hang",
+		"astronaut-helmet": "stand",
+		"ring-float": "hang",
+		"bulb-horn": "stand",
+		"train-cap": "hang",
+		"aviator-goggles": "stand",
+		"pilot-scarf": "hang",
+		"roller-skates": "stand",
+		"picnic-basket": "stand",
+		"mail-bag": "hang",
+		"napkin-bib": "hang",
+		"artist-beret": "hang",
+		"reading-glasses": "stand",
+		"party-balloons": "stand",
+		"referee-whistle": "hang",
+		"alarm-clock": "stand",
+		"snail-slippers": "stand",
+		"eraser-pencil": "stand",
+		"medal-dinosaurs": "hang",
+		"medal-kitchen": "hang",
+		"medal-zoo": "hang",
+		"medal-stars": "hang",
+		"medal-racing": "hang",
+		"medal-post": "hang",
+		"stamp-dinosaurs": "hang",
+		"stamp-kitchen": "hang",
+		"stamp-stars": "hang",
+		"stamp-zoo": "hang",
+		"stamp-racing": "hang",
+		"keys-home-row": "stand",
+		"keys-top-row": "stand",
+		"keys-bottom-row": "stand",
+		"keys-accents": "stand",
+		"keys-punctuation": "stand",
+		"keys-digits": "stand",
+		"souvenir-lighthouse": "stand",
+		"souvenir-pot": "stand",
+		"souvenir-snow-globe": "stand",
+		"souvenir-telescope": "stand",
+		"souvenir-suitcase": "stand",
+		"souvenir-submarine": "stand",
+		"souvenir-masks": "stand",
+		"souvenir-marbles": "stand",
+		"souvenir-oil-lamp": "stand",
+		"souvenir-teapot": "stand",
+		"souvenir-volcano": "stand",
+		"souvenir-balloon": "stand"
 	}
 }

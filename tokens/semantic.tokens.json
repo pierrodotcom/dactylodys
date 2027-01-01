@@ -2322,6 +2322,120 @@
 			},
 			"mark": {
 				"$value": "{color.focus.ring}"
+			},
+			"kitchen-wall": {
+				"$value": "{color.lemon.50}"
+			},
+			"kitchen-tile": {
+				"$value": "{color.lagoon.50}"
+			},
+			"kitchen-tile-line": {
+				"$value": "{color.lagoon.300}"
+			},
+			"kitchen-floor": {
+				"$value": "{color.cream.200}"
+			},
+			"kitchen-floor-dark": {
+				"$value": "{color.tomato.200}"
+			},
+			"fridge": {
+				"$value": "{color.ice.100}"
+			},
+			"stars-wall": {
+				"$value": "{color.plum.50}"
+			},
+			"stars-floor": {
+				"$value": "{color.plum.300}"
+			},
+			"stars-seam": {
+				"$value": "{color.violet.400}"
+			},
+			"stars-night": {
+				"$value": "{color.navy.800}"
+			},
+			"grass": {
+				"$value": "{color.jade.300}"
+			},
+			"grass-dark": {
+				"$value": "{color.sage.400}"
+			},
+			"fence": {
+				"$value": "{color.cream.100}"
+			},
+			"garage-wall": {
+				"$value": "{color.slate.300}"
+			},
+			"garage-floor": {
+				"$value": "{color.cream.300}"
+			},
+			"garage-board": {
+				"$value": "{color.honey.200}"
+			},
+			"garage-tyre": {
+				"$value": "{color.charcoal.600}"
+			},
+			"post-wall": {
+				"$value": "{color.azure.50}"
+			},
+			"post-floor": {
+				"$value": "{color.honey.300}"
+			},
+			"travel-wall": {
+				"$value": "{color.jade.50}"
+			},
+			"travel-line": {
+				"$value": "{color.jade.300}"
+			},
+			"sea": {
+				"$value": "{color.azure.300}"
+			},
+			"day-sky-high": {
+				"$value": "{color.azure.300}"
+			},
+			"evening-sky-high": {
+				"$value": "{color.navy.800}"
+			},
+			"day-sky-low": {
+				"$value": "{color.azure.50}"
+			},
+			"evening-sky-low": {
+				"$value": "{color.plum.900}"
+			},
+			"day-sky-light": {
+				"$value": "{color.lemon.50}"
+			},
+			"evening-sky-light": {
+				"$value": "{color.cream.50}"
+			},
+			"day-sky-far": {
+				"$value": "{color.mint.200}"
+			},
+			"evening-sky-far": {
+				"$value": "{color.teal.900}"
+			},
+			"day-leaf": {
+				"$value": "{color.jade.300}"
+			},
+			"evening-leaf": {
+				"$value": "{color.teal.600}"
+			},
+			"day-leaf-dark": {
+				"$value": "{color.sage.400}"
+			},
+			"evening-leaf-dark": {
+				"$value": "{color.teal.900}"
+			},
+			"day-leaf-light": {
+				"$value": "{color.mint.200}"
+			},
+			"evening-leaf-light": {
+				"$value": "{color.sage.400}"
+			},
+			"day-glow": {
+				"$value": "{color.lemon.300}"
+			},
+			"evening-glow": {
+				"$value": "{color.amber.300}"
 			}
 		}
 	},
@@ -2551,8 +2665,12 @@
 			"$description": "Width of a game: the wide page on a laptop, more of a large screen so that its scene can grow (E-20).",
 			"$value": "clamp({size.page-wide}, 70vw, 84rem)"
 		},
+		"page-spacious": {
+			"$description": "Width of a screen made of a large picture, its list and the buttons of its rooms (« Ma cabane »).",
+			"$value": "96rem"
+		},
 		"page-roomy": {
-			"$description": "Width of a screen made of a large picture and its list, side by side (« Ma cabane »): most of a laptop.",
+			"$description": "Width of a screen made of a large picture and its list, side by side: most of a laptop.",
 			"$value": "84rem"
 		},
 		"control-min": {
@@ -2917,10 +3035,6 @@
 			"$value": "3.5rem",
 			"$description": "The drawing of an object in « Mes objets »."
 		},
-		"hideout-scene": {
-			"$description": "Width the drawing of the hideout starts from beside « Mes objets »: it then grows as far as the height of the screen allows.",
-			"$value": "30rem"
-		},
 		"hideout-scene-min": {
 			"$description": "Narrowest drawing of the hideout, however short the screen: never wider than the page.",
 			"$value": "min({size.text-zone-side-min}, 100%)"
@@ -2945,6 +3059,14 @@
 		"hideout-badge": {
 			"$description": "The mark of an object the companion wears, in a corner of it.",
 			"$value": "1.75rem"
+		},
+		"hideout-door": {
+			"$description": "The button of a room of the hideout, beside its drawing.",
+			"$value": "5.5rem"
+		},
+		"hideout-door-min": {
+			"$description": "The same, in a row above the drawing: four of them on a phone.",
+			"$value": "5rem"
 		},
 		"hideout-ghost": {
 			"$description": "The object under the hand while it is dragged.",
@@ -3245,6 +3367,39 @@
 		"hideout-aimed": {
 			"$description": "The zone of the hideout under the object dragged, filled a little more than the others.",
 			"$value": 0.3
+		},
+		"hideout-day-night": {
+			"$value": 0
+		},
+		"hideout-evening-night": {
+			"$value": 0.38
+		},
+		"hideout-day-stars": {
+			"$value": 0
+		},
+		"hideout-evening-stars": {
+			"$value": 1
+		},
+		"hideout-day-beam": {
+			"$value": 0.22
+		},
+		"hideout-evening-beam": {
+			"$value": 0.1
+		},
+		"hideout-day-glow": {
+			"$value": 0.3
+		},
+		"hideout-evening-glow": {
+			"$value": 0.55
+		},
+		"hideout-day-fairy-glow": {
+			"$value": 0.35
+		},
+		"hideout-evening-fairy-glow": {
+			"$value": 0.7
+		},
+		"hideout-party-night": {
+			"$value": 0.2
 		}
 	},
 	"duration": {
@@ -3377,6 +3532,14 @@
 		"hideout-land": {
 			"$description": "An object set down in the hideout lands with a small bounce.",
 			"$value": "{duration.400}"
+		},
+		"hideout-react": {
+			"$description": "An object touched swings or hops, once.",
+			"$value": "{duration.700}"
+		},
+		"hideout-walk": {
+			"$description": "The companion goes to the object touched.",
+			"$value": "{duration.700}"
 		}
 	},
 	"easing": {

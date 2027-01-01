@@ -33,6 +33,8 @@ import {
 	asVersion16,
 	asVersion18,
 	asVersion19,
+	asVersion24,
+	hideoutOfPlaces,
 	withEveryKeyColoured,
 	withUndatedCharDays,
 	withUnknownLatency,
@@ -440,5 +442,48 @@ describe('applyImport', () => {
 				expect(planned.importable).toEqual([profile]);
 			})
 		);
+	});
+});
+
+describe('the hideout in a backup', () => {
+	const PLACES = {
+		ceiling: 'fr.reward.a',
+		wall: 'fr.reward.b',
+		pegs: 'fr.reward.c',
+		window: 'fr.reward.d',
+		shelf: 'fr.reward.e',
+		'coat-stand': 'fr.reward.f',
+		chest: 'fr.reward.g',
+		desk: 'fr.reward.h',
+		rug: 'fr.reward.i',
+		corner: 'fr.reward.j'
+	};
+	const opened = (content: string) =>
+		applyImport(ready(planImport(content, [])), {}, counter('n-'))[0]?.profile.hideout;
+
+	it('comes back object by object from a file written before the rooms, the cabin full', () => {
+		const old = { ...asVersion24(LEA), hideout: PLACES };
+		expect(opened(backupOf({ profiles: [old] }))).toEqual(hideoutOfPlaces(PLACES));
+	});
+
+	it('comes back object by object from a file of today, turned, resized and in every room', () => {
+		const full = hideoutOfPlaces(PLACES);
+		const child: Profile = {
+			...LEA,
+			hideout: {
+				ambience: 'evening',
+				objects: [
+					...full.objects.map((one) => ({ ...one, flipped: true, size: 'huge' as const })),
+					{
+						objectId: 'fr.reward.k',
+						roomId: 'travel',
+						at: { x: 120.5, y: 290 },
+						flipped: false,
+						size: 'small'
+					}
+				]
+			}
+		};
+		expect(opened(exportBackup([child], EXPORTED_AT))).toEqual(child.hideout);
 	});
 });

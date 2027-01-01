@@ -172,7 +172,10 @@ async function typeLessonToResult(page: Page) {
 			);
 			expect(ended || next).toBe(true);
 		}).toPass({ timeout: STEP_TIMEOUT });
-		if (await finale.isVisible()) await finale.click();
+		if (await finale.isVisible()) {
+			await finale.click();
+			await expect(over).toBeVisible({ timeout: STEP_TIMEOUT });
+		}
 		if (await over.isVisible()) return;
 	}
 }

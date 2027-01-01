@@ -6,7 +6,13 @@ import type { ProgressState, StarCount } from '../src/lib/engine/progression/typ
 import { seededRng } from '../src/lib/engine/progression/test-support';
 import { createProfile, markCalibrated, withProgress } from '../src/lib/state/profile';
 import { createIndexedDbProfileStore } from '../src/lib/state/stores';
-import { asVersion1, asVersion2, asVersion4, asVersion14 } from '../src/lib/state/test-support';
+import {
+	asVersion1,
+	asVersion2,
+	asVersion4,
+	asVersion14,
+	asVersion24
+} from '../src/lib/state/test-support';
 import type { Profile } from '../src/lib/state/types';
 
 /** SvelteKit adds its announcer once the client app has taken over the page. */
@@ -417,13 +423,21 @@ async function snapshotOfRealStore(profile: Profile): Promise<DatabaseSnapshot> 
  * this version, but its settings lost, which no version can open.
  */
 export type StoredFormat =
-	'current' | 'version-1' | 'version-2' | 'version-4' | 'version-14' | 'later-version' | 'damaged';
+	| 'current'
+	| 'version-1'
+	| 'version-2'
+	| 'version-4'
+	| 'version-14'
+	| 'version-24'
+	| 'later-version'
+	| 'damaged';
 
 const STORED_FORMATS = {
 	'version-1': asVersion1,
 	'version-2': asVersion2,
 	'version-4': asVersion4,
 	'version-14': asVersion14,
+	'version-24': asVersion24,
 	'later-version': (profile: Profile) => ({
 		...profile,
 		schemaVersion: profile.schemaVersion + 1,

@@ -20,6 +20,7 @@ const TEST_FILE = /\.test\.ts$/;
 const SET_BY_SCRIPT = [
 	'--dd-greeting-x',
 	'--dd-greeting-y',
+	'--dd-hideout-companion-x',
 	'--dd-hideout-drag-x',
 	'--dd-hideout-drag-y',
 	'--dd-hideout-scene-top',

@@ -5,7 +5,10 @@
 	import Button from '$lib/ui/components/Button.svelte';
 	import HideoutScene, { type SceneObject } from '$lib/ui/hideout/HideoutScene.svelte';
 	import catalogueData from '../../../../content/fr/rewards/azerty-decouverte.json';
-	import { HIDEOUT_RULES, placesOf } from '../../jouer/hideout';
+	import { poseOf, zoneOf } from '$lib/ui/hideout/layout';
+	import { HIDEOUT_AMBIENCES } from '$lib/state/profile';
+	import type { HideoutAmbience } from '$lib/state/types';
+	import { HIDEOUT_RULES, isDecoration, spotsFor } from '../../jouer/hideout';
 
 	const catalogue = parseRewardCatalogue(catalogueData);
 	const NO_VALUE = '';
@@ -19,42 +22,57 @@
 		{ value: 'reduced', label: m.dev_ui_motion_reduced },
 		{ value: 'full', label: m.dev_ui_motion_full }
 	];
-
-	/** Every object of the catalogue that fits each place, in the order of the catalogue. */
-	const candidates = Object.fromEntries(
-		HIDEOUT_RULES.places.map((place) => [
-			place,
-			catalogue.rewards.filter((reward) => placesOf(HIDEOUT_RULES, reward).includes(place))
-		])
+	const objectsOfCatalogue = catalogue.rewards.filter((reward) =>
+		isDecoration(HIDEOUT_RULES, reward)
 	);
-	const seriesCount = Math.max(...Object.values(candidates).map((list) => list.length));
 
 	let theme = $state(NO_VALUE);
 	let motion = $state(NO_VALUE);
+	let ambience = $state<HideoutAmbience | typeof NO_VALUE>(NO_VALUE);
 	let marked = $state(NO_VALUE);
-	/** The reward id set down in each place; none: the place is free. */
-	let chosen = $state<Record<string, string>>({});
+	let roomId = $state(HIDEOUT_RULES.rooms[0]?.id ?? '');
+	/** Negative: nothing set down. */
 	let series = $state(-1);
 
-	const objects = $derived<Record<string, SceneObject>>(
-		Object.fromEntries(
-			Object.entries(chosen).flatMap(([place, id]) => {
-				const reward = catalogue.rewards.find((candidate) => candidate.id === id);
-				return reward ? [[place, { artId: reward.artId, keys: trophyKeys(reward) }]] : [];
-			})
-		)
+	const room = $derived(HIDEOUT_RULES.rooms.find(({ id }) => id === roomId));
+	/** Every object of the catalogue that fits each place, in the order of the catalogue. */
+	const candidates = $derived(
+		(room?.spots ?? []).map((spot) => ({
+			spotId: spot.id,
+			rewards: objectsOfCatalogue.filter(
+				(reward) => room && spotsFor(HIDEOUT_RULES, room, reward).includes(spot)
+			)
+		}))
 	);
-
-	/** Series n: the n-th object of each place (again from the first when a place has fewer). */
-	function showSeries(index: number) {
-		series = index;
-		chosen = Object.fromEntries(
-			Object.entries(candidates).flatMap(([place, list]) => {
-				const reward = list[index % list.length];
-				return reward ? [[place, reward.id]] : [];
-			})
-		);
-	}
+	const seriesCount = $derived(Math.max(...candidates.map(({ rewards }) => rewards.length)));
+	/** Series n: each place has the next object that fits it, no object twice while there are enough. */
+	const objects = $derived<readonly SceneObject[]>(
+		series < 0
+			? []
+			: candidates.flatMap(({ spotId, rewards }, index) => {
+					const reward = rewards[(series + index * 3) % rewards.length];
+					if (!reward) return [];
+					const pose = poseOf(
+						{ roomId, at: { spotId }, flipped: false, size: 'normal' },
+						reward.artId
+					);
+					return pose
+						? [
+								{
+									id: `${spotId}-${reward.id}`,
+									artId: reward.artId,
+									keys: trophyKeys(reward),
+									pose,
+									free: false
+								}
+							]
+						: [];
+				})
+	);
+	const marks = $derived.by(() => {
+		const frame = marked === NO_VALUE ? null : zoneOf(roomId, { kind: 'spot', spotId: marked });
+		return frame ? [{ id: marked, frame, aimed: true }] : [];
+	});
 
 	$effect(() => {
 		const root = document.documentElement;
@@ -84,20 +102,16 @@
 	</header>
 
 	<div class="scene" data-testid="hideout-scene">
-		<HideoutScene
-			{objects}
-			lit={marked === NO_VALUE ? [] : [{ kind: 'place', place: marked }]}
-			aimed={marked === NO_VALUE ? null : { kind: 'place', place: marked }}
-		/>
+		<HideoutScene {roomId} {objects} {marks} ambience={ambience === NO_VALUE ? null : ambience} />
 	</div>
 
 	<section class="controls" aria-labelledby="controls-heading">
 		<h2 id="controls-heading">{m.dev_ui_controls_heading()}</h2>
 		<div class="row">
-			<Button onclick={() => showSeries((series + 1) % seriesCount)} data-testid="next-series">
+			<Button onclick={() => (series = (series + 1) % seriesCount)} data-testid="next-series">
 				{m.dev_hideout_series_next()}
 			</Button>
-			<Button variant="secondary" onclick={() => ((chosen = {}), (series = -1))}>
+			<Button variant="secondary" onclick={() => (series = -1)}>
 				{m.dev_hideout_empty()}
 			</Button>
 			<span data-testid="series">
@@ -124,38 +138,31 @@
 				</select>
 			</label>
 			<label>
-				<span>{m.dev_hideout_choosing()}</span>
-				<select bind:value={marked}>
-					<option value={NO_VALUE}>{m.dev_hideout_none()}</option>
-					{#each HIDEOUT_RULES.places as place (place)}
-						<option value={place}>{place}</option>
+				<span>{m.play_hideout_rooms()}</span>
+				<select bind:value={roomId} data-testid="room" onchange={() => (marked = NO_VALUE)}>
+					{#each HIDEOUT_RULES.rooms as one (one.id)}
+						<option value={one.id}>{one.id}</option>
 					{/each}
 				</select>
 			</label>
-		</div>
-		<h3>{m.dev_hideout_places_heading()}</h3>
-		<div class="places">
-			{#each HIDEOUT_RULES.places as place (place)}
-				<label>
-					<span>{place}</span>
-					<select
-						data-place-select={place}
-						value={chosen[place] ?? NO_VALUE}
-						onchange={(event) => {
-							const value = event.currentTarget.value;
-							const next = { ...chosen };
-							if (value === NO_VALUE) delete next[place];
-							else next[place] = value;
-							chosen = next;
-						}}
-					>
-						<option value={NO_VALUE}>{m.dev_hideout_free()}</option>
-						{#each candidates[place] ?? [] as reward (reward.id)}
-							<option value={reward.id}>{reward.title}</option>
-						{/each}
-					</select>
-				</label>
-			{/each}
+			<label>
+				<span>{m.play_hideout_ambience()}</span>
+				<select bind:value={ambience} data-testid="ambience">
+					<option value={NO_VALUE}>{m.dev_hideout_none()}</option>
+					{#each HIDEOUT_AMBIENCES as one (one)}
+						<option value={one}>{one}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				<span>{m.dev_hideout_choosing()}</span>
+				<select bind:value={marked}>
+					<option value={NO_VALUE}>{m.dev_hideout_none()}</option>
+					{#each room?.spots ?? [] as spot (spot.id)}
+						<option value={spot.id}>{spot.id}</option>
+					{/each}
+				</select>
+			</label>
 		</div>
 	</section>
 </main>
@@ -183,8 +190,7 @@
 		border-radius: var(--dd-radius-lg);
 	}
 
-	.row,
-	.places {
+	.row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

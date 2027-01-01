@@ -33,6 +33,8 @@
 		compact?: boolean;
 		/** As wide as a game: a picture and its list side by side. */
 		roomy?: boolean;
+		/** Wider still: the picture, its list, and a column of buttons beside them. */
+		spacious?: boolean;
 		children: Snippet;
 	}
 
@@ -45,6 +47,7 @@
 		lead,
 		compact = false,
 		roomy = false,
+		spacious = false,
 		children
 	}: Props = $props();
 
@@ -61,6 +64,7 @@
 	class="frame"
 	data-wide={wide || undefined}
 	data-roomy={roomy || undefined}
+	data-spacious={spacious || undefined}
 	data-compact={compact || undefined}
 >
 	{#if lead}
@@ -127,6 +131,10 @@
 
 	.frame[data-roomy] {
 		max-inline-size: var(--dd-size-page-roomy);
+	}
+
+	.frame[data-spacious] {
+		max-inline-size: var(--dd-size-page-spacious);
 	}
 
 	/* A screen one can leave starts at the top, its way out first. */
@@ -201,7 +209,8 @@
 	@media print {
 		.frame,
 		.frame[data-wide],
-		.frame[data-roomy] {
+		.frame[data-roomy],
+		.frame[data-spacious] {
 			gap: var(--dd-space-sm);
 			min-block-size: 0;
 			max-inline-size: none;

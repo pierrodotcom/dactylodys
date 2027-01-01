@@ -1,6 +1,7 @@
 import type { ProgressState } from '../engine/progression/types';
 import type { NoticeChannelFactory } from './profile-notices';
-import type { CharDay, Profile, SessionRecord } from './types';
+import { emptyHideout } from './profile';
+import type { CharDay, HideoutState, Profile, SessionRecord } from './types';
 
 /**
  * Pages of the same device for a test: what one posts on a channel of the hub reaches all the
@@ -183,10 +184,49 @@ export function withNothingKeptOpen(profile: Profile): Profile {
 	return withWorldPolicy({ ...profile, keptOpenLessonIds: [] });
 }
 
+/** The places of the hideout in version 24, from the back to the front. */
+const PLACES_OF_VERSION_24 =
+	'ceiling wall pegs window shelf coat-stand chest desk rug corner'.split(' ');
+
+/** What version 24 stored of a hideout: the object of each place of its only room. */
+function placesOf(hideout: HideoutState): Record<string, string> {
+	return Object.fromEntries(
+		hideout.objects.flatMap(({ objectId, roomId, at }) =>
+			roomId === 'tree' && 'spotId' in at ? [[at.spotId, objectId]] : []
+		)
+	);
+}
+
+/** The hideout as the migration brings it from version 24: each object on its place, as it was. */
+export function hideoutOfPlaces(places: Readonly<Record<string, string>>): HideoutState {
+	const known = PLACES_OF_VERSION_24.filter((place) => Object.hasOwn(places, place));
+	const others = Object.keys(places).filter((place) => !known.includes(place));
+	return {
+		ambience: null,
+		objects: [...known, ...others].map((spotId) => ({
+			objectId: places[spotId] ?? '',
+			roomId: 'tree',
+			at: { spotId },
+			flipped: false,
+			size: 'normal'
+		}))
+	};
+}
+
+/** What a profile becomes once migrated from version 24: the objects of the places of one room. */
+export function withPlacesOnly(profile: Profile): Profile {
+	return { ...profile, hideout: hideoutOfPlaces(placesOf(profile.hideout)) };
+}
+
+/** The record version 24 of the app stored: an object by place, in a single room. */
+export function asVersion24(profile: Profile): Record<string, unknown> {
+	return { ...profile, schemaVersion: 24, hideout: placesOf(profile.hideout) };
+}
+
 /** What a profile becomes once migrated from version 23: the lines of its copies are not known. */
 export function withUncountedCopies(profile: Profile): Profile {
 	const copies = profile.journey.copies.map((copy) => ({ ...copy, lineCount: null }));
-	return { ...profile, journey: { ...profile.journey, copies } };
+	return withPlacesOnly({ ...profile, journey: { ...profile.journey, copies } });
 }
 
 /** The record version 23 of the app stored: the same profile without the lines of the copies. */
@@ -196,17 +236,17 @@ export function asVersion23(profile: Profile): Record<string, unknown> {
 		delete stored['lineCount'];
 		return stored;
 	});
-	return { ...profile, schemaVersion: 23, journey: { ...profile.journey, copies } };
+	return { ...asVersion24(profile), schemaVersion: 23, journey: { ...profile.journey, copies } };
 }
 
 /** What a profile becomes once migrated from version 22 or older: the journey is still to come. */
 export function withJourneyToCome(profile: Profile): Profile {
-	return { ...profile, journey: { visits: [], seenIds: [], copies: [] } };
+	return withPlacesOnly({ ...profile, journey: { visits: [], seenIds: [], copies: [] } });
 }
 
 /** The record version 22 of the app stored: the same profile without the journey. */
 export function asVersion22(profile: Profile): Record<string, unknown> {
-	const stored: Record<string, unknown> = { ...profile, schemaVersion: 22 };
+	const stored: Record<string, unknown> = { ...asVersion24(profile), schemaVersion: 22 };
 	delete stored['journey'];
 	return stored;
 }
@@ -331,7 +371,7 @@ export function asVersion14(profile: Profile): Record<string, unknown> {
 
 /** What a profile becomes once migrated from version 12 or older: an empty hideout. */
 export function withEmptyHideout(profile: Profile): Profile {
-	return withNothingKeptOpen({ ...profile, hideout: {} });
+	return withNothingKeptOpen({ ...profile, hideout: emptyHideout() });
 }
 
 /** What a profile becomes once migrated from version 11 or older: the words of the 8-9 year olds. */

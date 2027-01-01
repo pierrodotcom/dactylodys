@@ -1,19 +1,27 @@
 import type { CompanionChoice } from '../engine/rewards/types';
 import { withCompanion, withHideout } from './profile';
-import type { Profile } from './types';
+import type {
+	HideoutAmbience,
+	HideoutState,
+	PlacedAt,
+	PlacedObject,
+	PlacedSize,
+	Profile
+} from './types';
 
 /*
- * Where each object the child won is: worn by the companion, set down in one place of the hideout
- * (ADR-071), or in « Mes objets »; never in two of them. What fits where, and what the companion
- * wears together, are the rules of the hideout and of « Mon compagnon », given by the caller: this
- * module only keeps every object in one spot.
+ * Where each object the child won is: worn by the companion, set down in a room of the hideout, or
+ * in « Mes objets »; never in two of them. What fits where, and what the companion wears together,
+ * are the rules of the hideout and of « Mon compagnon », given by the caller: this module only
+ * keeps every object in one spot. What the rules do not know (an object of a later version, one
+ * not won) is not shown, and is kept as it is.
  */
 
+export type Placement = Pick<PlacedObject, 'roomId' | 'at'>;
+
 export interface BelongingRules {
-	/** The places of the hideout, in order: an object set down twice stays in the first. */
-	readonly places: readonly string[];
-	/** Whether the object may be set down in the place: known, won, and allowed there. */
-	readonly fits: (objectId: string, place: string) => boolean;
+	/** Whether the object may be set down there: known, won, in a known room, on a place for it. */
+	readonly fits: (objectId: string, placement: Placement) => boolean;
 	/**
 	 * The companion's choice once it wears the object, what it wore in the same slot taken off
 	 * (`wearItem` of « Mon compagnon »); `null` when it cannot wear it (a trophy, an object not won).
@@ -21,41 +29,68 @@ export interface BelongingRules {
 	readonly wear: (choice: CompanionChoice, objectId: string) => CompanionChoice | null;
 }
 
-/** What says where the objects are: the hideout, place by place, and what the companion wears. */
+/** What says where the objects are: the hideout, and what the companion wears. */
 export type Belongings = Pick<Profile, 'hideout' | 'companion'>;
 
 /** One thing the child does with an object. */
 export type ObjectMove =
-	/** Sets it down in a place, from wherever it was; what the place held goes to « Mes objets ». */
-	| { readonly kind: 'set-down'; readonly objectId: string; readonly place: string }
+	/** Sets it down, from wherever it was; it keeps its size and the way it looks. */
+	| {
+			readonly kind: 'set-down';
+			readonly objectId: string;
+			readonly roomId: string;
+			readonly at: PlacedAt;
+	  }
+	/** Turns or resizes an object of the hideout, where it is. */
+	| {
+			readonly kind: 'adjust';
+			readonly objectId: string;
+			readonly flipped: boolean;
+			readonly size: PlacedSize;
+	  }
 	/** The companion wears it: it leaves the hideout. */
 	| { readonly kind: 'wear'; readonly objectId: string }
 	/** Back to « Mes objets »: out of the hideout, off the companion. */
 	| { readonly kind: 'put-away'; readonly objectId: string };
 
+export type HideoutChange =
+	| ObjectMove
+	/** Every object of a room goes back to « Mes objets ». */
+	| { readonly kind: 'clear-room'; readonly roomId: string }
+	| { readonly kind: 'ambience'; readonly ambience: HideoutAmbience | null }
+	/** The child takes its last change back: everything where it was before it. */
+	| {
+			readonly kind: 'restore';
+			readonly objects: readonly PlacedObject[];
+			readonly wornItemIds: readonly string[];
+	  };
+
 export type ObjectSpot =
-	| { readonly kind: 'place'; readonly place: string }
+	| { readonly kind: 'placed'; readonly placed: PlacedObject }
 	| { readonly kind: 'worn' }
 	| { readonly kind: 'stored' };
 
 /**
- * The hideout as it is shown: what the profile keeps, once what does not fit its place (unknown,
- * not won, not allowed there) and an object set down twice are left out. The profile is not
- * changed by reading it.
+ * The objects set down as the screens show them, from the back to the front: what does not fit its
+ * place, an object set down twice and a second one on the same marked place are left out (the
+ * first one stays).
  */
 export function readHideout(
-	hideout: Readonly<Record<string, string>>,
-	rules: BelongingRules
-): Readonly<Record<string, string>> {
-	const shown: Record<string, string> = {};
+	hideout: HideoutState,
+	rules: Pick<BelongingRules, 'fits'>
+): readonly PlacedObject[] {
 	const used = new Set<string>();
-	for (const place of rules.places) {
-		const id = Object.hasOwn(hideout, place) ? hideout[place] : undefined;
-		if (id === undefined || used.has(id) || !rules.fits(id, place)) continue;
-		shown[place] = id;
-		used.add(id);
-	}
-	return shown;
+	const taken = new Set<string>();
+	return hideout.objects.filter((placed) => {
+		if (used.has(placed.objectId) || !rules.fits(placed.objectId, placed)) return false;
+		if ('spotId' in placed.at) {
+			const spot = JSON.stringify([placed.roomId, placed.at.spotId]);
+			if (taken.has(spot)) return false;
+			taken.add(spot);
+		}
+		used.add(placed.objectId);
+		return true;
+	});
 }
 
 /**
@@ -63,12 +98,12 @@ export function readHideout(
  * kept before the two were tied) stays in the hideout: the companion does not wear it.
  */
 export function readBelongings(profile: Belongings, rules: BelongingRules): Belongings {
-	const hideout = readHideout(profile.hideout, rules);
-	const setDown = new Set(Object.values(hideout));
+	const objects = readHideout(profile.hideout, rules);
+	const setDown = new Set(objects.map(({ objectId }) => objectId));
 	const { companion } = profile;
 	const worn = companion.wornItemIds.filter((id) => !setDown.has(id));
 	return {
-		hideout,
+		hideout: { ...profile.hideout, objects },
 		companion:
 			worn.length === companion.wornItemIds.length ? companion : { ...companion, wornItemIds: worn }
 	};
@@ -76,51 +111,75 @@ export function readBelongings(profile: Belongings, rules: BelongingRules): Belo
 
 /** Where one object is. */
 export function spotOf(belongings: Belongings, objectId: string): ObjectSpot {
-	for (const [place, id] of Object.entries(belongings.hideout)) {
-		if (id === objectId) return { kind: 'place', place };
-	}
+	const placed = belongings.hideout.objects.find((one) => one.objectId === objectId);
+	if (placed) return { kind: 'placed', placed };
 	return belongings.companion.wornItemIds.includes(objectId)
 		? { kind: 'worn' }
 		: { kind: 'stored' };
 }
 
-function without(
-	hideout: Readonly<Record<string, string>>,
-	objectId: string
-): Record<string, string> {
-	return Object.fromEntries(Object.entries(hideout).filter(([, id]) => id !== objectId));
+function without(objects: readonly PlacedObject[], objectId: string): readonly PlacedObject[] {
+	return objects.filter((one) => one.objectId !== objectId);
 }
 
 function takenOff(choice: CompanionChoice, objectId: string): CompanionChoice {
 	return { ...choice, wornItemIds: choice.wornItemIds.filter((id) => id !== objectId) };
 }
 
-function withBelongings(profile: Profile, belongings: Belongings): Profile {
-	return withCompanion(withHideout(profile, belongings.hideout), belongings.companion);
+function withObjects(
+	profile: Profile,
+	objects: readonly PlacedObject[],
+	companion: CompanionChoice
+): Profile {
+	return withCompanion(withHideout(profile, { ...profile.hideout, objects }), companion);
 }
 
 /**
- * Sets an object down in a place (or moves it there): it leaves the place it was in and the
- * companion; what the place held goes back to « Mes objets ». The same profile when the object
- * does not fit that place.
+ * Sets an object down, or moves it: it leaves where it was and the companion, and is drawn over
+ * the others. The same profile when it does not fit there, or when another object holds the place:
+ * nothing the child set down is ever pushed away.
  */
 export function setDownObject(
 	profile: Profile,
 	objectId: string,
-	place: string,
+	{ roomId, at }: Placement,
 	rules: BelongingRules
 ): Profile {
-	if (!rules.places.includes(place) || !rules.fits(objectId, place)) return profile;
+	if (!rules.fits(objectId, { roomId, at })) return profile;
 	const { hideout, companion } = readBelongings(profile, rules);
-	const others = without(hideout, objectId);
-	delete others[place];
-	const next = Object.fromEntries(
-		rules.places.flatMap((where) => {
-			const id = where === place ? objectId : others[where];
-			return id === undefined ? [] : [[where, id]];
-		})
+	const holds = (one: PlacedObject) =>
+		one.objectId !== objectId &&
+		one.roomId === roomId &&
+		'spotId' in at &&
+		'spotId' in one.at &&
+		one.at.spotId === at.spotId;
+	if (hideout.objects.some(holds)) return profile;
+	const before = hideout.objects.find((one) => one.objectId === objectId);
+	const placed: PlacedObject = {
+		objectId,
+		roomId,
+		at,
+		flipped: before?.flipped ?? false,
+		size: before?.size ?? 'normal'
+	};
+	// What the screens do not show stays kept, but never under the place just taken.
+	const kept = without(profile.hideout.objects, objectId).filter((one) => !holds(one));
+	return withObjects(profile, [...kept, placed], takenOff(companion, objectId));
+}
+
+/** Turns or resizes an object of the hideout; the same profile when it is not in it. */
+export function adjustObject(
+	profile: Profile,
+	objectId: string,
+	look: Pick<PlacedObject, 'flipped' | 'size'>,
+	rules: BelongingRules
+): Profile {
+	const shown = readHideout(profile.hideout, rules).find((one) => one.objectId === objectId);
+	if (!shown) return profile;
+	const objects = profile.hideout.objects.map((one) =>
+		one === shown ? { ...one, flipped: look.flipped, size: look.size } : one
 	);
-	return withBelongings(profile, { hideout: next, companion: takenOff(companion, objectId) });
+	return withHideout(profile, { ...profile.hideout, objects });
 }
 
 /**
@@ -128,28 +187,60 @@ export function setDownObject(
  * slot goes back to « Mes objets ». The same profile when it cannot wear it.
  */
 export function wearObject(profile: Profile, objectId: string, rules: BelongingRules): Profile {
-	const { hideout, companion } = readBelongings(profile, rules);
-	const worn = rules.wear(companion, objectId);
+	const worn = rules.wear(readBelongings(profile, rules).companion, objectId);
 	if (worn === null) return profile;
-	return withBelongings(profile, { hideout: without(hideout, objectId), companion: worn });
+	return withObjects(profile, without(profile.hideout.objects, objectId), worn);
 }
 
 /** Back to « Mes objets »: the object leaves the hideout and the companion; it stays won. */
 export function putAwayObject(profile: Profile, objectId: string, rules: BelongingRules): Profile {
-	const { hideout, companion } = readBelongings(profile, rules);
-	return withBelongings(profile, {
-		hideout: without(hideout, objectId),
-		companion: takenOff(companion, objectId)
-	});
+	const { companion } = readBelongings(profile, rules);
+	return withObjects(
+		profile,
+		without(profile.hideout.objects, objectId),
+		takenOff(companion, objectId)
+	);
 }
 
-export function moveObject(profile: Profile, move: ObjectMove, rules: BelongingRules): Profile {
-	switch (move.kind) {
+/** Every object of a room back to « Mes objets »; the other rooms and the companion do not change. */
+export function clearRoom(profile: Profile, roomId: string, rules: BelongingRules): Profile {
+	const { hideout, companion } = readBelongings(profile, rules);
+	const gone = new Set(
+		hideout.objects.filter((one) => one.roomId === roomId).map(({ objectId }) => objectId)
+	);
+	if (gone.size === 0) return profile;
+	const kept = profile.hideout.objects.filter(({ objectId }) => !gone.has(objectId));
+	return withObjects(profile, kept, companion);
+}
+
+/** Objects and clothes as they were before a change; the name and the colours do not change. */
+function restore(
+	profile: Profile,
+	objects: readonly PlacedObject[],
+	wornItemIds: readonly string[]
+): Profile {
+	return withObjects(profile, objects, { ...profile.companion, wornItemIds });
+}
+
+export function moveObject(
+	profile: Profile,
+	change: HideoutChange,
+	rules: BelongingRules
+): Profile {
+	switch (change.kind) {
 		case 'set-down':
-			return setDownObject(profile, move.objectId, move.place, rules);
+			return setDownObject(profile, change.objectId, change, rules);
+		case 'adjust':
+			return adjustObject(profile, change.objectId, change, rules);
 		case 'wear':
-			return wearObject(profile, move.objectId, rules);
+			return wearObject(profile, change.objectId, rules);
 		case 'put-away':
-			return putAwayObject(profile, move.objectId, rules);
+			return putAwayObject(profile, change.objectId, rules);
+		case 'clear-room':
+			return clearRoom(profile, change.roomId, rules);
+		case 'ambience':
+			return withHideout(profile, { ...profile.hideout, ambience: change.ambience });
+		case 'restore':
+			return restore(profile, change.objects, change.wornItemIds);
 	}
 }

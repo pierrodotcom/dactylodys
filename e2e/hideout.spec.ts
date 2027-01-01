@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 import { voiceKey } from '../src/lib/audio/voice-key';
 import { parseRewardCatalogue, type RewardDefinition } from '../src/lib/engine/rewards';
 import type { StarCount } from '../src/lib/engine/progression/types';
-import type { Profile } from '../src/lib/state/types';
+import type { HideoutState, Profile } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
@@ -31,6 +32,10 @@ const DRAG_START = 24;
 const SUBPIXEL = 1;
 /** Side of a target for a finger (WCAG 2.5.5). */
 const FINGER_TARGET = 44;
+/** Changes between two reminders of the map (`HideoutPanel`). */
+const REMINDER_EVERY = 10;
+/** What the child presses here (rule « Cibles cliquables »). */
+const TOUCH_TARGET = 48;
 
 interface Lesson {
 	id: string;
@@ -49,26 +54,34 @@ const worlds = readJson<{ worlds: { id: string; lessons: Lesson[] }[] }>(
 	'content/fr/progression/azerty-decouverte.json'
 ).worlds;
 const catalogue = parseRewardCatalogue(readJson('content/fr/rewards/azerty-decouverte.json'));
-const rules = readJson<{ places: string[]; decorations: Record<string, string[]> }>(
-	'content/common/hideout.json'
-);
+interface Spot {
+	id: string;
+	label: string;
+	mount: string;
+}
+const rules = readJson<{
+	rooms: { id: string; opens: { kind: string; worldId?: string }; spots: Spot[] }[];
+	decorations: Record<string, string>;
+}>('content/common/hideout.json');
+const TREE = 'tree';
+const KITCHEN = 'kitchen';
+const KITCHEN_WORLD = worlds.find(({ id }) => id === 'fr.world.cuisine');
 const firstWorld = (worlds[0]?.lessons ?? []).filter((lesson) => lesson.tour === undefined);
 
-const PLACE_NAMES: Record<string, string> = {
-	ceiling: message('play_hideout_place_ceiling'),
-	wall: message('play_hideout_place_wall'),
-	pegs: message('play_hideout_place_pegs'),
-	window: message('play_hideout_place_window'),
-	shelf: message('play_hideout_place_shelf'),
-	'coat-stand': message('play_hideout_place_coat_stand'),
-	chest: message('play_hideout_place_chest'),
-	desk: message('play_hideout_place_desk'),
-	rug: message('play_hideout_place_rug'),
-	corner: message('play_hideout_place_corner')
-};
+const gateNumbers = readJson<{ numbers: { value: number; words: string }[] }>(
+	'content/fr/adult/gate-numbers.json'
+).numbers;
 
+/** The name of a marked place, numbered when its room has several alike. */
 function placeName(place: string): string {
-	return PLACE_NAMES[place] ?? place;
+	const spots = rules.rooms.find((room) => room.spots.some(({ id }) => id === place))?.spots ?? [];
+	const spot = spots.find(({ id }) => id === place);
+	if (!spot) return place;
+	const name = message(`play_hideout_place_${spot.label.replaceAll('-', '_')}`);
+	const alike = spots.filter(({ label }) => label === spot.label);
+	return alike.length > 1
+		? message('play_hideout_place_number', { place: name, number: alike.indexOf(spot) + 1 })
+		: name;
 }
 
 function itemOf(lessonId: string): RewardDefinition {
@@ -85,26 +98,34 @@ function itemOf(lessonId: string): RewardDefinition {
 /** What the first world gives, in the order of the catalogue. */
 const FIRST_WORLD_ITEMS = firstWorld.map((lesson) => itemOf(lesson.id));
 
-/** The places of an object, in the order of the cabin. */
-function placesOf(reward: RewardDefinition): string[] {
-	const fits = rules.decorations[reward.artId] ?? [];
-	return rules.places.filter((place) => fits.includes(place));
+/** The marked places of an object in a room, in the order of the room. */
+function placesOf(reward: RewardDefinition, roomId = TREE): string[] {
+	const spots = rules.rooms.find(({ id }) => id === roomId)?.spots ?? [];
+	return spots.filter(({ mount }) => mount === rules.decorations[reward.artId]).map(({ id }) => id);
 }
 
-/** An object of the first world that fits at least two places, the first of them `place`. */
-function firstFitting(place: string): RewardDefinition {
-	const reward = FIRST_WORLD_ITEMS.find((candidate) => {
-		const fits = placesOf(candidate);
-		return fits[0] === place && fits.length > 1;
-	});
-	if (!reward) throw new Error(`Nothing of the first world goes first on ${place}`);
-	return reward;
-}
-
-const NECKLACE = firstFitting('wall');
+/** The first object of the first world: it hangs, and the companion can wear it. */
+const NECKLACE = FIRST_WORLD_ITEMS[0] as RewardDefinition;
 const NECKLACE_PLACES = placesOf(NECKLACE);
 const NECKLACE_FIRST = NECKLACE_PLACES[0] ?? '';
 const NECKLACE_SECOND = NECKLACE_PLACES[1] ?? '';
+/** One that stands: on the furniture or on the floor. */
+const CROWN = catalogue.rewards.find(({ artId }) => artId === 'crown') as RewardDefinition;
+
+/** An object on a marked place of the first room, as the profile keeps it. */
+function kept(place: string, reward: RewardDefinition) {
+	return {
+		objectId: reward.id,
+		roomId: TREE,
+		at: { spotId: place },
+		flipped: false,
+		size: 'normal' as const
+	};
+}
+
+function cabin(...objects: HideoutState['objects']): HideoutState {
+	return { ambience: null, objects };
+}
 
 function inSentence(title: string): string {
 	return title.charAt(0).toLocaleLowerCase('fr') + title.slice(1);
@@ -133,12 +154,25 @@ function target(page: Page, place: string): Locator {
 	return page.locator(`button[data-hideout-target="${place}"]`);
 }
 
-function sceneObject(page: Page, place: string): Locator {
-	return page.locator(`[data-hideout-scene] [data-place-object="${place}"]`);
+/** Every object drawn in the room shown. */
+function drawnObjects(page: Page): Locator {
+	return page.locator('[data-hideout-scene] [data-placed-object]');
 }
 
-function drawnAt(page: Page, place: string, reward: RewardDefinition): Locator {
-	return sceneObject(page, place).locator(`[data-decoration="${reward.artId}"]`);
+/** The object is drawn in the room, and its button says it is on that place. */
+async function expectDrawnAt(page: Page, place: string, reward: RewardDefinition) {
+	await expect(
+		page.locator(`[data-placed-object="${reward.id}"] [data-decoration="${reward.artId}"]`)
+	).toHaveCount(1);
+	await expect(placed(page, reward)).toHaveAttribute('data-place', place);
+}
+
+function room(page: Page, id: string): Locator {
+	return page.locator(`button[data-hideout-room="${id}"]`);
+}
+
+function tool(page: Page, name: string): Locator {
+	return page.locator('[data-hideout-tools]').getByRole('button', { name, exact: true });
 }
 
 /** The companion of the cabin, wearing the object. */
@@ -165,9 +199,32 @@ function firstWorldDone(name: string): Profile {
 	});
 }
 
-async function reachMapAs(page: Page, profile: Profile) {
+/** A child who has passed every lesson: every room is open to it, the journey too. */
+function everythingDone(name: string): Profile {
+	return advancedProfile({
+		name,
+		passed: Object.fromEntries(
+			worlds.flatMap(({ lessons }) => lessons.map(({ id }) => [id, PASSED_STARS]))
+		)
+	});
+}
+
+/** The first world passed, and one lesson of the kitchen played: two rooms. */
+function kitchenOpen(name: string): Profile {
+	const lessons = [...firstWorld, ...(KITCHEN_WORLD?.lessons.slice(0, 1) ?? [])];
+	return advancedProfile({
+		name,
+		passed: Object.fromEntries(lessons.map(({ id }) => [id, PASSED_STARS]))
+	});
+}
+
+async function reachMapAs(
+	page: Page,
+	profile: Profile,
+	format: Parameters<typeof installProfile>[2] = 'current'
+) {
 	await openPage(page, PLAY_URL);
-	await installProfile(page, profile);
+	await installProfile(page, profile, format);
 	await reloadPage(page);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
@@ -178,13 +235,23 @@ async function openHideout(page: Page) {
 	await expect(heading(page, message('play_hideout_title'))).toBeVisible();
 }
 
-async function focusByTab(page: Page, element: Locator) {
+async function focusByTab(page: Page, element: Locator, key: 'Tab' | 'Shift+Tab' = 'Tab') {
 	await expect(element).toBeVisible();
 	for (let press = 0; press < PRESS_BUDGET; press++) {
 		if (await element.evaluate((node) => node === document.activeElement)) return;
-		await page.keyboard.press('Tab');
+		await page.keyboard.press(key);
 	}
 	throw new Error('The element cannot be reached with the Tab key');
+}
+
+/** The adult space asks for a number written in words. */
+async function passGate(page: Page) {
+	const words = (await page.locator('[data-gate-words]').textContent())?.trim();
+	const asked = gateNumbers.find((entry) => entry.words === words);
+	if (!asked) throw new Error(`unknown gate number: ${words}`);
+	await page.getByLabel(message('adult_gate_answer_label')).fill(String(asked.value));
+	await button(page, message('adult_gate_enter')).click();
+	await expect(page.locator('[data-adult-home]')).toBeVisible();
 }
 
 async function centreOf(element: Locator): Promise<Point> {
@@ -247,11 +314,11 @@ test.describe('the hideout', () => {
 		const child = firstWorldDone('Nour');
 		await reachMapAs(page, child);
 		await openHideout(page);
-		await expect(page.locator('[data-place-object]')).toHaveCount(0);
+		await expect(drawnObjects(page)).toHaveCount(0);
 		await expect(status(page)).toHaveText(message('play_hideout_hint'));
 
 		await drag(page, tile(page, NECKLACE), onto(target(page, NECKLACE_FIRST)));
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
 		await expect(tile(page, NECKLACE)).toHaveCount(0);
 		await expect(status(page)).toHaveText(put(NECKLACE_FIRST, NECKLACE));
 		await expect(placed(page, NECKLACE)).toHaveAccessibleName(
@@ -260,45 +327,51 @@ test.describe('the hideout', () => {
 				item: inSentence(NECKLACE.title)
 			})
 		);
-		await expect.poll(() => storedHideout(page, child)).toEqual({ [NECKLACE_FIRST]: NECKLACE.id });
+		await expect
+			.poll(() => storedHideout(page, child))
+			.toEqual(cabin(kept(NECKLACE_FIRST, NECKLACE)));
 
 		// From one place to another: the first one is free again.
 		await drag(page, placed(page, NECKLACE), onto(target(page, NECKLACE_SECOND)));
-		await expect(drawnAt(page, NECKLACE_SECOND, NECKLACE)).toHaveCount(1);
-		await expect(sceneObject(page, NECKLACE_FIRST)).toHaveCount(0);
+		await expectDrawnAt(page, NECKLACE_SECOND, NECKLACE);
+		await expect(drawnObjects(page)).toHaveCount(1);
 		await expect(status(page)).toHaveText(put(NECKLACE_SECOND, NECKLACE));
-		await expect.poll(() => storedHideout(page, child)).toEqual({ [NECKLACE_SECOND]: NECKLACE.id });
+		await expect
+			.poll(() => storedHideout(page, child))
+			.toEqual(cabin(kept(NECKLACE_SECOND, NECKLACE)));
 
 		// Back to « Mes objets ».
 		await drag(page, placed(page, NECKLACE), storageOf(page));
-		await expect(page.locator('[data-place-object]')).toHaveCount(0);
+		await expect(drawnObjects(page)).toHaveCount(0);
 		await expect(tile(page, NECKLACE)).toBeVisible();
 		await expect(status(page)).toHaveText(
 			message('play_hideout_done_store', { item: inSentence(NECKLACE.title) })
 		);
-		await expect.poll(() => storedHideout(page, child)).toEqual({});
+		await expect.poll(() => storedHideout(page, child)).toEqual(cabin());
 
 		await drag(page, tile(page, NECKLACE), onto(target(page, NECKLACE_FIRST)));
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
-		await expect.poll(() => storedHideout(page, child)).toEqual({ [NECKLACE_FIRST]: NECKLACE.id });
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
+		await expect
+			.poll(() => storedHideout(page, child))
+			.toEqual(cabin(kept(NECKLACE_FIRST, NECKLACE)));
 		// The last player comes back on the map at once.
 		await reloadPage(page);
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 		await openHideout(page);
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
 	});
 
 	test('dresses the companion with an object dropped on it, out of the cabin', async ({ page }) => {
 		test.slow();
-		const child = { ...firstWorldDone('Sami'), hideout: { [NECKLACE_FIRST]: NECKLACE.id } };
+		const child = { ...firstWorldDone('Sami'), hideout: cabin(kept(NECKLACE_FIRST, NECKLACE)) };
 		await reachMapAs(page, child);
 		await openHideout(page);
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
 		await expect(dinoWearing(page, NECKLACE)).toHaveCount(0);
 
 		await drag(page, placed(page, NECKLACE), onto(target(page, 'companion')));
 		await expect(dinoWearing(page, NECKLACE)).toHaveCount(1);
-		await expect(page.locator('[data-place-object]')).toHaveCount(0);
+		await expect(drawnObjects(page)).toHaveCount(0);
 		await expect(status(page)).toHaveText(
 			message('play_hideout_done_wear', { item: inSentence(NECKLACE.title) })
 		);
@@ -307,53 +380,50 @@ test.describe('the hideout', () => {
 		await expect(tile(page, NECKLACE)).toHaveAccessibleName(
 			message('play_hideout_object_worn', { item: NECKLACE.title })
 		);
-		await expect.poll(() => storedHideout(page, child)).toEqual({});
+		await expect.poll(() => storedHideout(page, child)).toEqual(cabin());
 		await expect.poll(() => storedWorn(page, child)).toEqual([NECKLACE.id]);
 
 		// Set down again, the companion no longer wears it.
 		await drag(page, tile(page, NECKLACE), onto(target(page, NECKLACE_SECOND)));
-		await expect(drawnAt(page, NECKLACE_SECOND, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, NECKLACE_SECOND, NECKLACE);
 		await expect(dinoWearing(page, NECKLACE)).toHaveCount(0);
 		await expect.poll(() => storedWorn(page, child)).toEqual([]);
 	});
 
-	test('puts an object back where it was when it is let go away from its places', async ({
-		page
-	}) => {
-		const child = { ...firstWorldDone('Lina'), hideout: { [NECKLACE_FIRST]: NECKLACE.id } };
+	test('puts an object back where it was when it is let go out of the cabin', async ({ page }) => {
+		const child = { ...firstWorldDone('Lina'), hideout: cabin(kept(NECKLACE_FIRST, NECKLACE)) };
 		const other = FIRST_WORLD_ITEMS.find((reward) => reward !== NECKLACE);
 		if (!other) throw new Error('No other object to drag');
 		await reachMapAs(page, child);
 		await openHideout(page);
 
-		// Let go on the title of the screen, then on the beams of the roof: nothing changes.
+		// Let go on the title of the screen: nothing changes.
 		await drag(page, tile(page, other), onto(heading(page, message('play_hideout_title'))));
 		await expect(tile(page, other)).toHaveAttribute('aria-pressed', 'false');
-		await drag(page, tile(page, other), inScene(page, { x: 3, y: 4 }));
-		await drag(page, placed(page, NECKLACE), inScene(page, { x: 3, y: 4 }));
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
-		await expect(page.locator('[data-place-object]')).toHaveCount(1);
+		await drag(page, placed(page, NECKLACE), onto(heading(page, message('play_hideout_title'))));
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
+		await expect(drawnObjects(page)).toHaveCount(1);
 		await expect(tile(page, other)).toBeVisible();
 		await expect(status(page)).toHaveText(message('play_hideout_hint'));
 		await expect(page.getByRole('alert')).toHaveCount(0);
 		await expect(page.locator('[data-hideout-target]')).toHaveCount(0);
-		await expect.poll(() => storedHideout(page, child)).toEqual({ [NECKLACE_FIRST]: NECKLACE.id });
+		await expect
+			.poll(() => storedHideout(page, child))
+			.toEqual(cabin(kept(NECKLACE_FIRST, NECKLACE)));
 	});
 
-	test('sets down, moves, dresses and puts away with the keyboard only', async ({ page }) => {
+	test('does everything with the keyboard only', async ({ page }) => {
 		test.slow();
-		const child = firstWorldDone('Malo');
+		const child = kitchenOpen('Malo');
 		await reachMapAs(page, child);
 		await openHideout(page);
 
 		// The first object of « Mes objets » is reached by Tab; Enter takes it.
-		const first = FIRST_WORLD_ITEMS[0] as RewardDefinition;
-		await focusByTab(page, tile(page, first));
+		await focusByTab(page, tile(page, NECKLACE));
 		await page.keyboard.press('ArrowRight');
 		await expect(tile(page, FIRST_WORLD_ITEMS[1] as RewardDefinition)).toBeFocused();
 		await page.keyboard.press('Home');
-		await expect(tile(page, first)).toBeFocused();
-		expect(first).toBe(NECKLACE);
+		await expect(tile(page, NECKLACE)).toBeFocused();
 		await page.keyboard.press('Enter');
 		await expect(tile(page, NECKLACE)).toHaveAttribute('aria-pressed', 'true');
 		await expect(status(page)).toHaveText(
@@ -372,39 +442,83 @@ test.describe('the hideout', () => {
 		await expect(target(page, 'companion')).toHaveAccessibleName(message('play_hideout_companion'));
 		await page.keyboard.press('Home');
 		await page.keyboard.press('Enter');
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
 		await expect(status(page)).toHaveText(put(NECKLACE_FIRST, NECKLACE));
 		// The focus follows the object, now in the cabin.
 		await expect(placed(page, NECKLACE)).toBeFocused();
 
-		// Escape puts the object taken back, and stays in the cabin.
+		// Enter on an object of the cabin shows what can be done with it; Escape closes that first.
 		await page.keyboard.press('Enter');
-		await expect(target(page, NECKLACE_SECOND)).toBeFocused();
+		await expect(status(page)).toHaveText(message('play_hideout_selected'));
+		await expect(page.locator('[data-hideout-tools]')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-hideout-tools]')).toHaveCount(0);
+		await expect(placed(page, NECKLACE)).toBeFocused();
+		await expect(heading(page, message('play_hideout_title'))).toBeVisible();
+
+		// « Déplacer »: taken, then put back by Escape, then set down on its second place.
+		const move = async () => {
+			await page.keyboard.press('Enter');
+			await focusByTab(page, tool(page, message('play_hideout_tool_move')));
+			await page.keyboard.press('Enter');
+			await expect(target(page, NECKLACE_SECOND)).toBeFocused();
+		};
+		await move();
 		await page.keyboard.press('Escape');
 		await expect(placed(page, NECKLACE)).toBeFocused();
 		await expect(page.locator('[data-hideout-target]')).toHaveCount(0);
-		await expect(heading(page, message('play_hideout_title'))).toBeVisible();
-
-		// Moved to its second place.
+		await move();
 		await page.keyboard.press('Enter');
-		await expect(target(page, NECKLACE_SECOND)).toBeFocused();
-		await page.keyboard.press('Enter');
-		await expect(drawnAt(page, NECKLACE_SECOND, NECKLACE)).toHaveCount(1);
-		await expect(sceneObject(page, NECKLACE_FIRST)).toHaveCount(0);
+		await expectDrawnAt(page, NECKLACE_SECOND, NECKLACE);
 		await expect(placed(page, NECKLACE)).toBeFocused();
 
-		// Onto the companion: the last button lit.
+		// Turned, enlarged and moved by steps, the tools staying open.
 		await page.keyboard.press('Enter');
-		await page.keyboard.press('End');
-		await expect(target(page, 'companion')).toBeFocused();
+		for (const [name, done] of [
+			['play_hideout_tool_flip', 'play_hideout_done_flip'],
+			['play_hideout_tool_larger', 'play_hideout_done_larger']
+		] as const) {
+			await focusByTab(page, tool(page, message(name)));
+			await page.keyboard.press('Enter');
+			await expect(status(page)).toHaveText(message(done, { item: inSentence(NECKLACE.title) }));
+		}
+		await focusByTab(page, tool(page, message('play_hideout_nudge_right')));
+		await page.keyboard.press('Enter');
+		await expect(status(page)).toHaveText(
+			message('play_hideout_moved_right', { item: NECKLACE.title })
+		);
+		await expect
+			.poll(async () => ((await storedHideout(page, child)) as HideoutState).objects)
+			.toEqual([
+				{
+					objectId: NECKLACE.id,
+					roomId: TREE,
+					at: { x: expect.any(Number), y: expect.any(Number) },
+					flipped: true,
+					size: 'large'
+				}
+			]);
+
+		// To the kitchen with the object in hand.
+		await focusByTab(page, tool(page, message('play_hideout_tool_move')), 'Shift+Tab');
+		await page.keyboard.press('Enter');
+		await focusByTab(page, room(page, KITCHEN), 'Shift+Tab');
+		await page.keyboard.press('Enter');
+		await expect(room(page, KITCHEN)).toHaveAttribute('aria-current', 'true');
+		const inKitchen = placesOf(NECKLACE, KITCHEN)[0] ?? '';
+		await focusByTab(page, target(page, inKitchen));
+		await page.keyboard.press('Enter');
+		await expectDrawnAt(page, inKitchen, NECKLACE);
+
+		// Onto the companion, then off it.
+		await page.keyboard.press('Enter');
+		await focusByTab(page, tool(page, message('play_hideout_tool_wear')));
 		await page.keyboard.press('Enter');
 		await expect(dinoWearing(page, NECKLACE)).toHaveCount(1);
-		await expect(page.locator('[data-place-object]')).toHaveCount(0);
+		await expect(drawnObjects(page)).toHaveCount(0);
 		await expect(tile(page, NECKLACE)).toBeFocused();
-
-		// « Ranger » takes it off.
 		await page.keyboard.press('Enter');
-		await focusByTab(page, button(page, message('play_hideout_put_away')));
+		await focusByTab(page, button(page, message('play_hideout_tool_store')));
 		await page.keyboard.press('Enter');
 		await expect(dinoWearing(page, NECKLACE)).toHaveCount(0);
 		await expect(status(page)).toHaveText(
@@ -413,59 +527,71 @@ test.describe('the hideout', () => {
 		await expect(tile(page, NECKLACE)).toBeFocused();
 		await expect.poll(() => storedWorn(page, child)).toEqual([]);
 
+		// « Poser où il y a de la place » asks for no aim at all.
+		await page.keyboard.press('Enter');
+		await focusByTab(page, button(page, message('play_hideout_anywhere')));
+		await page.keyboard.press('Enter');
+		await expectDrawnAt(page, inKitchen, NECKLACE);
+
+		// « Ranger la pièce », then « Annuler ».
+		await focusByTab(page, button(page, message('play_hideout_clear')));
+		await page.keyboard.press('Enter');
+		await expect(drawnObjects(page)).toHaveCount(0);
+		await focusByTab(page, button(page, message('play_hideout_undo')), 'Shift+Tab');
+		await page.keyboard.press('Enter');
+		await expectDrawnAt(page, inKitchen, NECKLACE);
+
 		// Nothing held, Escape leaves the cabin.
 		await page.keyboard.press('Escape');
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 	});
 
-	test('sets down, replaces and puts away with clicks, without dragging', async ({ page }) => {
+	test('sets down anywhere and puts away with clicks, without dragging', async ({ page }) => {
 		test.slow();
-		const shared = NECKLACE_SECOND;
-		const other = FIRST_WORLD_ITEMS.find(
-			(reward) => reward !== NECKLACE && placesOf(reward).includes(shared)
-		);
-		if (!other) throw new Error(`Nothing else fits ${shared}`);
-		const child = firstWorldDone('Eli');
+		const child = everythingDone('Eli');
 		await reachMapAs(page, child);
 		await openHideout(page);
 
 		await tile(page, NECKLACE).click();
 		await expect(tile(page, NECKLACE)).toHaveAttribute('aria-pressed', 'true');
-		await target(page, shared).click();
-		await expect(drawnAt(page, shared, NECKLACE)).toHaveCount(1);
+		await target(page, NECKLACE_SECOND).click();
+		await expectDrawnAt(page, NECKLACE_SECOND, NECKLACE);
 
-		// A click beside the objects and the places puts the object taken back.
-		await placed(page, NECKLACE).click();
-		await expect(placed(page, NECKLACE)).toHaveAttribute('aria-pressed', 'true');
+		// A place taken is not offered: nothing set down is ever pushed away.
+		await tile(page, CROWN).click();
+		await expect(target(page, NECKLACE_SECOND)).toHaveCount(0);
+		// A click on the floor, beside every place: it lands there.
+		const floor = await inScene(page, { x: 24, y: 94 })();
+		await page.mouse.click(floor.x, floor.y);
+		await expectDrawnAt(page, 'free', CROWN);
+		await expect(status(page)).toHaveText(
+			message('play_hideout_done_put_here', { item: inSentence(CROWN.title) })
+		);
+
+		// Taken again, a click out of the cabin puts it back.
+		await placed(page, CROWN).click();
+		await tool(page, message('play_hideout_tool_move')).click();
 		await heading(page, message('play_hideout_title')).click();
 		await expect(page.locator('[data-hideout-target]')).toHaveCount(0);
-		await expect(drawnAt(page, shared, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, 'free', CROWN);
 
-		// An object set down on a place taken: the one that was there goes back to « Mes objets ».
-		await tile(page, other).click();
-		await expect(target(page, shared)).toHaveAccessibleName(
-			message('play_hideout_place_with', {
-				place: placeName(shared),
-				item: inSentence(NECKLACE.title)
-			})
-		);
-		await target(page, shared).click();
-		await expect(drawnAt(page, shared, other)).toHaveCount(1);
-		await expect(tile(page, NECKLACE)).toBeVisible();
-		await expect(status(page)).toHaveText(
-			`${put(shared, other)} ${message('play_hideout_returned', { item: inSentence(NECKLACE.title) })}`
-		);
+		await placed(page, CROWN).click();
+		await tool(page, message('play_hideout_tool_store')).click();
+		await expect(drawnObjects(page)).toHaveCount(1);
+		await expect(tile(page, CROWN)).toBeVisible();
 
-		await placed(page, other).click();
-		await button(page, message('play_hideout_put_away')).click();
-		await expect(page.locator('[data-place-object]')).toHaveCount(0);
-		await expect(tile(page, other)).toBeVisible();
-
-		await tile(page, NECKLACE).click();
-		await target(page, 'companion').click();
+		await placed(page, NECKLACE).click();
+		await tool(page, message('play_hideout_tool_wear')).click();
 		await expect(dinoWearing(page, NECKLACE)).toHaveCount(1);
-		await expect.poll(() => storedHideout(page, child)).toEqual({});
+		await expect.poll(() => storedHideout(page, child)).toEqual(cabin());
 		await expect.poll(() => storedWorn(page, child)).toEqual([NECKLACE.id]);
+
+		// « Annuler », one change at a time, back to the crown on the floor.
+		await button(page, message('play_hideout_undo')).click();
+		await expect(dinoWearing(page, NECKLACE)).toHaveCount(0);
+		await button(page, message('play_hideout_undo')).click();
+		await expect(drawnObjects(page)).toHaveCount(2);
+		await expect(status(page)).toHaveText(message('play_hideout_undone'));
 	});
 
 	test(
@@ -475,12 +601,12 @@ test.describe('the hideout', () => {
 			const before = firstWorldDone('Tom');
 			const child = {
 				...before,
-				hideout: { [NECKLACE_FIRST]: NECKLACE.id },
+				hideout: cabin(kept(NECKLACE_FIRST, NECKLACE)),
 				companion: { ...before.companion, wornItemIds: [NECKLACE.id] }
 			};
 			await reachMapAs(page, child);
 			await openHideout(page);
-			await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
+			await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
 			await expect(dinoWearing(page, NECKLACE)).toHaveCount(0);
 			await expect(tile(page, NECKLACE)).toHaveCount(0);
 		}
@@ -493,7 +619,7 @@ test.describe('the hideout', () => {
 			await reachMapAs(page, advancedProfile({ name: 'Iris', passed: {} }));
 			await openHideout(page);
 			await expect(status(page)).toHaveText(message('play_hideout_welcome'));
-			await expect(page.locator('[data-place-object]')).toHaveCount(0);
+			await expect(drawnObjects(page)).toHaveCount(0);
 			await expect(page.locator('[data-hideout-storage]')).toHaveCount(0);
 			await expect(
 				page.locator('[data-silhouette], [data-owned="false"], [data-locked]')
@@ -531,6 +657,218 @@ test.describe('the hideout', () => {
 		await throughStory(page, heading(page, lesson.title));
 		await expect(button(page, message('play_companion_open'))).toBeVisible();
 		await expect(button(page, message('play_hideout_open'))).toHaveCount(0);
+	});
+});
+
+test.describe('the rooms of the hideout', () => {
+	test(
+		'opens a room by what was played, and shows nothing of the others',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await reachMapAs(page, firstWorldDone('Ana'));
+			await openHideout(page);
+			await expect(page.locator('[data-hideout-rooms]')).toHaveCount(0);
+
+			await reachMapAs(page, kitchenOpen('Bilal'));
+			await openHideout(page);
+			await expect(page.locator('[data-hideout-room]')).toHaveCount(2);
+		}
+	);
+
+	test(
+		'opens every room to a child who has been everywhere, each drawn and named',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await reachMapAs(page, everythingDone('Cléo'));
+			await openHideout(page);
+			await expect(page.locator('[data-hideout-room]')).toHaveCount(rules.rooms.length);
+			for (const { id, spots } of rules.rooms) {
+				await room(page, id).click();
+				await expect(page.locator(`[data-hideout-scene] [data-room="${id}"]`)).toBeVisible();
+				await tile(page, CROWN).click();
+				await expect(page.locator('[data-hideout-target]')).toHaveCount(
+					spots.filter(({ mount }) => mount === 'stand').length + (CROWN.kind === 'item' ? 1 : 0)
+				);
+				await page.keyboard.press('Escape');
+				const box = await room(page, id).boundingBox();
+				expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(TOUCH_TARGET);
+				expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(TOUCH_TARGET);
+			}
+		}
+	);
+
+	test(
+		'carries an object dropped on the name of a room into it',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			const child = kitchenOpen('Dina');
+			await reachMapAs(page, child);
+			await openHideout(page);
+			await drag(page, tile(page, NECKLACE), onto(room(page, KITCHEN)));
+			await expect(room(page, KITCHEN)).toHaveAttribute('aria-current', 'true');
+			await expectDrawnAt(page, placesOf(NECKLACE, KITCHEN)[0] ?? '', NECKLACE);
+			await room(page, TREE).click();
+			await expect(drawnObjects(page)).toHaveCount(0);
+		}
+	);
+
+	test(
+		'keeps the mood chosen, and gives it back when it is pressed again',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			const child = firstWorldDone('Élio');
+			await reachMapAs(page, child);
+			await openHideout(page);
+			const scene = page.locator('[data-hideout-scene] [data-room]');
+			for (const ambience of ['day', 'evening', 'party']) {
+				const mood = page.locator(`[data-hideout-ambience="${ambience}"]`);
+				await mood.click();
+				await expect(mood).toHaveAttribute('aria-pressed', 'true');
+				await expect(scene).toHaveAttribute('data-ambience', ambience);
+			}
+			await expect
+				.poll(async () => ((await storedHideout(page, child)) as HideoutState).ambience)
+				.toBe('party');
+			await page.locator('[data-hideout-ambience="party"]').click();
+			await expect(scene).not.toHaveAttribute('data-ambience', /./);
+		}
+	);
+
+	test(
+		'says now and then that the map is there, and never more',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await reachMapAs(page, {
+				...firstWorldDone('Éva'),
+				hideout: cabin(kept(NECKLACE_FIRST, NECKLACE))
+			});
+			await openHideout(page);
+			await placed(page, NECKLACE).click();
+			const reminder = message('play_hideout_map_reminder');
+			for (let change = 1; change <= REMINDER_EVERY + 1; change++) {
+				await tool(page, message('play_hideout_tool_flip')).click();
+				if (change === REMINDER_EVERY) await expect(status(page)).toContainText(reminder);
+				else await expect(status(page)).not.toContainText(reminder);
+			}
+		}
+	);
+
+	test('sorts « Mes objets » by family', CHROMIUM_ONLY, async ({ page }) => {
+		await reachMapAs(page, {
+			...everythingDone('Fanny'),
+			earnedRewardIds: catalogue.rewards.map(({ id }) => id)
+		});
+		await openHideout(page);
+		const all = await page.locator('[data-hideout-tile]').count();
+		await page.locator('[data-hideout-family="keys"]').click();
+		await expect(page.locator('[data-hideout-storage] h2')).toHaveText(
+			message('play_hideout_family_keys')
+		);
+		expect(await page.locator('[data-hideout-tile]').count()).toBeLessThan(all);
+		await page.locator('[data-hideout-family="all"]').click();
+		await expect(page.locator('[data-hideout-tile]')).toHaveCount(all);
+	});
+
+	test(
+		'answers a touch and sends the companion to the object, never in calm motion',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			const child = {
+				...firstWorldDone('Gaël'),
+				hideout: cabin(kept(NECKLACE_SECOND, NECKLACE))
+			};
+			await reachMapAs(page, child);
+			await openHideout(page);
+			const companion = page.locator('[data-companion-at]');
+			const before = await companion.getAttribute('data-companion-at');
+			await placed(page, NECKLACE).click();
+			await expect(page.locator('[data-reaction]')).toHaveCount(1);
+			await expect(companion).not.toHaveAttribute('data-companion-at', before ?? '');
+
+			await reachMapAs(page, {
+				...child,
+				name: 'Hugo',
+				id: 'p-calm',
+				settings: { ...child.settings, motion: 'reduced' }
+			});
+			await openHideout(page);
+			await placed(page, NECKLACE).click();
+			await expect(page.locator('[data-hideout-tools]')).toBeVisible();
+			await expect(page.locator('[data-reaction]')).toHaveCount(0);
+			await expect(companion).toHaveAttribute('data-companion-at', before ?? '');
+		}
+	);
+});
+
+test.describe('a cabin furnished before there were rooms', () => {
+	/** One object on each place of version 24: all ten of them. */
+	const FULL = (rules.rooms[0]?.spots ?? []).reduce<HideoutState['objects'][number][]>(
+		(objects, spot) => {
+			const reward = catalogue.rewards.find(
+				(one) =>
+					rules.decorations[one.artId] === spot.mount &&
+					one.condition.kind === 'lesson-passed' &&
+					!objects.some(({ objectId }) => objectId === one.id)
+			);
+			return reward ? [...objects, kept(spot.id, reward)] : objects;
+		},
+		[]
+	);
+
+	async function expectFull(page: Page) {
+		await expect(drawnObjects(page)).toHaveCount(FULL.length);
+		for (const { objectId, at } of FULL) {
+			await expect(page.locator(`button[data-hideout-object="${objectId}"]`)).toHaveAttribute(
+				'data-place',
+				'spotId' in at ? at.spotId : ''
+			);
+		}
+	}
+
+	test('keeps every object where it was, after a reload and through a backup file', async ({
+		page,
+		browser
+	}) => {
+		test.slow();
+		expect(FULL).toHaveLength(10);
+		const child = { ...everythingDone('Inès'), hideout: cabin(...FULL) };
+		await reachMapAs(page, child, 'version-24');
+		expect((await storedRecord(page, child))?.['schemaVersion']).toBe(24);
+		await openHideout(page);
+		await expectFull(page);
+
+		// A first change writes the profile in its new format: the nine others do not move.
+		await page.locator('[data-hideout-ambience="day"]').click();
+		await expect.poll(() => storedHideout(page, child)).toEqual({ ambience: 'day', objects: FULL });
+		await reloadPage(page);
+		await expect(heading(page, message('play_map_title'))).toBeVisible();
+		await openHideout(page);
+		await expectFull(page);
+
+		await openPage(page, '/adulte');
+		await passGate(page);
+		const downloading = page.waitForEvent('download');
+		await page.locator('[data-backup-all]').click();
+		const file = await (await downloading).path();
+
+		const elsewhere = await (await browser.newContext()).newPage();
+		await openPage(elsewhere, '/adulte');
+		await passGate(elsewhere);
+		await elsewhere.locator('[data-backup-load] input[type="file"]').setInputFiles({
+			name: 'sauvegarde.json',
+			mimeType: 'application/json',
+			buffer: readFileSync(file)
+		});
+		await expect(elsewhere.locator('[data-import-result]')).toHaveAttribute(
+			'data-import-result',
+			'ok'
+		);
+		await openPage(elsewhere, PLAY_URL);
+		await elsewhere.getByRole('button', { name: child.name }).click();
+		await expect(heading(elsewhere, message('play_map_title'))).toBeVisible();
+		await openHideout(elsewhere);
+		await expectFull(elsewhere);
+		await elsewhere.context().close();
 	});
 });
 
@@ -610,9 +948,11 @@ test.describe('the hideout under a finger', () => {
 			});
 		}
 		await touch('touchEnd');
-		await expect(drawnAt(page, NECKLACE_FIRST, NECKLACE)).toHaveCount(1);
+		await expectDrawnAt(page, NECKLACE_FIRST, NECKLACE);
 		await expect(status(page)).toHaveText(put(NECKLACE_FIRST, NECKLACE));
-		await expect.poll(() => storedHideout(page, child)).toEqual({ [NECKLACE_FIRST]: NECKLACE.id });
+		await expect
+			.poll(() => storedHideout(page, child))
+			.toEqual(cabin(kept(NECKLACE_FIRST, NECKLACE)));
 	});
 });
 
@@ -675,12 +1015,25 @@ test.describe('the hideout, light and dark themes', () => {
 	test('has no axe violation in a furnished cabin, and with an object taken', async ({ page }) => {
 		await reachMapAs(page, {
 			...firstWorldDone('Basile'),
-			hideout: { [NECKLACE_FIRST]: NECKLACE.id }
+			hideout: cabin(kept(NECKLACE_FIRST, NECKLACE))
 		});
 		await openHideout(page);
 		await expectNoAxeViolation(page);
 		await placed(page, NECKLACE).click();
+		await expect(page.locator('[data-hideout-tools]')).toBeVisible();
+		await expectNoAxeViolation(page);
+		await tool(page, message('play_hideout_tool_move')).click();
 		await expect(target(page, NECKLACE_SECOND)).toBeFocused();
 		await expectNoAxeViolation(page);
 	});
+
+	test(
+		'has no axe violation with every room open and everything won',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await reachMapAs(page, everythingDone('Jules'));
+			await openHideout(page);
+			await expectNoAxeViolation(page);
+		}
+	);
 });
