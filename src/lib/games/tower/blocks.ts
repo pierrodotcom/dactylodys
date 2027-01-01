@@ -7,6 +7,13 @@ export const GROUND_Y = 204;
 /** Horizontal centre of the tower. */
 export const TOWER_X = 360;
 
+/**
+ * The finished tower seen from further, at the end: in the middle of the scene and larger than while
+ * it is built, its flag still under the garland.
+ */
+const FAR = { x: 262, scale: 1.24 } as const;
+export const FAR_VIEW = `translate(${FAR.x} ${GROUND_Y}) scale(${FAR.scale}) translate(${-TOWER_X} ${-GROUND_Y})`;
+
 /** Height shared by all the blocks of the tower: the more blocks, the thinner each one. */
 export const TOWER_HEIGHT = 100;
 

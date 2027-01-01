@@ -657,6 +657,12 @@
 			"smoke": {
 				"$value": "{color.brown.100}"
 			},
+			"gallery-wall": {
+				"$value": "{color.lagoon.50}"
+			},
+			"gallery-stripe": {
+				"$value": "{color.ice.100}"
+			},
 			"desk": {
 				"$value": "{color.cream.300}"
 			},
@@ -1049,6 +1055,29 @@
 			},
 			"general": {
 				"$value": "{color.pink.300}"
+			}
+		},
+		"world-stage": {
+			"wall": {
+				"$value": "{color.cream.100}"
+			},
+			"road": {
+				"$value": "{color.slate.400}"
+			},
+			"red": {
+				"$value": "{color.tomato.500}"
+			},
+			"planet": {
+				"$value": "{color.orange.300}"
+			},
+			"planet-far": {
+				"$value": "{color.lagoon.300}"
+			},
+			"moon": {
+				"$value": "{color.slate.300}"
+			},
+			"crater": {
+				"$value": "{color.slate.400}"
 			}
 		},
 		"world": {
@@ -1690,6 +1719,9 @@
 			"line": {
 				"$value": "{color.brown.900}"
 			},
+			"blanket": {
+				"$value": "{color.tomato.500}"
+			},
 			"light": {
 				"$value": "{color.cream.50}"
 			},
@@ -2001,6 +2033,20 @@
 				},
 				"glow": {
 					"$value": "{color.lemon.300}"
+				}
+			},
+			"valley": {
+				"volcano": {
+					"$value": "{color.clay.400}"
+				},
+				"lava": {
+					"$value": "{color.orange.300}"
+				},
+				"smoke": {
+					"$value": "{color.cream.100}"
+				},
+				"frond": {
+					"$value": "{color.jade.300}"
 				}
 			},
 			"meadow": {
@@ -2526,28 +2572,23 @@
 		"reward-picture": {
 			"$value": "7rem"
 		},
+		"result-stage": {
+			"$description": "Widest picture of the world behind the companion, on the steps of a result (V-10).",
+			"$value": "36rem"
+		},
+		"result-companion": {
+			"$description": "The companion on the steps of a result: large, within what a low laptop window leaves (V-10).",
+			"$value": "clamp({size.companion}, calc(100dvh - 27rem), {size.result-companion-max})"
+		},
+		"result-companion-alone": {
+			"$description": "The same on a step with little else: « Nouveau ! » (V-10).",
+			"$value": "clamp({size.companion}, calc(100dvh - 22rem), {size.result-companion-max})"
+		},
+		"result-companion-max": {
+			"$value": "16.25rem"
+		},
 		"reward-picture-large": {
 			"$value": "12rem"
-		},
-		"egg": {
-			"$value": "11rem"
-		},
-		"egg-min": {
-			"$value": "7rem"
-		},
-		"egg-grow-max": {
-			"$value": "14rem"
-		},
-		"egg-fit": {
-			"$description": "Width of the big egg after the height of the screen: smaller on a short laptop (the game, its text and its keyboard take about 23rem besides the egg, whose height is 1.25 times its width), never above `egg` up to 720 pixels, larger on a tall screen (E-03, E-20).",
-			"$value": "min({size.egg-grow-max}, clamp({size.egg-min}, calc(100dvh * 0.8 - 23rem), max({size.egg}, calc(100dvh * 0.6 - 24rem))))"
-		},
-		"egg-portrait-max": {
-			"$value": "18rem"
-		},
-		"egg-fit-portrait": {
-			"$description": "Width of the big egg above its text, on a screen taller than wide: what the text and the keyboard leave (V-01).",
-			"$value": "clamp({size.egg-min}, calc((100dvh - 28rem - 35vw) * 0.7), {size.egg-portrait-max})"
 		},
 		"egg-mini": {
 			"$value": "2.25rem"
@@ -2580,6 +2621,14 @@
 			"$description": "Widest scene of a game beside its text, after the height of the screen: the scenes are at most 1.85 times as wide as tall, and the rest of the game takes about 23rem; `scene-max` from 600 to 770 pixels, larger on a tall screen (E-03, E-20).",
 			"$value": "min({size.scene-grow-max}, clamp({size.scene-min}, calc((100dvh - 23rem) * 1.75), max({size.scene-max}, calc((100dvh - 34rem) * 1.85))))"
 		},
+		"finale-text-min": {
+			"$description": "Narrowest column of words beside the final picture of a game: a title, a sentence, a button (V-06).",
+			"$value": "22rem"
+		},
+		"scene-fit-finale": {
+			"$description": "Widest final picture of a game beside its text: the keyboard is gone, the picture takes the height it leaves (V-06).",
+			"$value": "min({size.scene-grow-max}, max({size.scene-min}, calc((100dvh - 9rem) * 1.75)))"
+		},
 		"dialogue-character-min": {
 			"$value": "6.5rem"
 		},
@@ -2594,6 +2643,10 @@
 			"$description": "The guest of the world that comes by in a corner of a game's scene, once a play (2026-12-14).",
 			"$value": "6rem"
 		},
+		"album-page": {
+			"$description": "Narrowest page of Floup's album: under it, one page goes below the other.",
+			"$value": "14rem"
+		},
 		"dialogue-question-max": {
 			"$description": "Floup's bubble stops short of the right edge, where the sky shows.",
 			"$value": "88%"
@@ -2605,6 +2658,10 @@
 		"river-companion-fill": {
 			"$description": "The companion fills its place on the bank.",
 			"$value": "100%"
+		},
+		"hatching-companion": {
+			"$description": "The companion beside the egg, a share of the width of the scene.",
+			"$value": "24%"
 		},
 		"scene-stacked-min": {
 			"$description": "Lowest scene across the page (Décollage): with the largest text, the game still holds in 625 pixels.",
@@ -3077,6 +3134,9 @@
 		"river-light": {
 			"$value": 0.55
 		},
+		"river-blanket": {
+			"$value": 0.45
+		},
 		"river-ripple": {
 			"$value": 0.7
 		},
@@ -3146,7 +3206,7 @@
 			"$value": "{duration.500}"
 		},
 		"beat": {
-			"$value": "{duration.700}"
+			"$value": "{duration.450}"
 		},
 		"reward-delay": {
 			"$value": "{duration.600}"

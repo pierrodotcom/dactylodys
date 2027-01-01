@@ -119,7 +119,10 @@ async function reachHiddenWord(page: Page): Promise<string[]> {
 /** Types every group left, without a mistake, up to the result; `check` looks at each of them. */
 async function typeToTheEnd(page: Page, check: () => Promise<void> = async () => {}) {
 	const result = page.locator('[data-result-step]').first();
+	// The game ends on its own picture first (audit V-06).
+	const finale = page.getByRole('button', { name: message('game_shared_finale_continue') });
 	await expect(async () => {
+		if (await finale.isVisible()) await finale.click();
 		const text = GROUP_LABEL.exec((await groupLabel(page).allTextContents())[0] ?? '');
 		if (text?.groups?.['text']) {
 			await check();

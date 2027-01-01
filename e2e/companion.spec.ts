@@ -287,7 +287,7 @@ test.describe('companion and rewards', () => {
 		}
 	);
 
-	test('opens the companion from the map: a name, a colour, an item taken off, and back to the map', async ({
+	test('opens the companion from the map: an item taken off, a colour, a name, and back to the map', async ({
 		page
 	}) => {
 		const child = withCompanion(profileWithNecklace('Sam'), {
@@ -314,12 +314,12 @@ test.describe('companion and rewards', () => {
 			).toBeVisible();
 		}
 
-		await focusByTab(page, page.getByLabel(message('play_companion_name_label')));
-		await page.keyboard.type(COMPANION_NAME);
-		await page.keyboard.press('Enter');
-		await expect(
-			page.getByText(message('play_companion_named', { name: COMPANION_NAME }))
-		).toBeVisible();
+		// In the order of the page (audit V-19): the objects, the colours, the name last.
+		const necklace = button(page, NECKLACE.title);
+		await expect(necklace).toHaveAttribute('aria-pressed', 'true');
+		await activateByTab(page, necklace);
+		await expect(necklace).toHaveAttribute('aria-pressed', 'false');
+		await expect(bigCompanion(page)).not.toHaveAttribute('data-items', /./);
 
 		const firstColor = page.getByRole('radio', { name: FIRST_COLOR.title });
 		await expect(firstColor).toBeChecked();
@@ -328,11 +328,12 @@ test.describe('companion and rewards', () => {
 		await expect(page.getByRole('radio', { name: SECOND_COLOR.title })).toBeChecked();
 		await expect(bigCompanion(page)).toHaveAttribute('data-color', SECOND_COLOR.id);
 
-		const necklace = button(page, NECKLACE.title);
-		await expect(necklace).toHaveAttribute('aria-pressed', 'true');
-		await activateByTab(page, necklace);
-		await expect(necklace).toHaveAttribute('aria-pressed', 'false');
-		await expect(bigCompanion(page)).not.toHaveAttribute('data-items', /./);
+		await focusByTab(page, page.getByLabel(message('play_companion_name_label')));
+		await page.keyboard.type(COMPANION_NAME);
+		await page.keyboard.press('Enter');
+		await expect(
+			page.getByText(message('play_companion_named', { name: COMPANION_NAME }))
+		).toBeVisible();
 
 		await expect
 			.poll(async () => (await stored(page, child)).companion)
@@ -571,6 +572,9 @@ test.describe('companion and rewards, light and dark themes', () => {
 		);
 		await expectNoAxeViolation(page);
 
+		// The steps of a result carry no bar of the player (audit V-10): the way out, then the map.
+		await button(page, message('play_result_map')).click();
+		await throughStory(page, heading(page, message('play_map_title')));
 		await button(page, message('play_companion_open')).click();
 		await expect(heading(page, message('play_companion_title'))).toBeVisible();
 		await expectNoAxeViolation(page);

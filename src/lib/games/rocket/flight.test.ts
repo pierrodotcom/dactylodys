@@ -13,7 +13,8 @@ import {
 	isLastLeg,
 	notchWidth,
 	rocketPose,
-	SCENE
+	SCENE,
+	voyageMap
 } from './flight';
 
 function press(state: GameState, value: string): GameState {
@@ -150,6 +151,26 @@ describe('greetingPlace', () => {
 			expect(place.x).toBeGreaterThanOrEqual(0);
 			expect(place.y).toBeGreaterThanOrEqual(0);
 			expect(place.y + bubble.height).toBeLessThanOrEqual(Math.max(frame.height, bubble.height));
+		}
+	});
+});
+
+describe('voyageMap', () => {
+	it('has the home planet, then every astre visited, all inside the sky and apart', () => {
+		for (const total of [1, 2, 5, 8, 12]) {
+			const { stops, rocket } = voyageMap(total);
+			expect(stops).toHaveLength(total + 1);
+			for (const [index, { x, y, scale }] of stops.entries()) {
+				const radius = 42 * scale;
+				expect(x - radius).toBeGreaterThan(0);
+				expect(x + radius).toBeLessThan(SCENE.width);
+				expect(y - radius).toBeGreaterThan(0);
+				expect(y + radius).toBeLessThan(SCENE.height);
+				const before = stops[index - 2];
+				if (before) expect(x - before.x).toBeGreaterThanOrEqual(radius * 2);
+			}
+			const last = stops[stops.length - 1];
+			expect(rocket.y).toBeLessThan(last?.y ?? 0);
 		}
 	});
 });

@@ -19,6 +19,24 @@ export function questionOf<T>(questions: readonly T[], view: GameView): T | unde
 	return pickCyclic(questions, view.rewardIndex);
 }
 
+/** One answer kept in the album at the end, with the question it answers. */
+export interface AlbumEntry<T> {
+	readonly index: number;
+	readonly question: T | undefined;
+	readonly answer: string;
+}
+
+/** The album of the play: every answer under its question, in order, on two facing pages. */
+export function albumPages<T>(questions: readonly T[], view: GameView): AlbumEntry<T>[][] {
+	const entries = view.groups.map((answer, index) => ({
+		index,
+		question: pickCyclic(questions, view.playOffset + index),
+		answer
+	}));
+	const middle = Math.ceil(entries.length / 2);
+	return [entries.slice(0, middle), entries.slice(middle)].filter((page) => page.length > 0);
+}
+
 /** The reaction to the current group, in the same order as the questions. */
 export function reactionOf(reactions: readonly Reaction[], view: GameView): Reaction | undefined {
 	return pickCyclic(reactions, view.rewardIndex);

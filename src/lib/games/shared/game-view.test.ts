@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { NormalizedKeystroke } from '../../keyboard/types';
 import { createGame, reduce, type GameState } from './game-state';
-import { isRewarded, pickCyclic, viewOf } from './game-view';
+import { isOver, isRewarded, pickCyclic, viewOf } from './game-view';
 
 function type(state: GameState, text: string): GameState {
 	return [...text].reduce((current, value, index) => {
@@ -269,5 +269,15 @@ describe('pickCyclic', () => {
 
 	it('handles a negative index', () => {
 		expect(pickCyclic(['a', 'b', 'c'], -1)).toBe('c');
+	});
+});
+
+describe('isOver', () => {
+	it('is true once the last reward is over, whether the game shows a final picture or not', () => {
+		const view = viewOf(createGame(['a'], 'retry'), false);
+		const phases = (['typing', 'celebrating', 'finale', 'complete'] as const).map((phase) =>
+			isOver({ ...view, phase })
+		);
+		expect(phases).toEqual([false, false, true, true]);
 	});
 });

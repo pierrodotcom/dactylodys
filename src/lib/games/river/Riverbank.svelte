@@ -20,6 +20,7 @@
 		NIGHT_MOON,
 		NIGHT_STARS,
 		REEDS,
+		NEAR_RIPPLES,
 		RIPPLES,
 		SUNSET_BIRDS,
 		SUNSET_GLITTER,
@@ -32,9 +33,14 @@
 
 	interface Props {
 		decor: DecorOf<'river'>;
+		/** The end of the play: the bank comes closer, its crate is emptied on the blanket. */
+		near?: boolean;
 	}
 
-	let { decor }: Props = $props();
+	/** How far the near bank comes up when it is seen from closer. */
+	const NEARER = -58;
+
+	let { decor, near = false }: Props = $props();
 
 	const uid = $props.id();
 </script>
@@ -80,31 +86,35 @@
 
 	<path class="water" d={WATER} />
 	<path class="line" d={WATER_EDGE} />
-	<path class="ripple" d={RIPPLES} />
+	<path class="ripple" d={near ? NEAR_RIPPLES : RIPPLES} />
 	{#if decor === 'sunset'}
 		<path class="glitter" d={SUNSET_GLITTER} />
 	{:else if decor === 'night'}
 		<path class="glitter" d={MOON_GLITTER} />
 	{/if}
 
-	<path class="near-bank" d={NEAR_BANK} />
-	<path class="line" d={NEAR_BANK_EDGE} />
-	<path class="reed" d={REEDS} />
-	{#each BULRUSHES as bulrush (bulrush)}
-		<path class="bulrush" d={bulrush} />
-		<path class="fine" d={bulrush} />
-	{/each}
-	{#if decor === 'night'}
-		{#each FIREFLIES as fly (fly.dot)}
-			<path class="firefly-glow" d={fly.glow} data-effect />
-			<path class="firefly" d={fly.dot} />
+	<g transform={near ? `translate(0 ${NEARER})` : undefined}>
+		<path class="near-bank" d={NEAR_BANK} />
+		<path class="line" d={NEAR_BANK_EDGE} />
+		<path class="reed" d={REEDS} />
+		{#each BULRUSHES as bulrush (bulrush)}
+			<path class="bulrush" d={bulrush} />
+			<path class="fine" d={bulrush} />
 		{/each}
-	{/if}
+		{#if decor === 'night'}
+			{#each FIREFLIES as fly (fly.dot)}
+				<path class="firefly-glow" d={fly.glow} data-effect />
+				<path class="firefly" d={fly.dot} />
+			{/each}
+		{/if}
+	</g>
 
-	<path class="crate" d={CRATE} />
-	<path class="plank" d={CRATE_POSTS} />
-	<path class="plank" d={CRATE_SHELVES} />
-	<path class="line" d={CRATE} />
+	{#if !near}
+		<path class="crate" d={CRATE} />
+		<path class="plank" d={CRATE_POSTS} />
+		<path class="plank" d={CRATE_SHELVES} />
+		<path class="line" d={CRATE} />
+	{/if}
 </g>
 
 <style>

@@ -6,7 +6,7 @@
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
 	import { lessonRankOf } from '../shared/lesson-flavor';
-	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
+	import { isOver, isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import AstreRow from './AstreRow.svelte';
 	import { greetingPlace, isLastLeg } from './flight';
 	import RocketScene from './RocketScene.svelte';
@@ -36,6 +36,7 @@
 	}
 
 	function announce(view: GameView): string {
+		if (isOver(view)) return m.game_rocket_announce_finale();
 		if (!isRewarded(view)) return '';
 		return isLastLeg(view)
 			? m.game_rocket_announce_landed()
@@ -50,6 +51,7 @@
 	arrangement="stacked"
 	{progress}
 	{scene}
+	{finale}
 	{announce}
 />
 
@@ -76,12 +78,17 @@
 			bind:offsetHeight={bubbleHeight}
 			{@attach placeAt(place)}
 		>
-			{#if isRewarded(view)}
+			{#if view.phase === 'celebrating'}
 				<Bubble still={view.reducedMotion} compact>{greetingFor(view)}</Bubble>
 			{/if}
 		</div>
 		<RocketScene {view} {decor} />
 	</div>
+{/snippet}
+
+{#snippet finale()}
+	<h2>{m.game_rocket_finale_title()}</h2>
+	<p>{m.game_rocket_finale_intro()}</p>
 {/snippet}
 
 <style>

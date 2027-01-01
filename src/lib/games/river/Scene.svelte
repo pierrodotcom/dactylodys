@@ -7,10 +7,12 @@
 	import Companion from '$lib/ui/components/Companion.svelte';
 	import Bubble from '../shared/Bubble.svelte';
 	import type { DecorOf } from '../shared/decor';
-	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
+	import { isOver, isRewarded, pickCyclic, type GameView } from '../shared/game-view';
+	import { BLANKET, BLANKET_ROWS, BLANKET_STRIPES } from './decor';
 	import Floater from './Floater.svelte';
+	import ObjectArt from './ObjectArt.svelte';
 	import Riverbank from './Riverbank.svelte';
-	import { SCENE, objectOf, probeOf, riverObjects } from './river';
+	import { SCENE, catchPlace, objectOf, probeOf, riverObjects } from './river';
 	import { OBJECT_ARTS } from './shapes';
 	import Surprise from './Surprise.svelte';
 	import type { AgeBand } from '$lib/engine/progression/types';
@@ -25,6 +27,9 @@
 
 	let { view, decor = 'day', ageBand }: Props = $props();
 
+	const ENTRANCES = 4;
+
+	const over = $derived(isOver(view));
 	const rewarded = $derived(isRewarded(view));
 	const objects = $derived(riverObjects(view));
 	const sceneId = $derived(rewarded && view.scene.kind === 'scene' ? view.scene.id : undefined);
@@ -43,19 +48,38 @@
 		focusable="false"
 		aria-hidden="true"
 	>
-		<Riverbank {decor} />
-		{#each objects as object (object.index)}
-			{@const art = objectOf(OBJECT_ARTS, view, object.index)}
-			{#if art}
-				<Floater {art} place={object.place} role={object.role} still={view.reducedMotion} />
+		<Riverbank {decor} near={over} />
+		{#if over}
+			<!-- The whole catch of the play, laid out on a blanket (V-06). -->
+			<path class="cloth" d={BLANKET} />
+			<path class="stripe" d={BLANKET_STRIPES} />
+			<path class="stripe" d={BLANKET_ROWS} />
+			<path class="hem" d={BLANKET} />
+			{#each { length: view.total }, index (index)}
+				{@const art = objectOf(OBJECT_ARTS, view, index)}
+				{@const place = catchPlace(index, view.total)}
+				{#if art}
+					<g transform="translate({place.x} {place.y}) scale({place.scale})">
+						<g data-reward data-reward-variant={index % ENTRANCES} data-catch>
+							<ObjectArt {art} />
+						</g>
+					</g>
+				{/if}
+			{/each}
+		{:else}
+			{#each objects as object (object.index)}
+				{@const art = objectOf(OBJECT_ARTS, view, object.index)}
+				{#if art}
+					<Floater {art} place={object.place} role={object.role} still={view.reducedMotion} />
+				{/if}
+			{/each}
+			{#if sceneId}
+				<Surprise {sceneId} />
 			{/if}
-		{/each}
-		{#if sceneId}
-			<Surprise {sceneId} />
 		{/if}
 	</svg>
 
-	<div class="companion">
+	<div class="companion" data-beside={over || undefined}>
 		<Companion mood={view.mood} />
 	</div>
 
@@ -90,6 +114,29 @@
 		inline-size: var(--dd-size-river-companion);
 		aspect-ratio: 1;
 		--dd-size-companion: var(--dd-size-river-companion-fill);
+	}
+
+	/* Beside the blanket, at the end. */
+	.companion[data-beside] {
+		margin-inline: auto var(--dd-space-xs);
+	}
+
+	.cloth,
+	.stripe {
+		fill: var(--dd-color-wear-cream);
+	}
+
+	.stripe {
+		fill: var(--dd-color-river-blanket);
+		fill-opacity: var(--dd-opacity-river-blanket);
+	}
+
+	.hem {
+		fill: transparent;
+		stroke: var(--dd-color-river-line);
+		stroke-width: var(--dd-border-width-thick);
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
 	}
 
 	.bubble-row {

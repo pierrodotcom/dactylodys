@@ -378,6 +378,18 @@ export const NEBULAS = [
 	{ cx: 720, cy: 180, rx: 210, ry: 50, tone: 'a' }
 ] as const;
 
+/** The route of the map, from one stop to the next in one soft wave. */
+export function smoothRoute(stops: readonly { readonly x: number; readonly y: number }[]): string {
+	return stops
+		.map(({ x, y }, index) => {
+			const before = stops[index - 1];
+			if (!before) return `M${x} ${y}`;
+			const middle = (before.x + x) / 2;
+			return `C${middle} ${before.y} ${middle} ${y} ${x} ${y}`;
+		})
+		.join('');
+}
+
 export const ROUTE = `M${FLIGHT.departureX + 48} ${FLIGHT.astreY}L${FLIGHT.destinationX - 48} ${FLIGHT.astreY}`;
 
 /* ------------------------------------------------------------- Scene props */

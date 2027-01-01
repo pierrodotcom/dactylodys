@@ -246,6 +246,11 @@ test.describe('result in steps', () => {
 		await expect(heading(page, message('play_reward_new'))).toBeFocused();
 		await expect(step(page, 'name')).toHaveCount(0);
 		await expect(step(page, 'result')).toHaveCount(0);
+		// All for what was won (audit V-10): no bar of the player, the way out stays, and the companion
+		// stands in the place of its world.
+		await expect(page.locator('header.top-bar')).toHaveCount(0);
+		await expect(button(page, message('play_result_map'))).toBeVisible();
+		await expect(page.locator(`[data-world-stage="${world.themeId}"]`)).toBeVisible();
 		await activateByTab(page, button(page, message('play_reward_wear')));
 		await expect(page.getByText(message('play_reward_worn'))).toBeVisible();
 		await expect(page.locator('[data-reward-wearer] svg.companion')).toHaveAttribute(
@@ -269,6 +274,8 @@ test.describe('result in steps', () => {
 
 		// 3. The result: stars, one sentence, three facts, and what comes next.
 		await expect(step(page, 'result')).toBeVisible();
+		await expect(page.locator('header.top-bar')).toHaveCount(0);
+		await expect(page.locator('.photo [data-world-stage]')).toBeVisible();
 		await expect(heading(page, message('play_result_headline_3'))).toBeFocused();
 		await expect(page.locator('[data-result-step="result"] .facts li').first()).toBeVisible();
 		await page.keyboard.press('Tab');

@@ -1,4 +1,4 @@
-import { isRewarded, type GameView } from '../shared/game-view';
+import { isOver, isRewarded, type GameView } from '../shared/game-view';
 import { stageFor } from '../shared/stage';
 
 /** How many cuts (or how much pouring) an ingredient takes from whole to ready. */
@@ -52,5 +52,5 @@ export function ingredientPlace(view: GameView): IngredientPlace {
 
 /** The pot has been filled: the dish is ready. */
 export function isDishReady(view: GameView): boolean {
-	return view.phase === 'finale' || view.phase === 'complete';
+	return isOver(view);
 }

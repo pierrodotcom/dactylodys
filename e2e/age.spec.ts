@@ -127,6 +127,7 @@ async function gateNumber(page: Page): Promise<number> {
 /** Plays a lesson up to its result and gives what was typed, Enter included. */
 async function typeToResult(page: Page): Promise<string> {
 	const result = button(page, message('play_result_map'));
+	const finale = button(page, message('game_shared_finale_continue'));
 	const typed: string[] = [];
 	for (;;) {
 		await expect(groupLabel(page)).toHaveText(GROUP_LABEL);
@@ -138,12 +139,15 @@ async function typeToResult(page: Page): Promise<string> {
 		}
 		typed.push(group);
 		await expect(async () => {
-			const ended = await result.isVisible();
+			const ended = (await result.isVisible()) || (await finale.isVisible());
 			const label = (await groupLabel(page).allTextContents()).join('');
 			const moved = GROUP_LABEL.test(label) && GROUP_LABEL.exec(label)?.groups?.['text'] !== group;
 			expect(ended || moved).toBe(true);
 		}).toPass({ timeout: STEP_TIMEOUT });
-		if (await result.isVisible()) return typed.join('');
+		if (await finale.isVisible()) await finale.click();
+		else if (!(await result.isVisible())) continue;
+		await expect(result).toBeVisible();
+		return typed.join('');
 	}
 }
 

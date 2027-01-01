@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createLongDate } from '$lib/ui/long-date';
 	import { untrack } from 'svelte';
 	import type { SoundPlayer } from '$lib/audio';
 	import { sayInTurn } from '$lib/audio/voice-sequence';
@@ -24,6 +25,7 @@
 	} from './lesson-outcome';
 	import Parade from './Parade.svelte';
 	import type { ResultSummary } from './summary';
+	import WorldStage from './WorldStage.svelte';
 
 	interface Props {
 		stars: StarCount;
@@ -35,6 +37,8 @@
 		tourOpened?: boolean;
 		/** Which dance the companion does, in the order of the lessons. */
 		dance: number;
+		/** The theme of the world of the lesson: its place is the background of the photo. */
+		theme?: string | undefined;
 		/** The day of the play, written under the souvenir photo. */
 		date: Date;
 		/** Lessons of the world: as many baby dinos march past when it is done. */
@@ -60,6 +64,7 @@
 		saveFailed,
 		tourOpened = false,
 		dance,
+		theme,
 		date,
 		worldLessons,
 		still,
@@ -100,9 +105,7 @@
 	const DELAY_TOKEN = '--dd-duration-reward-delay';
 	const BEAT_TOKEN = '--dd-duration-beat';
 
-	const photoDate = $derived(
-		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'long' }).format(date)
-	);
+	const photoDate = $derived(createLongDate(getLocale())(date));
 
 	// One chime per star, as each one pops in.
 	$effect(() => {
@@ -167,19 +170,23 @@
 	});
 </script>
 
-<ScreenFrame title={headline} wide back={{ label: m.play_result_map(), onclick: onmap }}>
+<ScreenFrame title={headline} wide compact back={{ label: m.play_result_map(), onclick: onmap }}>
 	<div class="step" data-result-step="result">
 		<div class="summary">
 			<figure class="photo" data-still={still || undefined}>
-				<div class="hero">
-					<Companion mood={stars > 0 ? 'cheer' : 'happy'} {dance} />
-					<div class="stars-zone">
-						{#if stars > 0 && !still}
-							<Confetti />
-						{/if}
-						<Stars count={stars} almost={facts.almost} celebrate />
+				<WorldStage {theme}>
+					<div class="hero">
+						<div class="dancer">
+							<Companion mood={stars > 0 ? 'cheer' : 'happy'} {dance} />
+						</div>
+						<div class="stars-zone">
+							{#if stars > 0 && !still}
+								<Confetti />
+							{/if}
+							<Stars count={stars} almost={facts.almost} celebrate />
+						</div>
 					</div>
-				</div>
+				</WorldStage>
 				<figcaption class="date">{m.play_result_photo_date({ date: photoDate })}</figcaption>
 			</figure>
 			<div class="details">
@@ -208,21 +215,21 @@
 				{#if tourOpened}
 					<p class="tour" data-tour-open>{m.play_result_tour_open()}</p>
 				{/if}
+				<!-- Beside the photo: under it, the buttons would leave a laptop screen. -->
+				{#if facts.suggestBreak}
+					<div class="said">
+						<ListenButton text={breakText} player={breakVoice} />
+						<p class="break">
+							<strong>{breakText}</strong>
+							<span>{m.play_break_suggest_detail()}</span>
+						</p>
+					</div>
+				{/if}
 			</div>
 		</div>
 
 		{#if saveFailed}
 			<p class="warning" role="alert">{m.play_result_save_error()}</p>
-		{/if}
-
-		{#if facts.suggestBreak}
-			<div class="said">
-				<ListenButton text={breakText} player={breakVoice} />
-				<p class="break">
-					<strong>{breakText}</strong>
-					<span>{m.play_break_suggest_detail()}</span>
-				</p>
-			</div>
 		{/if}
 
 		<div class="actions">
@@ -268,16 +275,24 @@
 		inline-size: 100%;
 	}
 
+	/* The companion dances in the picture of its world, the stars at its feet (V-10). */
 	.hero {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: var(--dd-space-lg);
+		display: grid;
+		justify-items: center;
+		padding: var(--dd-space-md) var(--dd-space-xl) var(--dd-space-sm);
 	}
 
+	.dancer {
+		inline-size: var(--dd-size-result-companion);
+		--dd-size-companion: var(--dd-size-river-companion-fill);
+	}
+
+	/* On a strip of paper of the photo: the empty stars are seen on any ground. */
 	.stars-zone {
 		position: relative;
+		padding: var(--dd-space-xs) var(--dd-space-md);
+		border-radius: var(--dd-radius-pill);
+		background-color: var(--dd-color-surface-raised);
 	}
 
 	/* A souvenir photo: a white frame, a little askew, with the day of the play. */
@@ -320,6 +335,7 @@
 	}
 
 	.sentence {
+		text-wrap: balance;
 		font-size: var(--dd-font-size-lg);
 		font-weight: var(--dd-font-weight-bold);
 	}

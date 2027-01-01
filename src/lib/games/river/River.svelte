@@ -4,7 +4,7 @@
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
 	import { lessonRankOf } from '../shared/lesson-flavor';
-	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
+	import { isOver, isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import Progress from './Progress.svelte';
 	import Scene from './Scene.svelte';
 	import { OBJECT_NAMES, QUIPS } from './texts';
@@ -14,6 +14,7 @@
 	const decor = $derived(decorFor('river', props.playCount, lessonRankOf(props.exercise.lessonId)));
 
 	function announce(view: GameView): string {
+		if (isOver(view)) return m.game_river_announce_finale();
 		if (!isRewarded(view)) return '';
 		const object = pickCyclic(OBJECT_NAMES, view.rewardIndex)?.() ?? '';
 		return view.groupIndex === view.total - 1
@@ -32,6 +33,7 @@
 	arrangement="wide"
 	{progress}
 	{scene}
+	{finale}
 	{announce}
 />
 
@@ -46,4 +48,9 @@
 
 {#snippet scene(view: GameView)}
 	<Scene {view} {decor} ageBand={props.settings.ageBand} />
+{/snippet}
+
+{#snippet finale()}
+	<h2>{m.game_river_finale_title()}</h2>
+	<p>{m.game_river_finale_intro()}</p>
 {/snippet}

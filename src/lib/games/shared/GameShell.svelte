@@ -515,6 +515,8 @@
 	inert={paused}
 	data-arrangement={arrangement}
 	data-reduced-motion={settings.reducedMotion || undefined}
+	data-still={(inFinale && settings.reducedMotion) || undefined}
+	data-finale={inFinale || undefined}
 	data-short-reward={view.shortReward || undefined}
 >
 	<h1 class="dd-visually-hidden">{title}</h1>
@@ -719,6 +721,9 @@
 		max-inline-size: var(--dd-size-page-game);
 		margin-inline: auto;
 		padding: var(--dd-space-sm) var(--dd-space-lg);
+		animation-name: dd-screen-in;
+		animation-duration: var(--dd-duration-base);
+		animation-timing-function: var(--dd-easing-standard);
 	}
 
 	/*
@@ -729,6 +734,19 @@
 		--dd-duration-reward-delay: var(--dd-duration-reward-short-delay);
 		--dd-duration-reward: var(--dd-duration-reward-short);
 		--dd-duration-scene: var(--dd-duration-reward-short);
+	}
+
+	/*
+	 * The final picture (V-06): the child has just seen the last reward, so what the finale draws
+	 * comes at once; the keyboard is gone, the picture takes its room.
+	 */
+	.game[data-finale] {
+		--dd-duration-reward-delay: var(--dd-duration-instant);
+	}
+
+	.game[data-finale][data-arrangement='wide'] {
+		--dd-size-scene-fit: var(--dd-size-scene-fit-finale);
+		--dd-size-text-zone-min: var(--dd-size-finale-text-min);
 	}
 
 	.top {
@@ -963,16 +981,13 @@
 	 * text goes below it, the keyboard below the text (V-01).
 	 */
 	@media (orientation: portrait) {
-		.game {
-			--dd-size-egg-fit: var(--dd-size-egg-fit-portrait);
-		}
-
 		.stage[data-arrangement='side'] .text-zone {
 			flex-basis: 100%;
 			order: 1;
 		}
 
-		.game[data-arrangement='wide'] {
+		.game[data-arrangement='wide'],
+		.game[data-finale][data-arrangement='wide'] {
 			--dd-size-scene-fit: var(--dd-size-scene-fit-portrait);
 		}
 
@@ -995,8 +1010,15 @@
 	}
 
 	.finale {
+		gap: var(--dd-space-md);
 		justify-items: center;
 		text-align: center;
+	}
+
+	.finale :global(h2) {
+		text-wrap: balance;
+		font-size: var(--dd-font-size-2xl);
+		line-height: var(--dd-line-height-tight);
 	}
 
 	.text-zone:focus-within {

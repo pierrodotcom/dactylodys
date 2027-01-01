@@ -202,7 +202,12 @@ export async function expectNoAxeViolation(
 			Promise.all(
 				document
 					.getAnimations()
-					.filter((animation) => animation instanceof CSSTransition)
+					.filter(
+						(animation) =>
+							animation instanceof CSSTransition ||
+							// A screen that fades in (`dd-screen-in`) is judged once it is there.
+							(animation instanceof CSSAnimation && animation.animationName === 'dd-screen-in')
+					)
 					.map((animation) => animation.finished.catch(() => undefined))
 			)
 		);

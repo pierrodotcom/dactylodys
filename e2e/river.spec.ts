@@ -79,6 +79,8 @@ async function playToTheEnd(page: Page) {
 		await expect(groupLabel(page)).toHaveText(GROUP_DONE);
 		await passReward(page);
 	}
+	// The game ends on its own picture (audit V-06), then hands over.
+	await page.getByRole('button', { name: message('game_shared_finale_continue') }).click();
 	await expect(
 		page.getByRole('heading', { level: 2, name: message('dev_games_result_heading') })
 	).toBeVisible();
@@ -215,6 +217,8 @@ test.describe('game river', CHROMIUM_ONLY, () => {
 				await expect(groupLabel(page)).toHaveText(GROUP_DONE);
 				await passReward(page);
 			}
+			// The game ends on its own picture (audit V-06), then hands over.
+			await page.getByRole('button', { name: message('game_shared_finale_continue') }).click();
 			await expect(
 				page.getByRole('heading', { level: 2, name: message('dev_games_result_heading') })
 			).toBeVisible();

@@ -116,6 +116,9 @@
 		padding: var(--dd-space-xl) var(--dd-space-lg);
 		overflow-wrap: break-word;
 		text-align: center;
+		animation-name: dd-screen-in;
+		animation-duration: var(--dd-duration-base);
+		animation-timing-function: var(--dd-easing-standard);
 	}
 
 	.frame[data-wide] {

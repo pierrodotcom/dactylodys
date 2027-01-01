@@ -77,6 +77,23 @@ export function collectionPlace(index: number, total: number): Place {
 	return { x: COLLECTION.x + cell * (column + 0.5), y: shelf - OBJECT_FOOT * scale, scale };
 }
 
+/** The blanket on the bank where the whole catch is laid out at the end, in two rows. */
+export const CATCH = { x: 38, width: 360, rowsY: [198, 250], room: 58, maxScale: 1.2 } as const;
+
+/** Place of object `index` on the blanket at the end of the play: all of them in view, side by side. */
+export function catchPlace(index: number, total: number): Place {
+	const columns = Math.max(1, Math.ceil(total / CATCH.rowsY.length));
+	const cell = CATCH.width / columns;
+	const row = Math.min(CATCH.rowsY.length - 1, Math.floor(index / columns));
+	const inRow = row === 0 ? Math.min(total, columns) : total - columns;
+	const slot = index - row * columns;
+	return {
+		x: CATCH.x + CATCH.width / 2 + (slot - (inRow - 1) / 2) * cell,
+		y: CATCH.rowsY[row] ?? CATCH.rowsY[0],
+		scale: Math.min(CATCH.maxScale, cell / CATCH.room)
+	};
+}
+
 /** Every object to draw: those in the crate, the one at the dock and the ones behind it. */
 export function riverObjects(view: GameView): RiverObject[] {
 	const front = frontIndex(view);

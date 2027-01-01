@@ -19,6 +19,8 @@
 		tourOpened?: boolean;
 		/** Which dance the companion does, in the order of the lessons. */
 		dance: number;
+		/** The theme of the world of the lesson: its place is the background of the steps. */
+		theme?: string | undefined;
 		/** The day of the play, written under the souvenir photo. */
 		date: Date;
 		/** Lessons of the world: as many baby dinos march past when it is done. */
@@ -60,6 +62,7 @@
 		saveFailed,
 		tourOpened = false,
 		dance,
+		theme,
 		date,
 		worldLessons,
 		still,
@@ -107,6 +110,8 @@
 			index={current.index}
 			total={rewards.length}
 			{wornIds}
+			{theme}
+			{still}
 			{onwear}
 			oncontinue={goOn}
 			{onmap}
@@ -129,6 +134,7 @@
 			{saveFailed}
 			{tourOpened}
 			{dance}
+			{theme}
 			{date}
 			{worldLessons}
 			{still}

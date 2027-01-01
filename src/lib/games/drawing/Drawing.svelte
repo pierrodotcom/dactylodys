@@ -5,8 +5,9 @@
 	import GameShell from '../shared/GameShell.svelte';
 	import { decorFor } from '../shared/decor';
 	import { lessonRankOf } from '../shared/lesson-flavor';
-	import { isRewarded, pickCyclic, type GameView } from '../shared/game-view';
+	import { isOver, isRewarded, pickCyclic, type GameView } from '../shared/game-view';
 	import { pictureFor } from './draw';
+	import Gallery from './Gallery.svelte';
 	import Progress from './Progress.svelte';
 	import Scene from './Scene.svelte';
 	import { QUIPS } from './texts';
@@ -23,6 +24,7 @@
 	}
 
 	function announce(view: GameView): string {
+		if (isOver(view)) return m.game_drawing_announce_finale();
 		if (!isRewarded(view)) return '';
 		return view.groupIndex === view.total - 1
 			? m.game_drawing_announce_last()
@@ -37,6 +39,7 @@
 	arrangement="wide"
 	{progress}
 	{scene}
+	{finale}
 	{announce}
 />
 
@@ -55,8 +58,17 @@
 				<Bubble still={view.reducedMotion} compact>{quipFor(view)}</Bubble>
 			{/if}
 		</div>
-		<Scene {view} {picture} {decor} />
+		{#if isOver(view)}
+			<Gallery {picture} still={view.reducedMotion} />
+		{:else}
+			<Scene {view} {picture} {decor} />
+		{/if}
 	</div>
+{/snippet}
+
+{#snippet finale()}
+	<h2>{m.game_drawing_finale_title()}</h2>
+	<p>{m.game_drawing_finale_intro()}</p>
 {/snippet}
 
 <style>

@@ -532,17 +532,6 @@
 		--dd-baby-cheek: var(--dd-color-baby-d-cheek);
 	}
 
-	/* The egg rolls out of its own frame, not over the text beside it. */
-	.egg[data-scene='roll'] {
-		overflow: hidden;
-	}
-
-	/* The saucer and the car come in from the edge of their own frame, not over the text. */
-	.egg[data-scene='ufo-visit'],
-	.egg[data-scene='car-honk'] {
-		overflow: hidden;
-	}
-
 	.line,
 	.fine,
 	.underlay,
@@ -2391,14 +2380,14 @@
 
 		36% {
 			opacity: 100%;
-			translate: 130% 0;
+			translate: 260% 0;
 			rotate: 260deg;
 		}
 
 		37%,
 		100% {
 			opacity: 0;
-			translate: 130% 0;
+			translate: 260% 0;
 			rotate: 260deg;
 		}
 	}
@@ -2407,13 +2396,13 @@
 		0%,
 		38% {
 			opacity: 0;
-			translate: -130% 0;
+			translate: -260% 0;
 			rotate: -260deg;
 		}
 
 		39% {
 			opacity: 100%;
-			translate: -130% 0;
+			translate: -260% 0;
 			rotate: -260deg;
 		}
 
@@ -2566,7 +2555,7 @@
 	@keyframes saucer-visit {
 		0% {
 			opacity: 100%;
-			translate: 0 -150%;
+			translate: 0 -260%;
 		}
 
 		18% {
@@ -2590,12 +2579,12 @@
 
 		92% {
 			opacity: 100%;
-			translate: 0 -150%;
+			translate: 0 -260%;
 		}
 
 		100% {
 			opacity: 0;
-			translate: 0 -150%;
+			translate: 0 -260%;
 		}
 	}
 
@@ -2713,7 +2702,7 @@
 	@keyframes drive-by {
 		0% {
 			opacity: 100%;
-			translate: -220% 0;
+			translate: -440% 0;
 			rotate: 0deg;
 		}
 
@@ -2744,12 +2733,12 @@
 
 		98% {
 			opacity: 100%;
-			translate: 220% 0;
+			translate: 440% 0;
 		}
 
 		100% {
 			opacity: 0;
-			translate: 220% 0;
+			translate: 440% 0;
 		}
 	}
 
