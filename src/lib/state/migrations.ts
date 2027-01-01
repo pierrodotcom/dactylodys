@@ -416,6 +416,45 @@ function toVersion24(record: StoredRecord): StoredRecord {
 	};
 }
 
+/*
+ * Version 25: the hideout has several rooms, and an object goes anywhere in them. What was set down
+ * stays exactly where it was, on the same place of the first room, at the same size; the order of
+ * the places is the one they were drawn in, from the back to the front, written here. An object in
+ * a place this version did not know is kept too.
+ */
+const PLACES_OF_VERSION_24 = [
+	'ceiling',
+	'wall',
+	'pegs',
+	'window',
+	'shelf',
+	'coat-stand',
+	'chest',
+	'desk',
+	'rug',
+	'corner'
+];
+const FIRST_ROOM = 'tree';
+
+function toVersion25(record: StoredRecord): StoredRecord {
+	const hideout = record['hideout'];
+	if (!isRecord(hideout)) return { ...record, schemaVersion: 25 };
+	const rank = (place: string) => {
+		const index = PLACES_OF_VERSION_24.indexOf(place);
+		return index < 0 ? PLACES_OF_VERSION_24.length : index;
+	};
+	const objects = Object.entries(hideout)
+		.sort(([a], [b]) => rank(a) - rank(b))
+		.map(([spotId, objectId]) => ({
+			objectId,
+			roomId: FIRST_ROOM,
+			at: { spotId },
+			flipped: false,
+			size: 'normal'
+		}));
+	return { ...record, hideout: { ambience: null, objects }, schemaVersion: 25 };
+}
+
 /** Keyed by the version a step starts from; each step leads to the version just after. */
 const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[FIRST_SCHEMA_VERSION, toVersion2],
@@ -440,7 +479,8 @@ const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[20, toVersion21],
 	[21, toVersion22],
 	[22, toVersion23],
-	[23, toVersion24]
+	[23, toVersion24],
+	[24, toVersion25]
 ]);
 
 function versionOf(record: StoredRecord): number {

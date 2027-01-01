@@ -24,7 +24,15 @@ import {
 	withOpenedWorld,
 	withProgress
 } from './profile';
-import type { CompanionChoice, HelpQuestRecord, Profile, SessionRecord, Settings } from './types';
+import type {
+	CompanionChoice,
+	HelpQuestRecord,
+	HideoutState,
+	PlacedObject,
+	Profile,
+	SessionRecord,
+	Settings
+} from './types';
 
 const LESSON = 'fr.lesson.home-row-01';
 const WORLD = 'fr.world.garden';
@@ -157,7 +165,7 @@ describe('defaultSettings', () => {
 describe('createProfile', () => {
 	it('builds an uncalibrated profile with empty progress and injected id and date', () => {
 		expect(sampleProfile()).toEqual({
-			schemaVersion: 24,
+			schemaVersion: 25,
 			id: 'p-1',
 			name: 'Léa',
 			createdAt: 1_700_000_000_000,
@@ -177,7 +185,7 @@ describe('createProfile', () => {
 			openedWorldIds: [],
 			keptOpenLessonIds: [],
 			setAsideLessonIds: [],
-			hideout: {},
+			hideout: { ambience: null, objects: [] },
 			charDays: {},
 			journey: { visits: [], seenIds: [], copies: [] }
 		});
@@ -414,16 +422,39 @@ describe('profile updates', () => {
 });
 
 describe('withHideout', () => {
+	const crown: PlacedObject = {
+		objectId: 'fr.reward.crown',
+		roomId: 'tree',
+		at: { spotId: 'shelf' },
+		flipped: false,
+		size: 'normal'
+	};
+	const arranged: HideoutState = {
+		ambience: 'party',
+		objects: [crown, { ...crown, objectId: 'fr.reward.springs', at: { x: 12.5, y: 300 } }]
+	};
+	const damaged = (object: object) => () =>
+		withHideout(sampleProfile(), {
+			ambience: null,
+			objects: [{ ...crown, ...object } as PlacedObject]
+		});
+
 	it('keeps the hideout as the child arranged it, in place of the previous one', () => {
-		const once = withHideout(sampleProfile(), { shelf: 'fr.reward.crown' });
-		const twice = withHideout(once, { rug: 'fr.reward.springs' });
-		expect(once.hideout).toEqual({ shelf: 'fr.reward.crown' });
-		expect(twice.hideout).toEqual({ rug: 'fr.reward.springs' });
-		expect(parseProfile(twice)).toEqual(twice);
+		const once = withHideout(sampleProfile(), arranged);
+		const twice = withHideout(once, { ambience: null, objects: [] });
+		expect(once.hideout).toEqual(arranged);
+		expect(twice.hideout).toEqual({ ambience: null, objects: [] });
+		expect(parseProfile(once)).toEqual(once);
 	});
 
-	it('refuses an empty reward identifier', () => {
-		expect(() => withHideout(sampleProfile(), { shelf: '' })).toThrow(/hideout\.shelf/);
+	it('refuses an object that is not one', () => {
+		expect(damaged({ objectId: '' })).toThrow(/objects\[0\]\.objectId/);
+		expect(damaged({ size: 'giant' })).toThrow(/objects\[0\]\.size/);
+		expect(damaged({ flipped: 1 })).toThrow(/objects\[0\]\.flipped/);
+		expect(damaged({ at: { x: Number.NaN, y: 1 } })).toThrow(/at\.x/);
+		expect(damaged({ at: { x: 1 } })).toThrow(/at\.y/);
+		expect(damaged({ at: { spotId: 'shelf', x: 1 } })).toThrow(/at\.x/);
+		expect(damaged({ since: 3 })).toThrow(/since/);
 	});
 });
 
@@ -487,7 +518,7 @@ describe('parseProfile', () => {
 	it.each<[string, string[], unknown, RegExp]>([
 		['the first schema version', ['schemaVersion'], 1, /schemaVersion/],
 		['the schema version before', ['schemaVersion'], 22, /schemaVersion/],
-		['the schema version after', ['schemaVersion'], 25, /schemaVersion/],
+		['the schema version after', ['schemaVersion'], 26, /schemaVersion/],
 		['days of keys that are not a record', ['charDays'], 'none', /charDays/],
 		[
 			'a day of a key written otherwise',
@@ -705,8 +736,8 @@ describe('parseProfile', () => {
 		['an opened world that is not text', ['openedWorldIds'], [3], /openedWorldIds\[0\]/],
 		['a missing hideout', ['hideout'], REMOVE, /profile\.hideout/],
 		['a hideout that is a list', ['hideout'], ['fr.reward.crown'], /profile\.hideout/],
-		['an empty reward in the hideout', ['hideout', 'shelf'], '', /hideout\.shelf/],
-		['a reward of the hideout that is not text', ['hideout', 'shelf'], 3, /hideout\.shelf/]
+		['an unknown mood of the hideout', ['hideout', 'ambience'], 'storm', /hideout\.ambience/],
+		['a hideout without its objects', ['hideout', 'objects'], REMOVE, /hideout\.objects/]
 	])('rejects %s', (_label, path, value, message) => {
 		expect(() => parseProfile(mutate(path, value))).toThrow(message);
 	});

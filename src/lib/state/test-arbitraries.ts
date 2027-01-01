@@ -7,8 +7,10 @@ import type { CharSample, ProgressState, StarCount } from '../engine/progression
 import { FINGERING_PROFILE_IDS } from '../keyboard/layout-ids';
 import {
 	createProfile,
+	HIDEOUT_AMBIENCES,
 	markCalibrated,
 	parseProfile,
+	PLACED_SIZES,
 	updateSettings,
 	withCompanion,
 	withEarnedRewards,
@@ -22,6 +24,8 @@ import type {
 	CompanionChoice,
 	HandwritingSample,
 	HelpQuestRecord,
+	HideoutState,
+	PlacedAt,
 	Profile,
 	SessionRecord,
 	Settings
@@ -242,6 +246,28 @@ export const journeyArb: fc.Arbitrary<JourneyState> = fc.record({
 	)
 });
 
+const placedAtArb: fc.Arbitrary<PlacedAt> = fc.oneof(
+	fc.record({ spotId: fc.oneof(fc.constantFrom('shelf', 'wall', 'rug'), identifierArb) }),
+	fc.record({
+		x: fc.double({ min: 0, max: 560, noNaN: true }),
+		y: fc.double({ min: 0, max: 320, noNaN: true })
+	})
+);
+
+export const hideoutArb: fc.Arbitrary<HideoutState> = fc.record({
+	ambience: fc.constantFrom(null, ...HIDEOUT_AMBIENCES),
+	objects: fc.array(
+		fc.record({
+			objectId: identifierArb,
+			roomId: fc.constantFrom('tree', 'kitchen'),
+			at: placedAtArb,
+			flipped: fc.boolean(),
+			size: fc.constantFrom(...PLACED_SIZES)
+		}),
+		{ maxLength: 5 }
+	)
+});
+
 /** A profile that holds nothing of what version 2 added. */
 export const firstVersionProfileArb: fc.Arbitrary<Profile> = fc
 	.record({
@@ -278,7 +304,7 @@ export const profileArb: fc.Arbitrary<Profile> = fc
 			keptOpenLessonIds: fc.uniqueArray(identifierArb, { maxLength: 3 }),
 			setAsideLessonIds: fc.uniqueArray(identifierArb, { maxLength: 3 })
 		}),
-		hideout: fc.dictionary(fc.string({ maxLength: 12 }), identifierArb, { maxKeys: 4 }),
+		hideout: hideoutArb,
 		charDays: charDaysArb,
 		journey: journeyArb
 	})

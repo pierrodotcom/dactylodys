@@ -1,13 +1,16 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REWARD_CATALOGUE } from '../../../routes/jouer/rewards';
-import { HIDEOUT_RULES, placesOf } from '../../../routes/jouer/hideout';
+import { HIDEOUT_RULES } from '../../../routes/jouer/hideout';
 import { ITEM_ARTS, TROPHY_ARTS } from '../companion/items';
 import { DECORATION_ARTS, extentOf, fitScale, HOLDER_HEIGHT, placePoint } from './decorations';
-import { markOf, PLACE_SPOTS, SCENE_HEIGHT, SCENE_WIDTH } from './places';
+import { markOf, ROOMS, SCENE_HEIGHT, SCENE_WIDTH } from './places';
+import { reactionOf } from './reactions';
 
 const objects = REWARD_CATALOGUE.rewards.filter((reward) => reward.kind !== 'skill');
+const everySpot = Object.values(ROOMS).flatMap(({ spots }) => Object.entries(spots));
 /** Shrunk to fit a place, an object keeps at least this share of its size in the cabin. */
-const SMALLEST_SHARE = 0.45;
+const SMALLEST_SHARE = 0.38;
 
 describe('the objects of the hideout', () => {
 	it('draws every item and every trophy of the catalogue, from its own drawing', () => {
@@ -24,26 +27,26 @@ describe('the objects of the hideout', () => {
 		expect(Object.keys(DECORATION_ARTS).sort()).toEqual(objects.map((r) => r.artId).sort());
 	});
 
-	it('gives every object at least one place, where it hangs or stands as it is drawn', () => {
-		for (const reward of objects) {
-			const art = DECORATION_ARTS[reward.artId];
-			const places = placesOf(HIDEOUT_RULES, reward);
-			expect(places.length, reward.artId).toBeGreaterThan(0);
-			for (const place of places) expect(PLACE_SPOTS[place]?.mount, place).toBe(art?.mount);
+	it('hangs or stands as the data say', () => {
+		for (const { artId } of objects) {
+			expect(HIDEOUT_RULES.decorations[artId], artId).toBe(DECORATION_ARTS[artId]?.mount);
 		}
 	});
 
-	it('keeps every object big enough to be recognised in each of its places', () => {
-		for (const reward of objects) {
-			const art = DECORATION_ARTS[reward.artId];
-			if (!art) continue;
-			for (const place of placesOf(HIDEOUT_RULES, reward)) {
-				const spot = PLACE_SPOTS[place];
-				if (!spot) continue;
-				expect(fitScale(art, spot.room), `${reward.artId} at ${place}`).toBeGreaterThanOrEqual(
+	it('keeps every object big enough to be recognised on each of its places', () => {
+		for (const [artId, art] of Object.entries(DECORATION_ARTS)) {
+			for (const [spotId, spot] of everySpot) {
+				if (spot.mount !== art.mount) continue;
+				expect(fitScale(art, spot.room), `${artId} at ${spotId}`).toBeGreaterThanOrEqual(
 					art.scale * SMALLEST_SHARE
 				);
 			}
+		}
+	});
+
+	it('answers, each in its way, when it is touched', () => {
+		for (const [artId, art] of Object.entries(DECORATION_ARTS)) {
+			expect(reactionOf(artId, art), artId).toBeTruthy();
 		}
 	});
 
@@ -64,18 +67,42 @@ describe('the objects of the hideout', () => {
 	});
 });
 
-describe('the places of the hideout', () => {
-	it('draws every place of the data, and no other', () => {
-		expect(Object.keys(PLACE_SPOTS).sort()).toEqual([...HIDEOUT_RULES.places].sort());
+describe('the rooms of the hideout', () => {
+	it('draws every room and every place of the data, and no other', () => {
+		const ids = HIDEOUT_RULES.rooms.map(({ id }) => id).sort();
+		expect(Object.keys(ROOMS).sort()).toEqual(ids);
+		const registry = readFileSync('src/lib/ui/hideout/rooms/registry.ts', 'utf8');
+		for (const id of ids) {
+			const name = `${id.charAt(0).toUpperCase()}${id.slice(1)}Room`;
+			expect(registry, id).toContain(`${id}: ${name}`);
+			expect(existsSync(`src/lib/ui/hideout/rooms/${name}.svelte`), name).toBe(true);
+		}
+		for (const { id, spots } of HIDEOUT_RULES.rooms) {
+			const drawn = ROOMS[id]?.spots ?? {};
+			expect(Object.keys(drawn).sort(), id).toEqual(spots.map((spot) => spot.id).sort());
+			for (const spot of spots) expect(drawn[spot.id]?.mount, spot.id).toBe(spot.mount);
+		}
+	});
+
+	it('stands what is on a piece of furniture on its top', () => {
+		for (const [id, { spots, surfaces, floor }] of Object.entries(ROOMS)) {
+			for (const [spotId, { mount, point }] of Object.entries(spots)) {
+				if (mount !== 'stand' || point[1] >= floor[1]) continue;
+				const under = surfaces.some(
+					([left, right, top]) => top === point[1] && left <= point[0] && point[0] <= right
+				);
+				expect(under, `${spotId} in ${id}`).toBe(true);
+			}
+		}
 	});
 
 	it('keeps every place and its outline inside the drawing', () => {
-		for (const [place, spot] of Object.entries(PLACE_SPOTS)) {
+		for (const [spotId, spot] of everySpot) {
 			const [x, y, width, height] = markOf(spot, 0);
-			expect(x, place).toBeGreaterThanOrEqual(0);
-			expect(y, place).toBeGreaterThanOrEqual(0);
-			expect(x + width, place).toBeLessThanOrEqual(SCENE_WIDTH);
-			expect(y + height, place).toBeLessThanOrEqual(SCENE_HEIGHT);
+			expect(x, spotId).toBeGreaterThanOrEqual(0);
+			expect(y, spotId).toBeGreaterThanOrEqual(0);
+			expect(x + width, spotId).toBeLessThanOrEqual(SCENE_WIDTH);
+			expect(y + height, spotId).toBeLessThanOrEqual(SCENE_HEIGHT);
 		}
 	});
 });

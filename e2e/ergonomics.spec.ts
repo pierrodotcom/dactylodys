@@ -1203,7 +1203,7 @@ test.describe('on the screens children play on', CHROMIUM_ONLY, () => {
 		await expect(place).toBeFocused();
 		await expectInSight(page, place, 'place lit');
 		await place.click();
-		await expect(page.locator('[data-hideout-scene] [data-place-object]')).toHaveCount(1);
+		await expect(page.locator('[data-hideout-scene] [data-placed-object]')).toHaveCount(1);
 	});
 
 	test('centres a game on a tall screen and lets its scene grow', async ({ page }) => {

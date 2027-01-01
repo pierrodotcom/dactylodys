@@ -711,6 +711,9 @@
 		},
 		"hideout-fairy-glow": {
 			"$value": 0.7
+		},
+		"hideout-day-night": {
+			"$value": 0.14
 		}
 	},
 	"shadow": {

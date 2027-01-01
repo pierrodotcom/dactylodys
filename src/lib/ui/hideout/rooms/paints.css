@@ -1,0 +1,751 @@
+/*
+ * The paints of the rooms of the hideout, shared by their drawings: every colour, line and opacity
+ * is a token. A drawing only says what each shape is made of.
+ */
+.hideout path,
+.hideout rect,
+.hideout circle,
+.hideout ellipse {
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.hideout .wall {
+	fill: var(--dd-color-hideout-wall);
+}
+
+.hideout .plank-tint {
+	fill: var(--dd-color-hideout-shade);
+	opacity: var(--dd-opacity-hideout-plank);
+}
+
+.hideout .grain {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-wall-grain);
+	stroke-width: var(--dd-border-width-thin);
+	opacity: var(--dd-opacity-hideout-light);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .seam {
+	stroke: var(--dd-color-hideout-wall-seam);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .knot {
+	fill: var(--dd-color-hideout-wall-grain);
+}
+
+.hideout .knot-heart {
+	fill: var(--dd-color-hideout-wall-seam);
+}
+
+.hideout .sky-high {
+	stop-color: var(--dd-color-hideout-sky-high);
+}
+
+.hideout .sky-low {
+	stop-color: var(--dd-color-hideout-sky-low);
+}
+
+.hideout .glow-stop {
+	stop-color: var(--dd-color-hideout-glow);
+}
+
+.hideout .depth-stop {
+	stop-color: var(--dd-color-hideout-shade);
+	stop-opacity: var(--dd-opacity-hideout-cast);
+}
+
+.hideout .depth-stop.end,
+.hideout .glow-stop.end {
+	stop-opacity: 0;
+}
+
+.hideout .stars {
+	opacity: var(--dd-opacity-hideout-stars);
+}
+
+.hideout .star {
+	fill: var(--dd-color-hideout-star);
+}
+
+.hideout .sky-light {
+	fill: var(--dd-color-hideout-sky-light);
+}
+
+.hideout .sky-halo {
+	fill: var(--dd-color-hideout-sky-light);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+/* The sun is a full disc by day; at night a crescent moon: its shade is the night sky. */
+.hideout .moon-shade {
+	fill: var(--dd-color-hideout-sky-high);
+	opacity: var(--dd-opacity-hideout-stars);
+}
+
+.hideout .far-trees {
+	fill: var(--dd-color-hideout-sky-far);
+}
+
+.hideout .far-trees-shade {
+	fill: var(--dd-color-hideout-leaf-dark);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .twig {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-bark);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .twig-inside {
+	stroke-width: var(--dd-border-width-target);
+}
+
+.hideout .leaf {
+	fill: var(--dd-color-hideout-leaf);
+	stroke: var(--dd-color-hideout-ink);
+	stroke-width: var(--dd-border-width-thin);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .leaf-dark {
+	fill: var(--dd-color-hideout-leaf-dark);
+}
+
+.hideout .leaf-vein {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-leaf-light);
+	stroke-width: var(--dd-border-width-thin);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .glass-glint {
+	fill: var(--dd-color-hideout-light);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .mullion,
+.hideout .frame-edge,
+.hideout .furniture,
+.hideout .furniture-dark,
+.hideout .lid,
+.hideout .bracket,
+.hideout .beam,
+.hideout .bark,
+.hideout .floor,
+.hideout .skirting,
+.hideout .trapdoor,
+.hideout .paper,
+.hideout .peg,
+.hideout .nail,
+.hideout .metal,
+.hideout .pot,
+.hideout .pot-rim,
+.hideout .plant,
+.hideout .book-a,
+.hideout .book-c,
+.hideout .lamp,
+.hideout .bulb,
+.hideout .mat,
+.hideout .rug-edge,
+.hideout .fairy {
+	stroke: var(--dd-color-hideout-ink);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .mullion {
+	fill: var(--dd-color-hideout-beam);
+}
+
+.hideout .mullion-light,
+.hideout .furniture-light,
+.hideout .beam-light,
+.hideout .floor-light {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-light);
+	stroke-width: var(--dd-border-width-thin);
+	opacity: var(--dd-opacity-hideout-light);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .frame {
+	fill: var(--dd-color-hideout-beam);
+}
+
+.hideout .frame-light {
+	fill: var(--dd-color-hideout-beam-light);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .frame-edge {
+	fill: transparent;
+}
+
+.hideout .bolt {
+	fill: var(--dd-color-hideout-iron);
+}
+
+.hideout .furniture,
+.hideout .bracket,
+.hideout .lid {
+	fill: var(--dd-color-hideout-furniture);
+}
+
+.hideout .furniture-dark {
+	fill: var(--dd-color-hideout-furniture-dark);
+}
+
+.hideout .furniture-seam,
+.hideout .trapdoor-line,
+.hideout .floor-seam {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-furniture-dark);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .floor-seam {
+	stroke: var(--dd-color-hideout-floor-seam);
+}
+
+.hideout .lid {
+	fill: var(--dd-color-hideout-beam);
+}
+
+.hideout .coat-arm {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-furniture-dark);
+	stroke-width: var(--dd-border-width-target);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .peg {
+	fill: var(--dd-color-hideout-furniture-dark);
+}
+
+.hideout .peg-light {
+	fill: var(--dd-color-hideout-light);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .nail {
+	fill: var(--dd-color-hideout-iron);
+}
+
+.hideout .metal {
+	fill: var(--dd-color-hideout-metal);
+}
+
+.hideout .lock {
+	fill: var(--dd-color-hideout-ink);
+}
+
+.hideout .iron-line {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-iron);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .cast {
+	fill: var(--dd-color-hideout-shade);
+	opacity: var(--dd-opacity-hideout-cast);
+}
+
+.hideout .pot,
+.hideout .pot-rim {
+	fill: var(--dd-color-hideout-pot);
+}
+
+.hideout .plant {
+	fill: var(--dd-color-hideout-plant);
+}
+
+.hideout .plant-dark {
+	fill: var(--dd-color-hideout-plant-dark);
+}
+
+.hideout .book-a {
+	fill: var(--dd-color-hideout-book-a);
+}
+
+.hideout .book-c {
+	fill: var(--dd-color-hideout-book-c);
+}
+
+.hideout .paper {
+	fill: var(--dd-color-hideout-paper);
+}
+
+.hideout .tape {
+	fill: var(--dd-color-hideout-book-c);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .sketch,
+.hideout .sketch-ground {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-book-b);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .sketch-ground {
+	stroke: var(--dd-color-hideout-plant-dark);
+}
+
+.hideout .sketch-sun {
+	fill: var(--dd-color-hideout-book-c);
+}
+
+.hideout .beam {
+	fill: var(--dd-color-hideout-beam);
+}
+
+.hideout .beam-shade {
+	fill: var(--dd-color-hideout-beam-dark);
+}
+
+.hideout .fairy-string {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-cord);
+	stroke-width: var(--dd-border-width-thin);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .fairy-cap {
+	fill: var(--dd-color-hideout-iron);
+}
+
+.hideout .fairy.tone-0 {
+	fill: var(--dd-color-hideout-fairy-a);
+}
+
+.hideout .fairy.tone-1 {
+	fill: var(--dd-color-hideout-fairy-b);
+}
+
+.hideout .fairy.tone-2 {
+	fill: var(--dd-color-hideout-fairy-c);
+}
+
+.hideout .fairy-stop.tone-0 {
+	stop-color: var(--dd-color-hideout-fairy-a);
+}
+
+.hideout .fairy-stop.tone-1 {
+	stop-color: var(--dd-color-hideout-fairy-b);
+}
+
+.hideout .fairy-stop.tone-2 {
+	stop-color: var(--dd-color-hideout-fairy-c);
+}
+
+.hideout .fairy-stop.end {
+	stop-opacity: 0;
+}
+
+.hideout .fairy {
+	stroke-width: var(--dd-border-width-thin);
+}
+
+.hideout .fairy-glow {
+	opacity: var(--dd-opacity-hideout-fairy-glow);
+}
+
+.hideout .bark {
+	fill: var(--dd-color-hideout-bark);
+}
+
+.hideout .bark-light {
+	fill: var(--dd-color-hideout-bark-light);
+}
+
+.hideout .bark-line {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-bark-dark);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .bark-knot {
+	fill: var(--dd-color-hideout-bark-dark);
+}
+
+.hideout .floor {
+	fill: var(--dd-color-hideout-floor);
+	stroke: none;
+}
+
+.hideout .skirting {
+	fill: var(--dd-color-hideout-beam-dark);
+}
+
+.hideout .trapdoor {
+	fill: var(--dd-color-hideout-furniture);
+}
+
+.hideout .sunbeam {
+	opacity: var(--dd-opacity-hideout-beam);
+}
+
+.hideout .rug-edge {
+	fill: var(--dd-color-hideout-rug-edge);
+}
+
+.hideout .rug-base {
+	fill: var(--dd-color-hideout-rug-base);
+}
+
+.hideout .rug-a {
+	fill: var(--dd-color-hideout-rug-a);
+}
+
+.hideout .rug-b {
+	fill: var(--dd-color-hideout-rug-b);
+}
+
+.hideout .rug-c {
+	fill: var(--dd-color-hideout-rug-c);
+}
+
+.hideout .rug-fringe {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-rug-base);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .lamp {
+	fill: var(--dd-color-hideout-lamp);
+}
+
+.hideout .lamp-arm {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-lamp-dark);
+	stroke-width: var(--dd-border-width-target);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .lamp-light {
+	fill: var(--dd-color-hideout-light);
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .bulb {
+	fill: var(--dd-color-hideout-bulb);
+}
+
+.hideout .lamp-halo {
+	opacity: var(--dd-opacity-hideout-glow);
+}
+
+.hideout .lamp-night {
+	opacity: var(--dd-opacity-hideout-stars);
+}
+
+.hideout .mat {
+	fill: var(--dd-color-hideout-cushion);
+}
+
+.hideout .mat-ring {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-cushion-dark);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .night {
+	fill: var(--dd-color-hideout-night);
+	opacity: var(--dd-opacity-hideout-night);
+	pointer-events: none;
+}
+
+/* The mood the child chose, over the theme of the screen: the same lights, by day or at night. */
+.hideout[data-ambience='day'] {
+	--dd-color-hideout-sky-high: var(--dd-color-hideout-day-sky-high);
+	--dd-color-hideout-sky-low: var(--dd-color-hideout-day-sky-low);
+	--dd-color-hideout-sky-light: var(--dd-color-hideout-day-sky-light);
+	--dd-color-hideout-sky-far: var(--dd-color-hideout-day-sky-far);
+	--dd-color-hideout-leaf: var(--dd-color-hideout-day-leaf);
+	--dd-color-hideout-leaf-dark: var(--dd-color-hideout-day-leaf-dark);
+	--dd-color-hideout-leaf-light: var(--dd-color-hideout-day-leaf-light);
+	--dd-color-hideout-glow: var(--dd-color-hideout-day-glow);
+	--dd-opacity-hideout-night: var(--dd-opacity-hideout-day-night);
+	--dd-opacity-hideout-stars: var(--dd-opacity-hideout-day-stars);
+	--dd-opacity-hideout-beam: var(--dd-opacity-hideout-day-beam);
+	--dd-opacity-hideout-glow: var(--dd-opacity-hideout-day-glow);
+	--dd-opacity-hideout-fairy-glow: var(--dd-opacity-hideout-day-fairy-glow);
+}
+
+.hideout[data-ambience='evening'],
+.hideout[data-ambience='party'] {
+	--dd-color-hideout-sky-high: var(--dd-color-hideout-evening-sky-high);
+	--dd-color-hideout-sky-low: var(--dd-color-hideout-evening-sky-low);
+	--dd-color-hideout-sky-light: var(--dd-color-hideout-evening-sky-light);
+	--dd-color-hideout-sky-far: var(--dd-color-hideout-evening-sky-far);
+	--dd-color-hideout-leaf: var(--dd-color-hideout-evening-leaf);
+	--dd-color-hideout-leaf-dark: var(--dd-color-hideout-evening-leaf-dark);
+	--dd-color-hideout-leaf-light: var(--dd-color-hideout-evening-leaf-light);
+	--dd-color-hideout-glow: var(--dd-color-hideout-evening-glow);
+	--dd-opacity-hideout-night: var(--dd-opacity-hideout-evening-night);
+	--dd-opacity-hideout-stars: var(--dd-opacity-hideout-evening-stars);
+	--dd-opacity-hideout-beam: var(--dd-opacity-hideout-evening-beam);
+	--dd-opacity-hideout-glow: var(--dd-opacity-hideout-evening-glow);
+	--dd-opacity-hideout-fairy-glow: var(--dd-opacity-hideout-evening-fairy-glow);
+}
+
+/* The party is at night too, all the lamps lit. */
+.hideout[data-ambience='party'] {
+	--dd-opacity-hideout-night: var(--dd-opacity-hideout-party-night);
+}
+
+/* What the other rooms are made of: an outline in ink, a fine line, and the colour of each thing. */
+.hideout .ink {
+	stroke: var(--dd-color-hideout-ink);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .line,
+.hideout .fine {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-ink);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .fine {
+	stroke: var(--dd-color-hideout-wall-grain);
+	stroke-width: var(--dd-border-width-thin);
+}
+
+.hideout .soft {
+	opacity: var(--dd-opacity-hideout-light);
+}
+
+.hideout .sky {
+	fill: var(--dd-color-hideout-sky-low);
+}
+
+.hideout .of-kitchen-wall {
+	fill: var(--dd-color-hideout-kitchen-wall);
+}
+
+.hideout .of-kitchen-tile {
+	fill: var(--dd-color-hideout-kitchen-tile);
+}
+
+.hideout .of-kitchen-floor {
+	fill: var(--dd-color-hideout-kitchen-floor);
+}
+
+.hideout .of-kitchen-floor-dark {
+	fill: var(--dd-color-hideout-kitchen-floor-dark);
+}
+
+.hideout .of-fridge {
+	fill: var(--dd-color-hideout-fridge);
+}
+
+.hideout .of-stars-wall {
+	fill: var(--dd-color-hideout-stars-wall);
+}
+
+.hideout .of-stars-floor {
+	fill: var(--dd-color-hideout-stars-floor);
+}
+
+.hideout .of-stars-night {
+	fill: var(--dd-color-hideout-stars-night);
+}
+
+.hideout .of-grass {
+	fill: var(--dd-color-hideout-grass);
+}
+
+.hideout .of-grass-dark {
+	fill: var(--dd-color-hideout-grass-dark);
+}
+
+.hideout .of-fence {
+	fill: var(--dd-color-hideout-fence);
+}
+
+.hideout .of-garage-wall {
+	fill: var(--dd-color-hideout-garage-wall);
+}
+
+.hideout .of-garage-floor {
+	fill: var(--dd-color-hideout-garage-floor);
+}
+
+.hideout .of-garage-board {
+	fill: var(--dd-color-hideout-garage-board);
+}
+
+.hideout .of-garage-tyre {
+	fill: var(--dd-color-hideout-garage-tyre);
+}
+
+.hideout .of-post-wall {
+	fill: var(--dd-color-hideout-post-wall);
+}
+
+.hideout .of-post-floor {
+	fill: var(--dd-color-hideout-post-floor);
+}
+
+.hideout .of-travel-wall {
+	fill: var(--dd-color-hideout-travel-wall);
+}
+
+.hideout .of-travel-line {
+	fill: var(--dd-color-hideout-travel-line);
+}
+
+.hideout .of-sea {
+	fill: var(--dd-color-hideout-sea);
+}
+
+.hideout .of-paper {
+	fill: var(--dd-color-hideout-paper);
+}
+
+.hideout .of-rug-a {
+	fill: var(--dd-color-hideout-rug-a);
+}
+
+.hideout .of-rug-b {
+	fill: var(--dd-color-hideout-rug-b);
+}
+
+.hideout .of-rug-c {
+	fill: var(--dd-color-hideout-rug-c);
+}
+
+.hideout .of-rug-base {
+	fill: var(--dd-color-hideout-rug-base);
+}
+
+.hideout .of-rug-edge {
+	fill: var(--dd-color-hideout-rug-edge);
+}
+
+.hideout .of-cushion {
+	fill: var(--dd-color-hideout-cushion);
+}
+
+.hideout .of-saucer {
+	fill: var(--dd-color-hideout-saucer);
+}
+
+.hideout .of-jar {
+	fill: var(--dd-color-hideout-jar);
+}
+
+.hideout .of-metal {
+	fill: var(--dd-color-hideout-metal);
+}
+
+.hideout .of-iron {
+	fill: var(--dd-color-hideout-iron);
+}
+
+.hideout .of-book-a {
+	fill: var(--dd-color-hideout-book-a);
+}
+
+.hideout .of-book-b {
+	fill: var(--dd-color-hideout-book-b);
+}
+
+.hideout .of-book-c {
+	fill: var(--dd-color-hideout-book-c);
+}
+
+.hideout .of-pot {
+	fill: var(--dd-color-hideout-pot);
+}
+
+.hideout .of-plant {
+	fill: var(--dd-color-hideout-plant);
+}
+
+.hideout .of-plant-dark {
+	fill: var(--dd-color-hideout-plant-dark);
+}
+
+.hideout .of-leaf-dark {
+	fill: var(--dd-color-hideout-leaf-dark);
+}
+
+.hideout .of-beam {
+	fill: var(--dd-color-hideout-beam);
+}
+
+.hideout .of-wall {
+	fill: var(--dd-color-hideout-wall);
+}
+
+.hideout .of-furniture {
+	fill: var(--dd-color-hideout-furniture);
+}
+
+.hideout .of-furniture-dark {
+	fill: var(--dd-color-hideout-furniture-dark);
+}
+
+.hideout .of-light {
+	fill: var(--dd-color-hideout-light);
+}
+
+.hideout .of-star {
+	fill: var(--dd-color-hideout-star);
+}
+
+.hideout .of-lamp {
+	fill: var(--dd-color-hideout-lamp);
+}
+
+.hideout .of-bulb {
+	fill: var(--dd-color-hideout-bulb);
+}
+
+.hideout .of-bark {
+	fill: var(--dd-color-hideout-bark);
+}
+
+.hideout .drawn-kitchen-tile-line {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-kitchen-tile-line);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .drawn-stars-seam {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-stars-seam);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .drawn-travel-line {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-travel-line);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}
+
+.hideout .drawn-grass-dark {
+	fill: transparent;
+	stroke: var(--dd-color-hideout-grass-dark);
+	stroke-width: var(--dd-border-width-thick);
+	vector-effect: non-scaling-stroke;
+}

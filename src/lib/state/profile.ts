@@ -29,8 +29,13 @@ import type {
 	HandDrawing,
 	HandwritingSample,
 	HelpQuestRecord,
+	HideoutAmbience,
+	HideoutState,
 	KeyboardColors,
 	MotionPreference,
+	PlacedAt,
+	PlacedObject,
+	PlacedSize,
 	Profile,
 	SessionLength,
 	SessionRecord,
@@ -85,10 +90,22 @@ export const SESSION_LENGTHS = [
 const TEXT_SCALES = ['md', 'lg', 'xl'] as const satisfies readonly TextScale[];
 const TEXT_SPACINGS = ['normal', 'wide', 'wider'] as const satisfies readonly TextSpacing[];
 const AMBIENCES = ['none', ...AMBIENCE_IDS] as const satisfies readonly AmbiencePreference[];
+export const HIDEOUT_AMBIENCES = [
+	'day',
+	'evening',
+	'party'
+] as const satisfies readonly HideoutAmbience[];
+/** From the smallest to the largest. */
+export const PLACED_SIZES = [
+	'small',
+	'normal',
+	'large',
+	'huge'
+] as const satisfies readonly PlacedSize[];
 const STAR_COUNTS = [0, 1, 2, 3] as const satisfies readonly StarCount[];
 
 /** Version of the profiles this code writes; older ones go through `migrations.ts` first. */
-export const PROFILE_SCHEMA_VERSION = 24;
+export const PROFILE_SCHEMA_VERSION = 25;
 /** Bounds of a nickname, in graphemes. */
 export const MIN_NAME_LENGTH = 1;
 export const MAX_NAME_LENGTH = 20;
@@ -125,6 +142,16 @@ const PROFILE_KEYS = [
 	'charDays',
 	'journey'
 ] as const satisfies readonly (keyof Profile)[];
+const HIDEOUT_KEYS = ['ambience', 'objects'] as const satisfies readonly (keyof HideoutState)[];
+const PLACED_OBJECT_KEYS = [
+	'objectId',
+	'roomId',
+	'at',
+	'flipped',
+	'size'
+] as const satisfies readonly (keyof PlacedObject)[];
+/** Far beyond the drawing of any room: a guard against a damaged number, not a rule of layout. */
+const MAX_HIDEOUT_COORDINATE = 10_000;
 const CHAR_DAY_KEYS = ['day', 'attempts', 'errors'] as const satisfies readonly (keyof CharDay)[];
 const SESSION_KEYS = [
 	'lessonId',
@@ -290,7 +317,7 @@ export function createProfile(input: NewProfileInput): Profile {
 		openedWorldIds: [],
 		keptOpenLessonIds: [],
 		setAsideLessonIds: [],
-		hideout: {},
+		hideout: emptyHideout(),
 		charDays: {},
 		journey: emptyJourney()
 	};
@@ -364,12 +391,17 @@ export function withOpenedWorld(profile: Profile, worldId: string): Profile {
 	return { ...profile, openedWorldIds: [...profile.openedWorldIds, id] };
 }
 
+/** Nothing set down yet, and no mood chosen. */
+export function emptyHideout(): HideoutState {
+	return { ambience: null, objects: [] };
+}
+
 /**
- * The hideout as the child arranged it, in place of the previous one: a reward identifier by place
- * identifier. Which places and rewards make sense is decided with the catalogue, by the caller.
+ * The hideout as the child arranged it, in place of the previous one. Which rooms, places and
+ * rewards make sense is decided with the catalogue, by the caller.
  */
-export function withHideout(profile: Profile, hideout: Readonly<Record<string, string>>): Profile {
-	return { ...profile, hideout: parseRecordOf(hideout, 'hideout', expectIdentifier) };
+export function withHideout(profile: Profile, hideout: HideoutState): Profile {
+	return { ...profile, hideout: parseHideout(hideout, 'hideout') };
 }
 
 export function withJourney(profile: Profile, journey: JourneyState): Profile {
@@ -741,6 +773,43 @@ function parseUniqueIdentifiers(data: unknown, path: string): string[] {
 	return ids;
 }
 
+function parsePlacedAt(data: unknown, path: string): PlacedAt {
+	const record = expectRecord(data, path);
+	if (Object.hasOwn(record, 'spotId')) {
+		expectExactKeys(record, ['spotId'], path);
+		return { spotId: expectIdentifier(record['spotId'], `${path}.spotId`) };
+	}
+	expectExactKeys(record, ['x', 'y'], path);
+	const coordinate = (name: 'x' | 'y') =>
+		expectFiniteNumber(record[name], `${path}.${name}`, 0, MAX_HIDEOUT_COORDINATE);
+	return { x: coordinate('x'), y: coordinate('y') };
+}
+
+function parsePlacedObject(data: unknown, path: string): PlacedObject {
+	const record = expectRecord(data, path);
+	expectExactKeys(record, PLACED_OBJECT_KEYS, path);
+	return {
+		objectId: expectIdentifier(record['objectId'], `${path}.objectId`),
+		roomId: expectIdentifier(record['roomId'], `${path}.roomId`),
+		at: parsePlacedAt(record['at'], `${path}.at`),
+		flipped: expectBoolean(record['flipped'], `${path}.flipped`),
+		size: expectOneOf(record['size'], PLACED_SIZES, `${path}.size`)
+	};
+}
+
+function parseHideout(data: unknown, path: string): HideoutState {
+	const record = expectRecord(data, path);
+	expectExactKeys(record, HIDEOUT_KEYS, path);
+	const ambience = record['ambience'];
+	return {
+		ambience:
+			ambience === null ? null : expectOneOf(ambience, HIDEOUT_AMBIENCES, `${path}.ambience`),
+		objects: expectArray(record['objects'], `${path}.objects`).map((raw, index) =>
+			parsePlacedObject(raw, `${path}.objects[${index}]`)
+		)
+	};
+}
+
 function parseVisit(data: unknown, path: string): StopVisit {
 	const record = expectRecord(data, path);
 	expectExactKeys(record, VISIT_KEYS, path);
@@ -852,7 +921,7 @@ export function parseProfile(data: unknown): Profile {
 			root['setAsideLessonIds'],
 			'profile.setAsideLessonIds'
 		),
-		hideout: parseRecordOf(root['hideout'], 'profile.hideout', expectIdentifier),
+		hideout: parseHideout(root['hideout'], 'profile.hideout'),
 		charDays: parseRecordOf(root['charDays'], 'profile.charDays', parseCharDays),
 		journey: parseJourneyState(root['journey'], 'profile.journey')
 	};

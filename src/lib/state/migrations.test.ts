@@ -10,6 +10,7 @@ import {
 	createProfile,
 	markCalibrated,
 	parseProfile,
+	emptyHideout,
 	PROFILE_SCHEMA_VERSION,
 	updateSettings,
 	withCompanion,
@@ -41,9 +42,12 @@ import {
 	asVersion21,
 	asVersion22,
 	asVersion23,
+	asVersion24,
+	hideoutOfPlaces,
 	asVersion19,
 	EMPTY_JOURNAL,
 	withEmptyHideout,
+	withPlacesOnly,
 	withEveryKeyColoured,
 	withFilledHand,
 	withNothingSetAside,
@@ -299,7 +303,7 @@ describe('migrateProfile', () => {
 			helpQuest: null,
 			gamePlays: {},
 			...EMPTY_JOURNAL,
-			hideout: {},
+			hideout: emptyHideout(),
 			charDays: { f: [{ day: null, attempts: 30, errors: 6 }] }
 		});
 	});
@@ -392,7 +396,7 @@ describe('migrateProfile', () => {
 			helpQuest: null,
 			gamePlays: {},
 			...EMPTY_JOURNAL,
-			hideout: {},
+			hideout: emptyHideout(),
 			charDays: { f: [{ day: '2026-11-19', attempts: 30, errors: 6 }] }
 		});
 		expect(asVersion4(profileOfVersion4)).toEqual(STORED_BY_VERSION_4);
@@ -460,7 +464,7 @@ describe('migrateProfile', () => {
 						earnedRewardIds: [],
 						helpQuest: null,
 						...EMPTY_JOURNAL,
-						hideout: {},
+						hideout: emptyHideout(),
 						keptOpenLessonIds: []
 					})
 				);
@@ -500,7 +504,7 @@ describe('migrateProfile', () => {
 						earnedRewardIds: [],
 						helpQuest: null,
 						...EMPTY_JOURNAL,
-						hideout: {},
+						hideout: emptyHideout(),
 						keptOpenLessonIds: []
 					})
 				);
@@ -517,7 +521,7 @@ describe('migrateProfile', () => {
 					earnedRewardIds: [],
 					helpQuest: null,
 					...EMPTY_JOURNAL,
-					hideout: {},
+					hideout: emptyHideout(),
 					keptOpenLessonIds: []
 				});
 			})
@@ -640,7 +644,7 @@ describe('migrateProfile', () => {
 				const migrated = parseProfile(migrateProfile(toJson(asVersion12(profile))));
 				expect(migrated).toEqual(withEmptyHideout(profile));
 				expect(migrated.schemaVersion).toBe(PROFILE_SCHEMA_VERSION);
-				expect(migrated.hideout).toEqual({});
+				expect(migrated.hideout).toEqual(emptyHideout());
 			})
 		);
 	});
@@ -682,7 +686,7 @@ describe('migrateProfile', () => {
 		const current = parseProfile(migrateProfile(STORED_BY_VERSION_4));
 		const stored = { ...asVersion12(current), hideout: { shelf: 'fr.reward.crown' } };
 		const migrated = parseProfile(migrateProfile(stored));
-		expect(migrated.hideout).toEqual({ shelf: 'fr.reward.crown' });
+		expect(migrated.hideout).toEqual(hideoutOfPlaces({ shelf: 'fr.reward.crown' }));
 	});
 
 	it('keeps the age group of a version 11 record that already holds it', () => {
@@ -1604,5 +1608,70 @@ describe('version 24: the lines of the texts copied', () => {
 		expect(read({ ...copy, lineCount: 0 }).ok).toBe(false);
 		expect(read('none').ok).toBe(false);
 		expect(readProfile(withCopies('none')).ok).toBe(false);
+	});
+});
+
+describe('version 25: the rooms of the hideout', () => {
+	const base = parseProfile(migrateProfile(STORED_BY_VERSION_4));
+	/** Every place of version 24 taken, written as a device may hold them: in any order. */
+	const FULL = {
+		corner: 'fr.reward.roller-skates',
+		rug: 'fr.reward.springs',
+		desk: 'fr.reward.souvenir-pot',
+		chest: 'fr.reward.crown',
+		'coat-stand': 'fr.reward.mail-bag',
+		shelf: 'fr.reward.keys-accents',
+		window: 'fr.reward.party-balloons',
+		pegs: 'fr.reward.chef-hat',
+		wall: 'fr.reward.medal-zoo',
+		ceiling: 'fr.reward.ring-float'
+	};
+	const full = { ...asVersion24(base), hideout: FULL };
+
+	it('keeps every object of a full cabin on its place, at its size, from the back to the front', () => {
+		const { hideout } = parseProfile(migrateProfile(toJson(full)));
+		expect(hideout.ambience).toBeNull();
+		expect(hideout.objects.map(({ at }) => at)).toEqual(
+			[
+				'ceiling',
+				'wall',
+				'pegs',
+				'window',
+				'shelf',
+				'coat-stand',
+				'chest',
+				'desk',
+				'rug',
+				'corner'
+			].map((spotId) => ({ spotId }))
+		);
+		for (const [place, objectId] of Object.entries(FULL)) {
+			expect(hideout.objects).toContainEqual({
+				objectId,
+				roomId: 'tree',
+				at: { spotId: place },
+				flipped: false,
+				size: 'normal'
+			});
+		}
+		expect(hideout.objects).toHaveLength(Object.keys(FULL).length);
+	});
+
+	it('changes nothing else, whatever the cabin holds, known places or not', () => {
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const migrated = parseProfile(migrateProfile(toJson(asVersion24(profile))));
+				expect(migrated).toEqual(withPlacesOnly(profile));
+				expect(parseProfile(migrateProfile(toJson(migrated)))).toEqual(migrated);
+			})
+		);
+	});
+
+	it('refuses a damaged hideout rather than lose it', () => {
+		const withHideoutOf = (hideout: unknown) => readProfile({ ...full, hideout }).ok;
+		expect(withHideoutOf('none')).toBe(false);
+		expect(withHideoutOf({ shelf: 3 })).toBe(false);
+		expect(withHideoutOf({ shelf: '' })).toBe(false);
+		expect(withHideoutOf({})).toBe(true);
 	});
 });

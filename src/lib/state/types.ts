@@ -159,7 +159,7 @@ export interface CharDay {
 
 /** One child on this device. Plain JSON, never leaves the device. */
 export interface Profile {
-	readonly schemaVersion: 24;
+	readonly schemaVersion: 25;
 	readonly id: string;
 	/** Nickname chosen by the child; shown only on this device. */
 	readonly name: string;
@@ -217,11 +217,10 @@ export interface Profile {
 	 */
 	readonly setAsideLessonIds: readonly string[];
 	/**
-	 * What the child put in its hideout (version 13): the reward identifier set down in each place,
-	 * by place identifier. Read through the catalogue: what is unknown, not owned or not allowed
-	 * there is left out, never deleted.
+	 * What the child put in its hideout (version 25: rooms, free positions). Read through the
+	 * catalogue: what is unknown, not owned or not allowed there is left out, never deleted.
 	 */
-	readonly hideout: Readonly<Record<string, string>>;
+	readonly hideout: HideoutState;
 	/**
 	 * The most recent days on which each character was typed, oldest first, each day once (version
 	 * 18), keyed like `progress.chars`. Read by the adult space only, to tell an acquired key from
@@ -234,6 +233,31 @@ export interface Profile {
 	 * copied. Never what the child wrote, nor anything that tells how long ago it came.
 	 */
 	readonly journey: JourneyState;
+}
+
+/** The moods of the hideout; none chosen: it follows the theme of the screen. */
+export type HideoutAmbience = 'day' | 'evening' | 'party';
+
+/** How large an object is drawn, from the smallest to the largest. */
+export type PlacedSize = 'small' | 'normal' | 'large' | 'huge';
+
+/** On one of the marked places of a room, or anywhere, in units of the drawing of the room. */
+export type PlacedAt = { readonly spotId: string } | { readonly x: number; readonly y: number };
+
+/** An object set down in a room of the hideout. */
+export interface PlacedObject {
+	readonly objectId: string;
+	readonly roomId: string;
+	readonly at: PlacedAt;
+	/** Turned to look the other way. */
+	readonly flipped: boolean;
+	readonly size: PlacedSize;
+}
+
+export interface HideoutState {
+	readonly ambience: HideoutAmbience | null;
+	/** From the back to the front: the last one set down is drawn over the others. */
+	readonly objects: readonly PlacedObject[];
 }
 
 /**

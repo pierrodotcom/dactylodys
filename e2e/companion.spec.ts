@@ -512,7 +512,21 @@ test.describe('companion and rewards', () => {
 	test('says « Dans la cabane » of an object set down there, and wears it once chosen', async ({
 		page
 	}) => {
-		const child: Profile = { ...profileWithNecklace('Rose'), hideout: { pegs: NECKLACE.id } };
+		const child: Profile = {
+			...profileWithNecklace('Rose'),
+			hideout: {
+				ambience: null,
+				objects: [
+					{
+						objectId: NECKLACE.id,
+						roomId: 'tree',
+						at: { spotId: 'pegs' },
+						flipped: false,
+						size: 'normal'
+					}
+				]
+			}
+		};
 		await reachMapAs(page, child);
 		await button(page, message('play_companion_open')).click();
 		await expect(heading(page, message('play_companion_title'))).toBeVisible();
@@ -528,9 +542,9 @@ test.describe('companion and rewards', () => {
 		await expect
 			.poll(async () => {
 				const record = await stored(page, child);
-				return [record.hideout, record.companion.wornItemIds];
+				return [record.hideout.objects, record.companion.wornItemIds];
 			})
-			.toEqual([{}, [NECKLACE.id]]);
+			.toEqual([[], [NECKLACE.id]]);
 	});
 
 	test(

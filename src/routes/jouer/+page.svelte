@@ -59,7 +59,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { applySettings } from '$lib/state/apply-settings';
-	import { moveObject, readBelongings, type ObjectMove } from '$lib/state/belongings';
+	import { moveObject, readBelongings, type HideoutChange } from '$lib/state/belongings';
 	import {
 		createProfile,
 		defaultSettings,
@@ -113,7 +113,7 @@
 		recordHelpOutcome,
 		tourPrizes
 	} from './companion';
-	import { belongingRules, HIDEOUT_RULES } from './hideout';
+	import { belongingRules, HIDEOUT_RULES, openRooms } from './hideout';
 	import { progressionFor } from './content';
 	import { INITIAL_SCREEN, transition, type FlowEvent, type Screen, type StopFace } from './flow';
 	import { recordJourneyPart, type JourneyGame, type JourneyRun } from './journey';
@@ -283,7 +283,9 @@
 	);
 	/** Where each object is; one set down in the hideout and worn too stays in the hideout. */
 	const objectSpots = $derived(profile && belongings ? readBelongings(profile, belongings) : null);
-	const setDownIds = $derived(new Set(Object.values(objectSpots?.hideout ?? {})));
+	const setDownIds = $derived(
+		new Set(objectSpots?.hideout.objects.map(({ objectId }) => objectId) ?? [])
+	);
 	const look = $derived(
 		catalogue && objectSpots ? resolveCompanion(catalogue, owned, objectSpots.companion) : null
 	);
@@ -842,7 +844,7 @@
 	 * takes it out of the hideout and setting it down takes it off the companion. `false`: it could
 	 * not be kept on this device.
 	 */
-	async function moveBelonging(move: ObjectMove): Promise<boolean> {
+	async function moveBelonging(move: HideoutChange): Promise<boolean> {
 		const rules = belongings;
 		if (!profile || !rules) return true;
 		try {
@@ -853,12 +855,12 @@
 		return commit((current) => moveObject(current, move, rules));
 	}
 
-	async function moveInHideout(move: ObjectMove) {
+	async function moveInHideout(move: HideoutChange) {
 		hideoutSaveFailed = !(await moveBelonging(move));
 	}
 
 	async function wearOrTakeOff(item: RewardDefinition, worn: boolean) {
-		const move: ObjectMove = worn
+		const move: HideoutChange = worn
 			? { kind: 'wear', objectId: item.id }
 			: { kind: 'put-away', objectId: item.id };
 		companionSaveFailed = !(await moveBelonging(move));
@@ -1585,12 +1587,19 @@
 					<Later
 						{catalogue}
 						{owned}
-						layout={profile.hideout}
+						rooms={openRooms(
+							HIDEOUT_RULES,
+							{ progression, progress: profile.progress, journeyOpen },
+							profile.hideout.objects
+						)}
+						hideout={profile.hideout}
+						chosenItemIds={profile.companion.wornItemIds}
+						still={isMotionReduced(profile.settings, systemPrefersReduced)}
 						{wornIds}
 						{sounds}
 						{voice}
 						saveFailed={hideoutSaveFailed}
-						onmove={(move) => void moveInHideout(move)}
+						onchange={(change) => void moveInHideout(change)}
 						onback={() => go({ type: 'close-hideout' })}
 					/>
 				{:else}
