@@ -226,6 +226,20 @@ test.describe('The journey', () => {
 	);
 
 	test(
+		'the map opens on the way to the journey, not on the last lesson',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1366, height: 625 });
+			await openMap(page, child());
+			const journey = button(page, message('play_journey_open'));
+			await expect(journey).toBeFocused();
+			await expect(journey).toBeInViewport({ ratio: 1 });
+			await page.keyboard.press('Enter');
+			await expect(heading(page, message('play_journey_title'))).toBeVisible();
+		}
+	);
+
+	test(
 		'the questions of a stop are answered as the child likes',
 		CHROMIUM_ONLY,
 		async ({ page }) => {
