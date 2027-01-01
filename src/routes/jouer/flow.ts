@@ -51,8 +51,12 @@ export type Screen =
 	/** « Le grand voyage »: its stops, then one of them, a part played there, a part written there. */
 	| { readonly name: 'journey' }
 	| { readonly name: 'journey-stop'; readonly stop: StopFace }
-	| { readonly name: 'journey-game'; readonly stop: StopFace }
-	| { readonly name: 'journey-write'; readonly stop: StopFace };
+	/** `again`: a text of the notebook copied once more; its end leads back there. */
+	| { readonly name: 'journey-game'; readonly stop: StopFace; readonly again?: true }
+	| { readonly name: 'journey-write'; readonly stop: StopFace }
+	/** The texts already copied there, and the child's hand beside its keyboard, when it asks. */
+	| { readonly name: 'journey-notebook' }
+	| { readonly name: 'journey-pace' };
 
 /**
  * Screens that the settings and the companion open from and come back to. A game paused for the
@@ -71,7 +75,9 @@ export type SettingsOrigin =
 	| { readonly name: 'free-done' }
 	| { readonly name: 'journey' }
 	| { readonly name: 'journey-stop'; readonly stop: StopFace }
-	| { readonly name: 'journey-game'; readonly stop: StopFace };
+	| { readonly name: 'journey-game'; readonly stop: StopFace; readonly again?: true }
+	| { readonly name: 'journey-notebook' }
+	| { readonly name: 'journey-pace' };
 
 export type FlowEvent =
 	| { readonly type: 'profiles-loaded' }
@@ -93,6 +99,10 @@ export type FlowEvent =
 	| { readonly type: 'open-writing' }
 	| { readonly type: 'back-to-journey' }
 	| { readonly type: 'back-to-stop' }
+	| { readonly type: 'open-notebook' }
+	| { readonly type: 'copy-again'; readonly stop: StopFace }
+	| { readonly type: 'open-pace' }
+	| { readonly type: 'back-to-notebook' }
 	| { readonly type: 'change-player' }
 	/** The profile on screen was deleted from the adult space, in another page of the app. */
 	| { readonly type: 'player-removed' }
@@ -131,7 +141,9 @@ const CAN_CHANGE_PLAYER: ReadonlySet<Screen['name']> = new Set([
 	'free-done',
 	'journey',
 	'journey-stop',
-	'journey-write'
+	'journey-write',
+	'journey-notebook',
+	'journey-pace'
 ]);
 
 /** Screens no player is on yet. */
@@ -148,6 +160,8 @@ function originOf(screen: Screen): SettingsOrigin | null {
 		case 'free-done':
 		case 'journey':
 		case 'journey-stop':
+		case 'journey-notebook':
+		case 'journey-pace':
 			return screen;
 		default:
 			return null;
@@ -289,15 +303,25 @@ export function transition(screen: Screen, event: FlowEvent): Screen {
 			return event.type === 'back-to-map' ? { name: 'map' } : screen;
 		case 'journey':
 			if (event.type === 'open-stop') return { name: 'journey-stop', stop: event.stop };
+			if (event.type === 'open-notebook') return { name: 'journey-notebook' };
 			return event.type === 'back-to-map' ? { name: 'map' } : screen;
 		case 'journey-stop':
 			if (event.type === 'start') return { name: 'journey-game', stop: screen.stop };
 			if (event.type === 'open-writing') return { name: 'journey-write', stop: screen.stop };
 			return event.type === 'back-to-journey' ? { name: 'journey' } : screen;
 		case 'journey-game':
-			return event.type === 'quit' || event.type === 'completed'
-				? { name: 'journey-stop', stop: screen.stop }
-				: screen;
+			if (event.type !== 'quit' && event.type !== 'completed') return screen;
+			return screen.again
+				? { name: 'journey-notebook' }
+				: { name: 'journey-stop', stop: screen.stop };
+		case 'journey-notebook':
+			if (event.type === 'copy-again') {
+				return { name: 'journey-game', stop: event.stop, again: true };
+			}
+			if (event.type === 'open-pace') return { name: 'journey-pace' };
+			return event.type === 'back-to-journey' ? { name: 'journey' } : screen;
+		case 'journey-pace':
+			return event.type === 'back-to-notebook' ? { name: 'journey-notebook' } : screen;
 		case 'journey-write':
 			return event.type === 'back-to-stop' ? { name: 'journey-stop', stop: screen.stop } : screen;
 	}

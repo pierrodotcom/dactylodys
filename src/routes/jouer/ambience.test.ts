@@ -25,6 +25,8 @@ describe('isAmbienceScreen', () => {
 		{ name: 'free-note' },
 		{ name: 'free-done' },
 		{ name: 'journey' },
+		{ name: 'journey-notebook' },
+		{ name: 'journey-pace' },
 		{ name: 'journey-stop', stop: { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' } },
 		{ name: 'settings', back: { name: 'map' } }
 	])('goes on between two games ($name)', (screen) => {

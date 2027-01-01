@@ -21,7 +21,9 @@ const BETWEEN_GAMES: ReadonlySet<ScreenName> = new Set([
 	'free-done',
 	'journey',
 	'journey-stop',
-	'journey-write'
+	'journey-write',
+	'journey-notebook',
+	'journey-pace'
 ]);
 
 /**

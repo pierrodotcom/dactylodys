@@ -2856,31 +2856,43 @@
 			"$value": "15rem"
 		},
 		"journey-place-min": {
-			"$description": "Narrowest place on the road of « Le grand voyage »: four on a row of a laptop or a tablet, three on a phone.",
-			"$value": "clamp({size.journey-place-small}, 24vw, {size.journey-place})"
-		},
-		"journey-place-small": {
-			"$value": "5.5rem"
+			"$description": "Narrowest place on the road of « Le grand voyage »: never more than four on a row, three on a phone.",
+			"$value": "max({size.journey-place}, 24%)"
 		},
 		"journey-place": {
-			"$value": "11.5rem"
+			"$value": "5.5rem"
+		},
+		"journey-page-art": {
+			"$description": "The place beside its text in the notebook: small enough for the text and the way to turn the page to be seen at once.",
+			"$value": "clamp({size.map-postcard}, calc((100dvh - 29rem) * 1.5), {size.journey-road})"
 		},
 		"journey-road": {
 			"$value": "30rem"
+		},
+		"journey-road-at": {
+			"$description": "How low the road passes behind the pictures of the places.",
+			"$value": "40%"
 		},
 		"journey-road-min": {
 			"$description": "Under this width, the road goes below the stop proposed.",
 			"$value": "min({size.journey-road}, 100%)"
 		},
+		"journey-road-max": {
+			"$description": "Three rows of places under the title, in the height of the window.",
+			"$value": "max({size.journey-road}, calc((100dvh - 20.5rem) * 2.13))"
+		},
 		"journey-next": {
 			"$value": "18rem"
+		},
+		"journey-next-large": {
+			"$value": "26rem"
 		},
 		"journey-next-min": {
 			"$value": "min({size.journey-next}, 100%)"
 		},
 		"journey-next-max": {
-			"$description": "The stop proposed, large, without hiding the road on the low window of a laptop.",
-			"$value": "24rem"
+			"$description": "The stop proposed, large, its drawing and its words in the height of the window.",
+			"$value": "clamp({size.journey-next}, calc(100dvh - 19rem), {size.journey-next-large})"
 		},
 		"player-companion": {
 			"$description": "The companion of a player beside their nickname, in « Qui joue ? ».",

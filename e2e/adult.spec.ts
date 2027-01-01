@@ -2,7 +2,7 @@ import { expect as baseExpect, test, type Download, type Page } from '@playwrigh
 import { readFileSync } from 'node:fs';
 import type { CharProgress } from '../src/lib/engine/progression/types';
 import { BACKUP_FORMAT_ID, exportBackup } from '../src/lib/state/backup';
-import { updateSettings } from '../src/lib/state/profile';
+import { updateSettings, withJourney } from '../src/lib/state/profile';
 import type { CharDay, Profile, SessionRecord } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
 import {
@@ -126,6 +126,19 @@ function busyChild(name: string): Profile {
 		adultWords: ['lune', 'vélo', 'train']
 	};
 }
+
+/** The same child, on the way: two new texts copied, a little faster than the hand. */
+function travellingChild(name: string): Profile {
+	const copies = ['fr.journey-text.cordouan', 'fr.journey-text.citronnade'].map((textId) => ({
+		textId,
+		finishedAt: Date.parse('2026-10-26T10:00:00Z'),
+		correctCharsPerMinute: 65,
+		accuracy: 88,
+		lineCount: null
+	}));
+	return withJourney(busyChild(name), { visits: [], seenIds: [], copies });
+}
+
 /**
  * A child whose two first plays were measured from the first key of each group, and the three
  * last ones from the moment each group could be typed: 61 characters per minute at the median.
@@ -401,6 +414,7 @@ test.describe('adult space', () => {
 				'keys-title',
 				'evolution-title',
 				'target-title',
+				'classroom-title',
 				'child-sheet-title',
 				'worlds-title',
 				'words-title',
@@ -429,16 +443,41 @@ test.describe('adult space', () => {
 		}
 	);
 
+	test(
+		'says three signs for a first try in class, never a level to reach',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			const traveller = travellingChild('Noé');
+			await reachPlayers(page, [lou, traveller]);
+			await enterAdultSpace(page);
+			await passGate(page);
+			await openReport(page, traveller);
+			const classroom = page.locator('[data-child-classroom]');
+			const sign = (id: string) => classroom.locator(`[data-sign="${id}"]`);
+			await expect(sign('pace')).toHaveAttribute('data-state', 'met');
+			await expect(sign('accuracy')).toHaveAttribute('data-state', 'not-yet');
+			await expect(sign('keyboard')).toHaveAttribute('data-state', 'not-yet');
+			await expect(classroom.getByText(message('adult_classroom_note'))).toBeVisible();
+			await expectNoAxeViolation(page);
+
+			await page.keyboard.press('Escape');
+			await openReport(page, lou);
+			await expect(sign('pace')).toHaveAttribute('data-state', 'unknown');
+			await expect(sign('accuracy')).toHaveAttribute('data-state', 'unknown');
+		}
+	);
+
 	test('prints the report of a child on two pages at most, without its buttons nor its fields', async ({
 		page,
 		browserName
 	}) => {
 		const busy = busyChild('Sam');
-		await reachPlayers(page, [lou, busy]);
+		const traveller = travellingChild('Noé');
+		await reachPlayers(page, [lou, busy, traveller]);
 		await enterAdultSpace(page);
 		await passGate(page);
 
-		for (const child of [lou, busy]) {
+		for (const child of [lou, busy, traveller]) {
 			await openReport(page, child);
 			await page.evaluate(() => {
 				const counted = window as unknown as { printed: number };

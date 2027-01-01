@@ -41,6 +41,8 @@ describe('screenTitle', () => {
 			{ name: 'free-note' },
 			{ name: 'free-done' },
 			{ name: 'journey' },
+			{ name: 'journey-notebook' },
+			{ name: 'journey-pace' },
 			{ name: 'journey-stop', stop: { id: 'fr.stop.one', title: 'Une escale', themeId: 'espace' } }
 		];
 		expect(new Set(screens.map(titleOf)).size).toBe(screens.length);
