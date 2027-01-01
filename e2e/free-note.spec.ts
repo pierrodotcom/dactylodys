@@ -9,15 +9,18 @@ import {
 	openPage,
 	readJson,
 	reloadPage,
+	seedExercises,
 	setRewards,
-	storedRecord
+	storedRecord,
+	throughResult,
+	throughStory
 } from './support';
 
 /** « Le petit mot libre »: offered, never asked for; nothing of it is judged, measured nor kept. */
 
 const expect = baseExpect.configure({ timeout: 15_000 });
 
-const { worlds } = readJson<{ worlds: { lessons: { id: string }[] }[] }>(
+const { worlds } = readJson<{ worlds: { lessons: { id: string; title: string }[] }[] }>(
 	'content/fr/progression/azerty-decouverte.json'
 );
 const { starters } = readJson<{ starters: { start: string; ideas: string[] }[] }>(
@@ -28,7 +31,11 @@ const NAME = 'Sacha';
 const NOTE = 'un draggon qui fé la siestte\nxyzzy';
 const WORD = 'xyzzy';
 
-const { message } = loadMessages();
+/** The fourth lesson of the third world offers the note, the third one does not. */
+const OFFERING = worlds[2]?.lessons[3] as { id: string; title: string };
+
+const { message, templateRegex } = loadMessages();
+const GROUP_LABEL = templateRegex('ui_target_text_label');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const field = (page: Page) => page.getByRole('textbox');
@@ -148,6 +155,36 @@ test.describe('The free note', () => {
 			await expect(heading(page, message('play_map_title'))).toBeVisible();
 		}
 	);
+
+	test('the result of a lesson that offers it leads there', CHROMIUM_ONLY, async ({ page }) => {
+		const passed = worlds.slice(0, 3).flatMap((world) => world.lessons);
+		await openMap(
+			page,
+			advancedProfile({
+				name: NAME,
+				passed: Object.fromEntries(passed.map(({ id }) => [id, 3 as const]))
+			})
+		);
+		await seedExercises(page, 3);
+		await page.locator('button[data-world-fold="fr.world.espace"]').click();
+		await page.getByRole('button', { name: OFFERING.title }).click();
+		await throughStory(page, heading(page, OFFERING.title));
+		await page.getByRole('button', { name: message('game_rocket_play') }).click();
+		await expect(page.locator('#game-input')).toBeFocused();
+		const label = page.locator('.target-text > .dd-visually-hidden').first();
+		const finale = button(page, message('game_shared_finale_continue'));
+		const ended = page.locator('[data-result-step]').first();
+		await expect(async () => {
+			if (await finale.isVisible()) await finale.click();
+			const text = (await label.allTextContents())[0] ?? '';
+			const typed = GROUP_LABEL.exec(text)?.groups?.['text'];
+			if (typed) await page.keyboard.type(typed);
+			await expect(ended).toBeVisible({ timeout: 300 });
+		}).toPass({ timeout: 45_000 });
+		await throughResult(page);
+		await openNote(page);
+		await expect(heading(page, message('play_note_title'))).toBeVisible();
+	});
 
 	test('fits the screen, without any axe violation', CHROMIUM_ONLY, async ({ page }) => {
 		await openMap(page, playerAfter(2));
