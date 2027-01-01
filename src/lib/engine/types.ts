@@ -33,6 +33,20 @@ export interface SessionSetup extends Partial<SessionOptions> {
 	readonly shownAt?: number;
 	/** The text is typed from memory: it hides once its first character is typed (`SessionState.recall`). */
 	readonly hides?: boolean;
+	/**
+	 * The child picks what to type among these texts, one of which is the text of the session: the
+	 * first character typed picks the one that starts with it. At least two, each with its own first
+	 * character. Never with `start`.
+	 */
+	readonly choices?: readonly string[];
+}
+
+/** The texts a child picks from, and the one picked. */
+export interface SessionChoice {
+	/** Each text split into graphemes, like `SessionState.target`. */
+	readonly options: readonly (readonly string[])[];
+	/** Index in `options` of the text picked, which is then the target; `null` before the first character. */
+	readonly chosen: number | null;
 }
 
 /**
@@ -100,6 +114,11 @@ export interface SessionState {
 	readonly pausedAt?: number;
 	/** What is seen of a text typed from memory (`SessionSetup.hides`); absent for a text to copy. */
 	readonly recall?: RecallView;
+	/**
+	 * What the child picks from (`SessionSetup.choices`); absent for a given text. Until one is
+	 * picked, `target` is only the first of them: a character that starts none changes nothing.
+	 */
+	readonly choice?: SessionChoice;
 }
 
 export type SessionEvent =

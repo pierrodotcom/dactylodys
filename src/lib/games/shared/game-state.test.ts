@@ -836,3 +836,41 @@ describe('a word typed from memory', () => {
 		expect(play(during, [{ type: 'stop-hiding' }])).toBe(during);
 	});
 });
+
+describe('a group whose answer the child picks', () => {
+	const answers = ['des skis', 'jus'].map((text) => ({
+		text,
+		reaction: `re ${text}`,
+		mood: 'delighted' as const
+	}));
+	const game = (policy: 'retry' | 'backspace' = 'retry') =>
+		createGame(['fj', 'des skis', 'dk'], policy, {
+			prompts: [null, { kind: 'choice', question: 'Quoi ?', answers }, { kind: 'hide' }]
+		});
+	const asked = (policy?: 'retry' | 'backspace') =>
+		play(typeText(game(policy), 'fj'), [{ type: 'advance' }]);
+
+	it('takes the answer picked as its text, kept to the end', () => {
+		const picked = typeText(asked(), 'j');
+		expect(picked.groups).toEqual(['fj', 'jus', 'dk']);
+		const done = typeText(picked, 'us');
+		expect(done.phase).toBe('celebrating');
+		expect(done.groups).toEqual(['fj', 'jus', 'dk']);
+		expect(done.finished.at(-1)).toMatchObject({ accuracy: 100, totalKeystrokes: 3 });
+	});
+
+	it.each(['retry', 'backspace'] as const)(
+		'does not count, show nor sound a key that starts no answer (%s)',
+		(policy) => {
+			const state = asked(policy);
+			expect(typeText(state, 'x')).toBe(state);
+		}
+	);
+
+	it('stays a question after a pause, and once words no longer hide', () => {
+		const paused = play(asked(), [{ type: 'pause' }, { type: 'resume' }, { type: 'stop-hiding' }]);
+		expect(paused.session.choice?.chosen).toBeNull();
+		expect(paused.prompts.map((prompt) => prompt?.kind ?? null)).toEqual([null, 'choice', null]);
+		expect(typeText(paused, 'j').groups[1]).toBe('jus');
+	});
+});

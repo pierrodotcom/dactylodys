@@ -57,8 +57,8 @@ function rulesFor(
  * « Le mot qui se cache »: a few words of an exercise already made are typed from memory
  * (`HiddenWordRules`), drawn with `rng` among the short words whose every letter this child types
  * right lately. A hidden word is alone in its group: words side by side are parted, as long as the
- * games can draw one more group. A suite, a phrase, a text and a group that arrives begun are left
- * as they are. Without a word that can hide, the exercise is given back unchanged.
+ * games can draw one more group. A suite, a phrase, a text, a question and a group that arrives begun
+ * are left as they are. Without a word that can hide, the exercise is given back unchanged.
  */
 export function withHiddenWords(
 	progression: ProgressionDefinition,
@@ -76,8 +76,9 @@ export function withHiddenWords(
 		...progression.worlds.flatMap(({ lessons }) => lessons.flatMap((lesson) => lesson.words))
 	]);
 	const groups = exercise.groups.map((group) => group.split(SPACE));
+	const promptOf = (group: number): GroupPrompt | null => exercise.prompts?.[group] ?? null;
 	const places = groups.flatMap((words, group): Place[] =>
-		words.every((word) => known.has(word.toLocaleLowerCase()))
+		promptOf(group) === null && words.every((word) => known.has(word.toLocaleLowerCase()))
 			? words.flatMap((word, index) =>
 					isWellKnown(word, progress, rules)
 						? [{ group, word: index, written: word.toLocaleLowerCase() }]
@@ -100,7 +101,7 @@ export function withHiddenWords(
 
 	const parted = exercise.groups.flatMap((text, group) => {
 		const place = hidden.get(group);
-		if (place === undefined) return [{ text, prompt: null }];
+		if (place === undefined) return [{ text, prompt: promptOf(group) }];
 		return (groups[group] as string[]).map((word, index) => ({
 			text: word,
 			prompt: index === place.word ? HIDE : null

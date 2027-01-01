@@ -1,11 +1,16 @@
+import { haveDistinctStarts } from '../choice';
 import { toGraphemes } from '../graphemes';
 import { LINE_BREAK, findLesson, learnedChars, reachableChars } from './definition';
 import type {
 	AgeBand,
+	AnswerEntry,
+	AnswerMood,
 	BankSource,
 	PhraseBank,
 	PhraseEntry,
 	ProgressionDefinition,
+	QuestionBank,
+	QuestionEntry,
 	ReviewStatus,
 	TextBank,
 	TextEntry,
@@ -78,7 +83,7 @@ function expectSlug(value: unknown, path: string): string {
 
 function parseHeader(
 	root: Record<string, unknown>,
-	type: 'words' | 'phrases' | 'texts',
+	type: 'words' | 'phrases' | 'texts' | 'questions',
 	path: string
 ): { id: string; locale: string } {
 	if (root['schemaVersion'] !== 1) fail(`${path}.schemaVersion`, 'expected 1');
@@ -483,4 +488,58 @@ export function textGroups(entry: TextEntry, maxLength = 0): string[] {
 	});
 	if (current !== '') groups.push(current);
 	return groups;
+}
+
+const ANSWER_MOODS: readonly AnswerMood[] = ['delighted', 'puzzled', 'laughing'];
+const MIN_ANSWERS = 2;
+const MAX_ANSWER_WORDS = 3;
+
+function parseAnswer(value: unknown, path: string): AnswerEntry {
+	const record = expectRecord(value, path);
+	rejectUnknown(record, ['text', 'reaction', 'mood'], path);
+	const text = parsePhraseText(record['text'], `${path}.text`);
+	if (text.split(' ').length > MAX_ANSWER_WORDS) {
+		fail(`${path}.text`, `expected at most ${MAX_ANSWER_WORDS} words`);
+	}
+	const mood = ANSWER_MOODS.find((candidate) => candidate === record['mood']);
+	if (mood === undefined) fail(`${path}.mood`, `expected one of: ${ANSWER_MOODS.join(', ')}`);
+	return { text, reaction: expectString(record['reaction'], `${path}.reaction`), mood };
+}
+
+export function parseQuestionBank(data: unknown): QuestionBank {
+	const root = expectRecord(data, 'questions');
+	rejectUnknown(root, ['schemaVersion', 'id', 'locale', 'questions'], 'questions');
+	const { id, locale } = parseHeader(root, 'questions', 'questions');
+	const language = new Intl.Locale(locale).language;
+	const idPattern = new RegExp(`^${language}\\.question\\.${SLUG}$`);
+
+	const seen = new Set<string>();
+	const questions = expectArray(root['questions'], 'questions.questions').map(
+		(raw, i): QuestionEntry => {
+			const path = `questions.questions[${i}]`;
+			const record = expectRecord(raw, path);
+			rejectUnknown(record, ['id', 'question', 'answers', 'review', 'ages'], path);
+			const questionId = expectString(record['id'], `${path}.id`);
+			if (!idPattern.test(questionId)) fail(`${path}.id`, `expected ${language}.question.<slug>`);
+			if (seen.has(questionId)) fail(`${path}.id`, `duplicate question "${questionId}"`);
+			seen.add(questionId);
+			const answers = expectArray(record['answers'], `${path}.answers`).map((answer, j) =>
+				parseAnswer(answer, `${path}.answers[${j}]`)
+			);
+			if (answers.length < MIN_ANSWERS) {
+				fail(`${path}.answers`, `expected at least ${MIN_ANSWERS} answers`);
+			}
+			if (!haveDistinctStarts(answers.map(({ text }) => text))) {
+				fail(`${path}.answers`, 'expected answers that each start with their own letter');
+			}
+			return {
+				id: questionId,
+				question: expectString(record['question'], `${path}.question`),
+				answers,
+				review: parseReview(record['review'], `${path}.review`),
+				...parseAges(record['ages'], `${path}.ages`)
+			};
+		}
+	);
+	return { schemaVersion: 1, id, locale, questions };
 }

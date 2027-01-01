@@ -129,5 +129,7 @@ export interface GameProps {
 /** A mini-game as the play flow sees it. Its title and description live in the messages, keyed by `id`. */
 export interface GameDefinition {
 	readonly id: string;
+	/** Its groups may be questions the child answers as they like (`GroupPrompt` of kind `choice`). */
+	readonly asksQuestions?: true;
 	readonly load: () => Promise<{ default: import('svelte').Component<GameProps> }>;
 }

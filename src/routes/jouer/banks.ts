@@ -1,7 +1,13 @@
-import { parsePhraseBank, parseTextBank, parseWordBank } from '$lib/engine/progression/banks';
+import {
+	parsePhraseBank,
+	parseQuestionBank,
+	parseTextBank,
+	parseWordBank
+} from '$lib/engine/progression/banks';
 import type {
 	PhraseBank,
 	ProgressionDefinition,
+	QuestionBank,
 	TextBank,
 	WordBank
 } from '$lib/engine/progression/types';
@@ -12,6 +18,8 @@ export interface BankSources {
 	readonly phrases: () => Promise<unknown>;
 	/** The useful texts of the last world, for a language that has some. */
 	readonly texts?: () => Promise<unknown>;
+	/** The questions whose answer the child picks, for a language that has some. */
+	readonly questions?: () => Promise<unknown>;
 }
 
 /** The banks that could be loaded; a missing one means the exercise goes on without it. */
@@ -19,6 +27,7 @@ export interface LoadedBanks {
 	readonly words?: WordBank;
 	readonly phrases?: PhraseBank;
 	readonly texts?: TextBank;
+	readonly questions?: QuestionBank;
 }
 
 export type BankReporter = (message: string, error: unknown) => void;
@@ -28,7 +37,9 @@ export const BANK_SOURCES: Readonly<Record<string, BankSources>> = {
 	fr: {
 		words: () => import('../../../content/fr/words/base.json').then((module) => module.default),
 		phrases: () => import('../../../content/fr/phrases/base.json').then((module) => module.default),
-		texts: () => import('../../../content/fr/texts/base.json').then((module) => module.default)
+		texts: () => import('../../../content/fr/texts/base.json').then((module) => module.default),
+		questions: () =>
+			import('../../../content/fr/questions/floup.json').then((module) => module.default)
 	}
 };
 
@@ -59,17 +70,21 @@ export async function loadBanks(
 	const language = new Intl.Locale(progression.locale).language;
 	const source = Object.hasOwn(sources, language) ? sources[language] : undefined;
 	if (source === undefined) return {};
-	const [words, phrases, texts] = await Promise.all([
+	const [words, phrases, texts, questions] = await Promise.all([
 		loadOne('word', source.words, parseWordBank, report),
 		loadOne('phrase', source.phrases, parsePhraseBank, report),
 		source.texts === undefined
 			? Promise.resolve(undefined)
-			: loadOne('text', source.texts, parseTextBank, report)
+			: loadOne('text', source.texts, parseTextBank, report),
+		source.questions === undefined
+			? Promise.resolve(undefined)
+			: loadOne('question', source.questions, parseQuestionBank, report)
 	]);
 	return {
 		...(words === undefined ? {} : { words }),
 		...(phrases === undefined ? {} : { phrases }),
-		...(texts === undefined ? {} : { texts })
+		...(texts === undefined ? {} : { texts }),
+		...(questions === undefined ? {} : { questions })
 	};
 }
 

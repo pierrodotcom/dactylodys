@@ -73,6 +73,10 @@ export const TEXT_FIELDS = {
 	dev: { shown: ['prompts[].title', 'prompts[].instruction'], typed: ['prompts[].text'] },
 	phrases: { shown: [], typed: ['phrases[].text'] },
 	texts: { shown: [], typed: ['texts[].lines[]'] },
+	questions: {
+		shown: ['questions[].question', 'questions[].answers[].reaction'],
+		typed: ['questions[].answers[].text']
+	},
 	words: {
 		shown: ['themes[].title'],
 		typed: ['words[].text'],

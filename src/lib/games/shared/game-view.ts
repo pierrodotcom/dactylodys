@@ -7,12 +7,19 @@ import {
 	sceneForGroup,
 	type SceneChoice
 } from '../../engine/rewards/scenes';
+import type { GroupPrompt } from '../../engine/progression/types';
+import type { SessionChoice } from '../../engine/types';
 import type { KeyCode } from '../../keyboard/types';
 import { completedCount, type GameMood, type GamePhase, type GameState } from './game-state';
 
 /** What a game skin gets to draw: the common state of every mini-game, nothing else. */
 export interface GameView {
+	/** The text of each group: an answer once picked, the first of its answers before. */
 	readonly groups: readonly string[];
+	/** How each group is asked (`Exercise.prompts`); empty: all are copied. */
+	readonly prompts: readonly (GroupPrompt | null)[];
+	/** The answers the child picks from in the current group, and the one picked; `null`: a given text. */
+	readonly choice: SessionChoice | null;
 	/** Index of the current group; the last one once the game is over. */
 	readonly groupIndex: number;
 	/** Graphemes of the current group. */
@@ -98,6 +105,8 @@ export function viewOf(
 	};
 	return {
 		groups: state.groups,
+		prompts: state.prompts,
+		choice: state.session.choice ?? null,
 		groupIndex: state.groupIndex,
 		group: state.session.target,
 		position: state.session.position,

@@ -24,6 +24,7 @@
 	import { aidedContext, supportLevel, type SupportLevel } from '$lib/engine/progression/support';
 	import { passedLessonCount, unlockedScenes } from '$lib/engine/rewards/scenes';
 	import { generateExercise } from '$lib/engine/progression/exercise';
+	import { withAnswerChoices } from '$lib/engine/progression/answer-choices';
 	import { withHiddenWords } from '$lib/engine/progression/hidden-words';
 	import { keyNeighbors } from '$lib/engine/progression/repair';
 	import { wordLimits } from '$lib/engine/progression/word-limits';
@@ -1007,7 +1008,16 @@
 				firstOfDay: isFirstOfDay(profile.sessions, startsAt, utcOffsetAt(startsAt))
 			};
 			const drawnFrom = support === 'aided' ? aidedContext(context, RESULT_RULES.support) : context;
-			const made = generateExercise(progression, lessonId, Math.random, drawnFrom);
+			const copied = generateExercise(progression, lessonId, Math.random, drawnFrom);
+			const made = definition.asksQuestions
+				? withAnswerChoices(
+						progression,
+						copied,
+						Math.random,
+						drawnFrom,
+						playsOf(profile, definition.id)
+					)
+				: copied;
 			// A race is run on the pace alone: no word hides in it.
 			exercise =
 				profile.settings.hiddenWords && !race
@@ -1027,6 +1037,11 @@
 		storyPutOff = putOff.length > 0 ? { lessonId, moments: putOff } : null;
 		openGame(profile);
 		go(event);
+	}
+
+	/** Plays of a game the child has finished. */
+	function playsOf({ gamePlays }: Pick<Profile, 'gamePlays'>, gameId: string): number {
+		return Object.hasOwn(gamePlays, gameId) ? (gamePlays[gameId] ?? 0) : 0;
 	}
 
 	/** What every game starts with, whatever it is played for. */
@@ -1255,9 +1270,7 @@
 				rewardRhythm: rewardRhythmFor(PLAY_RULES, progression, exercise.lessonId)
 			}}
 			{sounds}
-			playCount={Object.hasOwn(current.gamePlays, activeGameId)
-				? current.gamePlays[activeGameId]
-				: 0}
+			playCount={playsOf(current, activeGameId)}
 			ghost={raceGhost ?? undefined}
 			ghostGreeting={raceGreeting}
 			onTyped={ontyped}

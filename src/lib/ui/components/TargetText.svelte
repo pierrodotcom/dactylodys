@@ -23,6 +23,8 @@
 		 * its room, with a line in its place: nothing moves when it hides or shows. Absent: everything.
 		 */
 		recall?: RecallView;
+		/** An answer the child did not pick: quieter, nothing in it is to type, and it is not read out. */
+		aside?: boolean;
 		/** Calm motion: the text goes from one line to the next without sliding. */
 		still?: boolean;
 	}
@@ -37,6 +39,7 @@
 		pending = [],
 		lines,
 		recall = 'text',
+		aside = false,
 		still = false
 	}: Props = $props();
 
@@ -70,6 +73,7 @@
 
 	// While something is to erase, the next character waits: Backspace is the key to press.
 	function stateOf(index: number): 'done' | 'current' | 'next' {
+		if (aside) return 'next';
 		if (index < position) return 'done';
 		return index === position && pending.length === 0 ? 'current' : 'next';
 	}
@@ -95,8 +99,10 @@
 	});
 </script>
 
-<div class="target-text">
-	<p class="dd-visually-hidden">{alternative}</p>
+<div class="target-text" data-aside={aside || undefined}>
+	{#if !aside}
+		<p class="dd-visually-hidden">{alternative}</p>
+	{/if}
 	<div class="text" aria-hidden="true" data-lines={lines} bind:this={view}>
 		<!-- As wide as the text without what is to erase: it says where the text starts, once. -->
 		<div class="ruler">
@@ -294,6 +300,11 @@
 		border-block-end-style: solid;
 		border-block-end-color: var(--dd-color-text-secondary);
 		visibility: visible;
+	}
+
+	.target-text[data-aside] .cell {
+		color: var(--dd-color-text-secondary);
+		font-weight: var(--dd-font-weight-regular);
 	}
 
 	.cell[data-state='done'] {

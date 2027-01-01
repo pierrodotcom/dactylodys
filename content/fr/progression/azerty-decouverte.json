@@ -104,6 +104,11 @@
 			"minAttempts": 10,
 			"maxErrorRate": 0.1
 		},
+		"answerChoices": {
+			"minPerPlay": 2,
+			"maxPerPlay": 4,
+			"answers": { "8-9": 2, "10-12": 3 }
+		},
 		"earlyPhrases": {
 			"worlds": 1,
 			"fromWorld": 4,

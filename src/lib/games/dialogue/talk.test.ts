@@ -40,7 +40,8 @@ function viewAfter(text: string, playCount = 0, groups = ['fj', 'dk', 'sl fj']):
 describe('albumPages', () => {
 	it('keeps every answer under the question it answered, on two pages', () => {
 		const view = { ...viewOf(createGame(['la', 'lu', 'li'], 'retry'), false), playOffset: 4 };
-		expect(albumPages(['q1', 'q2', 'q3', 'q4', 'q5'], view)).toEqual([
+		const questions = ['q1', 'q2', 'q3', 'q4', 'q5'].map((text) => () => text);
+		expect(albumPages(questions, view)).toEqual([
 			[
 				{ index: 0, question: 'q5', answer: 'la' },
 				{ index: 1, question: 'q1', answer: 'lu' }
@@ -50,7 +51,38 @@ describe('albumPages', () => {
 	});
 
 	it('has one page for a single answer', () => {
-		expect(albumPages(['q1'], viewOf(createGame(['la'], 'retry'), false))).toHaveLength(1);
+		expect(albumPages([() => 'q1'], viewOf(createGame(['la'], 'retry'), false))).toHaveLength(1);
+	});
+});
+
+describe('an answer the child picks', () => {
+	const answers = [
+		{ text: 'ski', reaction: 'Brr', mood: 'puzzled' },
+		{ text: 'jus', reaction: 'Miam', mood: 'laughing' }
+	] as const;
+	const asked = (text: string) =>
+		viewOf(
+			type(
+				createGame(['ski', 'dk'], 'retry', {
+					prompts: [{ kind: 'choice', question: 'Quoi ?', answers }, null]
+				}),
+				text
+			),
+			false
+		);
+
+	it('has the reaction and the face of that answer', () => {
+		expect(reactionOf(REACTIONS, asked('jus'))?.line()).toBe('Miam');
+		expect(hostFace(REACTIONS, asked('jus'))).toBe('laughing');
+		expect(hostFace(REACTIONS, asked('ski'))).toBe('puzzled');
+		expect(hostFace(REACTIONS, asked('j'))).toBe('asking');
+	});
+
+	it('is kept in the album under its own question', () => {
+		expect(albumPages([() => 'q1', () => 'q2'], asked('jus')).flat()).toEqual([
+			{ index: 0, question: 'Quoi ?', answer: 'jus' },
+			{ index: 1, question: 'q2', answer: 'dk' }
+		]);
 	});
 });
 
