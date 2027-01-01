@@ -46,6 +46,6 @@ Le site ne charge rien depuis un autre site : une politique de sécurité de con
 ## Licences
 
 - Code : [AGPL-3.0-or-later](LICENSE).
-- Contenus pédagogiques, textes, dessins, sons et voix créés pour le projet : CC BY-SA 4.0.
+- Contenus pédagogiques, textes, dessins et sons créés pour le projet : CC BY-SA 4.0. La voix a ses propres conditions, écrites dans `static/ATTRIBUTIONS.md`.
 - Dispositions de clavier (`layouts/`) : données dérivées du CLDR (licence Unicode).
 - Ressources tierces et contributions : [`static/ATTRIBUTIONS.md`](static/ATTRIBUTIONS.md), repris dans la page « Crédits et licences » du jeu.

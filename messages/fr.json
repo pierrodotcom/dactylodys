@@ -1335,6 +1335,6 @@
 	"credits_source_lexique_link": "Site de Lexique",
 	"credits_source_wiktionary": "Mots du jeu, rangés par thèmes : catégories du Wiktionnaire français, par ses contributeurs. Licence {license}.",
 	"credits_source_wiktionary_link": "Site du Wiktionnaire français",
-	"credits_source_voice": "Voix des consignes et du récit : {name}, enregistrée pour le projet. Licence {license}.",
+	"credits_source_voice": "Voix des consignes et du récit : {name}. {source}. Conditions : {license}.",
 	"credits_detail_link": "Lire la liste complète des attributions, sur GitHub"
 }

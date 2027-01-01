@@ -1,4 +1,6 @@
-import { VOICE_LICENSE, VOICE_SOURCE } from './import-plan';
+import type { VoiceManifest } from '../../../src/lib/audio/voice-types';
+
+type Voice = VoiceManifest['voice'];
 
 /*
  * Adds or updates the row of the voice in the table of `static/ATTRIBUTIONS.md`. The whole table is
@@ -50,17 +52,17 @@ export function voiceFolderMark(locale: string): string {
 	return `\`static/voice/${locale}/\``;
 }
 
-export function voiceAttributionRow(locale: string, author: string): string[] {
+export function voiceAttributionRow(locale: string, voice: Voice): string[] {
 	return [
 		`Voix des consignes et du récit (${voiceFolderMark(locale)})`,
-		escapeCell(author),
-		VOICE_SOURCE,
-		VOICE_LICENSE
+		escapeCell(voice.name),
+		escapeCell(voice.source),
+		escapeCell(voice.license)
 	];
 }
 
 /** The same document, with the row of this voice added at the end of the table or replaced. */
-export function updateAttributions(markdown: string, locale: string, author: string): string {
+export function updateAttributions(markdown: string, locale: string, voice: Voice): string {
 	const lines = markdown.split('\n');
 	const first = lines.findIndex((line) => ROW_PATTERN.test(line));
 	if (first < 0) throw new Error('No table found in the attributions file');
@@ -68,7 +70,7 @@ export function updateAttributions(markdown: string, locale: string, author: str
 	while (end < lines.length && ROW_PATTERN.test(lines[end] ?? '')) end += 1;
 	const [header = [], , ...rows] = lines.slice(first, end).map(parseRow);
 
-	const row = voiceAttributionRow(locale, author);
+	const row = voiceAttributionRow(locale, voice);
 	const mark = voiceFolderMark(locale);
 	const existing = rows.findIndex((cells) => cells[0]?.includes(mark));
 	if (existing >= 0) rows[existing] = row;
