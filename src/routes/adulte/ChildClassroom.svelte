@@ -1,6 +1,7 @@
 <!--
 	Three signs for a first try in class, read on the new texts of « Le grand voyage », and how to try:
 	little by little. Help to choose a moment, never a result promised nor a level to reach.
+	On the screen only: the printed report stays on two pages.
 -->
 <script lang="ts">
 	import { copyingPace } from '$lib/engine/journey/notebook';
@@ -117,12 +118,7 @@
 	</li>
 {/snippet}
 
-<section
-	class="classroom"
-	aria-labelledby="classroom-title"
-	data-child-classroom
-	data-print-hidden={profile.journey.copies.length === 0 || undefined}
->
+<section class="classroom" aria-labelledby="classroom-title" data-child-classroom data-print-hidden>
 	<h2 id="classroom-title">{m.adult_classroom_title()}</h2>
 	<p>{m.adult_classroom_intro()}</p>
 	<ul>

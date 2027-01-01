@@ -413,8 +413,22 @@ test.describe('The journey', () => {
 			);
 			await openPace(withHand(profile, 10));
 			await expect(page.getByText(message('play_pace_caught_up'))).toBeVisible();
+		}
+	);
+
+	test(
+		'Back leaves the gauge for the notebook, then the notebook for the stops',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await openMap(page, withHand(visited([PHARE], [copyOf(PHARE, 50)]), 12));
+			await openJourney(page);
+			await button(page, message('play_journey_notebook')).click();
+			await button(page, message('play_notebook_pace')).click();
+			await expect(heading(page, message('play_pace_title'))).toBeVisible();
 			await page.goBack();
 			await expect(heading(page, message('play_notebook_title'))).toBeVisible();
+			await page.goBack();
+			await expect(heading(page, message('play_journey_title'))).toBeVisible();
 		}
 	);
 
