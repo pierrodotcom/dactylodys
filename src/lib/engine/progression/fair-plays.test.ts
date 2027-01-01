@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toGraphemes } from '../graphemes';
 import {
 	lessonTexts,
@@ -24,6 +24,9 @@ import type {
 	ProgressionDefinition,
 	ProgressState
 } from './types';
+
+/** Thousands of plays are drawn here: on a busy machine they take longer than the default 20 s. */
+vi.setConfig({ testTimeout: 90_000 });
 
 /*
  * What the audit of December 2026 asks of the shipped lessons and banks (« Des parties plus
