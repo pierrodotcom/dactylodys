@@ -524,6 +524,14 @@
 		if (at !== null) await setDown(reward, inRoomId, at);
 	}
 
+	/** The object held goes where this room has most space. */
+	async function settle() {
+		const was = held;
+		if (was === null) return;
+		letGo();
+		await settleIn(was.reward, roomId, was.from?.size ?? 'normal');
+	}
+
 	async function putAway(reward: RewardDefinition) {
 		const item = inSentence(reward.title);
 		const takenOff = worn.has(reward.id);
@@ -562,7 +570,7 @@
 			if (frame) companion = companionBeside(frame);
 		}
 		selectedId = reward.id;
-		status = m.play_hideout_selected({ item: reward.title });
+		status = m.play_hideout_selected();
 	}
 
 	async function closeTools() {
@@ -869,7 +877,7 @@
 
 <ScreenFrame
 	title={m.play_hideout_title()}
-	roomy
+	spacious
 	compact
 	back={{ label: m.play_hideout_back(), onclick: onback }}
 >
@@ -897,109 +905,111 @@
 				{/each}
 			</div>
 		{/if}
-		<div
-			class="scene"
-			data-hideout-scene
-			data-sticky={sceneSticky || undefined}
-			data-stuck={sceneStuck || undefined}
-			data-holding={held !== null || undefined}
-			bind:this={sceneBox}
-		>
-			<HideoutScene
-				{roomId}
-				{objects}
-				{marks}
-				held={held?.reward.id ?? null}
-				{dragging}
-				{landed}
-				{reacting}
-				ambience={hideout.ambience}
-				{companion}
-				still={held !== null}
-			/>
-			<div class="layer">
-				{#each here as one (one.reward.id)}
-					{@const { reward, placed } = one}
-					{@const isHeld = held?.reward.id === reward.id}
-					{#if held === null || isHeld}
+		<div class="stage">
+			<div
+				class="scene"
+				data-hideout-scene
+				data-sticky={sceneSticky || undefined}
+				data-stuck={sceneStuck || undefined}
+				data-holding={held !== null || undefined}
+				bind:this={sceneBox}
+			>
+				<HideoutScene
+					{roomId}
+					{objects}
+					{marks}
+					held={held?.reward.id ?? null}
+					{dragging}
+					{landed}
+					{reacting}
+					ambience={hideout.ambience}
+					{companion}
+					still={held !== null}
+				/>
+				<div class="layer">
+					{#each here as one (one.reward.id)}
+						{@const { reward, placed } = one}
+						{@const isHeld = held?.reward.id === reward.id}
+						{#if held === null || isHeld}
+							<button
+								type="button"
+								class="object"
+								data-hideout-object={reward.id}
+								data-hideout-hold
+								data-place={'spotId' in placed.at ? placed.at.spotId : 'free'}
+								data-held={isHeld || undefined}
+								tabindex={reward.id === tabObject ? 0 : -1}
+								aria-pressed={isHeld || selectedId === reward.id}
+								aria-label={objectName(one)}
+								{@attach over(objectFrame(placed, reward.artId))}
+								{@attach draggable(dragOf(reward, placed))}
+								onclick={() => pressObject(one)}
+								onfocus={() => (currentObject = reward.id)}
+								onkeydown={(event) => rove(event, '[data-hideout-object]')}
+							></button>
+						{/if}
+					{/each}
+					{#each targets as target (`${roomId}-${targetKey(target)}`)}
 						<button
 							type="button"
-							class="object"
-							data-hideout-object={reward.id}
+							class="target"
+							data-hideout-target={targetKey(target)}
 							data-hideout-hold
-							data-place={'spotId' in placed.at ? placed.at.spotId : 'free'}
-							data-held={isHeld || undefined}
-							tabindex={reward.id === tabObject ? 0 : -1}
-							aria-pressed={isHeld || selectedId === reward.id}
-							aria-label={objectName(one)}
-							{@attach over(objectFrame(placed, reward.artId))}
-							{@attach draggable(dragOf(reward, placed))}
-							onclick={() => pressObject(one)}
-							onfocus={() => (currentObject = reward.id)}
-							onkeydown={(event) => rove(event, '[data-hideout-object]')}
+							aria-label={targetName(target)}
+							{@attach over(zoneOf(roomId, target, companion.x))}
+							onclick={() => void land(target)}
+							onfocus={() => (aimed = target)}
+							onblur={() => (aimed = null)}
+							onpointerenter={() => {
+								if (!dragging) aimed = target;
+							}}
+							onpointerleave={() => {
+								if (!dragging) aimed = null;
+							}}
+							onkeydown={(event) => rove(event, '[data-hideout-target]')}
 						></button>
-					{/if}
-				{/each}
-				{#each targets as target (`${roomId}-${targetKey(target)}`)}
-					<button
-						type="button"
-						class="target"
-						data-hideout-target={targetKey(target)}
-						data-hideout-hold
-						aria-label={targetName(target)}
-						{@attach over(zoneOf(roomId, target, companion.x))}
-						onclick={() => void land(target)}
-						onfocus={() => (aimed = target)}
-						onblur={() => (aimed = null)}
-						onpointerenter={() => {
-							if (!dragging) aimed = target;
-						}}
-						onpointerleave={() => {
-							if (!dragging) aimed = null;
-						}}
-						onkeydown={(event) => rove(event, '[data-hideout-target]')}
-					></button>
-				{/each}
-			</div>
-		</div>
-
-		{#if ownsAnything}
-			<div class="bar" data-hideout-hold data-hideout-bar>
-				<div class="moods" role="group" aria-label={m.play_hideout_ambience()}>
-					{#each HIDEOUT_AMBIENCES as ambience (ambience)}
-						<Button
-							variant={hideout.ambience === ambience ? 'primary' : 'secondary'}
-							size="sm"
-							data-hideout-ambience={ambience}
-							aria-pressed={hideout.ambience === ambience}
-							onclick={() => chooseAmbience(ambience)}
-						>
-							<HideoutIcon name={ambience} />{AMBIENCE_LABELS[ambience]()}
-						</Button>
 					{/each}
 				</div>
-				<div class="moods">
-					<Button
-						variant="secondary"
-						size="sm"
-						data-hideout-undo
-						aria-disabled={undoable.length === 0}
-						onclick={undo}
-					>
-						<HideoutIcon name="undo" />{m.play_hideout_undo()}
-					</Button>
-					<Button
-						variant="secondary"
-						size="sm"
-						data-hideout-clear
-						aria-disabled={here.length === 0}
-						onclick={clearRoom}
-					>
-						<HideoutIcon name="store" />{m.play_hideout_clear()}
-					</Button>
-				</div>
 			</div>
-		{/if}
+
+			{#if ownsAnything}
+				<div class="bar" data-hideout-hold data-hideout-bar>
+					<div class="moods" role="group" aria-label={m.play_hideout_ambience()}>
+						{#each HIDEOUT_AMBIENCES as ambience (ambience)}
+							<Button
+								variant={hideout.ambience === ambience ? 'primary' : 'secondary'}
+								size="sm"
+								data-hideout-ambience={ambience}
+								aria-pressed={hideout.ambience === ambience}
+								onclick={() => chooseAmbience(ambience)}
+							>
+								<HideoutIcon name={ambience} />{AMBIENCE_LABELS[ambience]()}
+							</Button>
+						{/each}
+					</div>
+					<div class="moods">
+						<Button
+							variant="secondary"
+							size="sm"
+							data-hideout-undo
+							aria-disabled={undoable.length === 0}
+							onclick={undo}
+						>
+							<HideoutIcon name="undo" />{m.play_hideout_undo()}
+						</Button>
+						<Button
+							variant="secondary"
+							size="sm"
+							data-hideout-clear
+							aria-disabled={here.length === 0}
+							onclick={clearRoom}
+						>
+							<HideoutIcon name="store" />{m.play_hideout_clear()}
+						</Button>
+					</div>
+				</div>
+			{/if}
+		</div>
 
 		<div class="side" data-hideout-side data-beside={storageBeside || undefined}>
 			<!-- « Écouter » beside the sentence that tells what to do, once it is recorded (answer C4). -->
@@ -1027,16 +1037,12 @@
 							{shownFamily === null ? m.play_hideout_storage() : FAMILY_LABELS[shownFamily]()}
 						</h2>
 						{#if held}
-							{@const { reward, from } = held}
 							<div class="moods" data-hideout-hold>
 								<Button
 									variant="secondary"
 									size="sm"
 									data-hideout-anywhere
-									onclick={() => {
-										letGo();
-										void settleIn(reward, roomId, from?.size ?? 'normal');
-									}}
+									onclick={() => void settle()}
 								>
 									{m.play_hideout_anywhere()}
 								</Button>
@@ -1161,10 +1167,7 @@
 				)
 			)
 			minmax(var(--dd-size-hideout-storage), 1fr);
-		grid-template-rows: auto 1fr;
-		grid-template-areas:
-			'rooms scene side'
-			'rooms bar side';
+		grid-template-areas: 'rooms stage side';
 		align-items: start;
 		gap: var(--dd-space-sm) var(--dd-space-md);
 		inline-size: 100%;
@@ -1220,8 +1223,14 @@
 		outline-offset: var(--dd-border-width-thick);
 	}
 
+	/* The cabin and its bar: one column, or two rows of the page on a narrow screen. */
+	.stage {
+		grid-area: stage;
+		display: grid;
+		gap: var(--dd-space-sm);
+	}
+
 	.scene {
-		grid-area: scene;
 		position: relative;
 		z-index: var(--dd-z-index-sticky);
 		overflow: hidden;
@@ -1234,7 +1243,6 @@
 	}
 
 	.bar {
-		grid-area: bar;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
@@ -1366,12 +1374,23 @@
 	@media (orientation: portrait), (max-width: 59.99rem) {
 		.room {
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto;
 			grid-template-areas:
 				'rooms'
 				'scene'
 				'bar'
 				'side';
+		}
+
+		.stage {
+			display: contents;
+		}
+
+		.scene {
+			grid-area: scene;
+		}
+
+		.bar {
+			grid-area: bar;
 		}
 
 		.rooms {
@@ -1506,7 +1525,7 @@
 		block-size: var(--dd-size-icon);
 		fill: transparent;
 		stroke: currentColor;
-		stroke-width: var(--dd-border-width-drawing-bold);
+		stroke-width: var(--dd-border-width-thick);
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		vector-effect: non-scaling-stroke;

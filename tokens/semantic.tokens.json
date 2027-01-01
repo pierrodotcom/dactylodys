@@ -2665,8 +2665,12 @@
 			"$description": "Width of a game: the wide page on a laptop, more of a large screen so that its scene can grow (E-20).",
 			"$value": "clamp({size.page-wide}, 70vw, 84rem)"
 		},
+		"page-spacious": {
+			"$description": "Width of a screen made of a large picture, its list and the buttons of its rooms (« Ma cabane »).",
+			"$value": "96rem"
+		},
 		"page-roomy": {
-			"$description": "Width of a screen made of a large picture and its list, side by side (« Ma cabane »): most of a laptop.",
+			"$description": "Width of a screen made of a large picture and its list, side by side: most of a laptop.",
 			"$value": "84rem"
 		},
 		"control-min": {
@@ -3062,7 +3066,7 @@
 		},
 		"hideout-door-min": {
 			"$description": "The same, in a row above the drawing: four of them on a phone.",
-			"$value": "4.5rem"
+			"$value": "5rem"
 		},
 		"hideout-ghost": {
 			"$description": "The object under the hand while it is dragged.",

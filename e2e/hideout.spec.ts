@@ -32,6 +32,8 @@ const DRAG_START = 24;
 const SUBPIXEL = 1;
 /** Side of a target for a finger (WCAG 2.5.5). */
 const FINGER_TARGET = 44;
+/** Changes between two reminders of the map (`HideoutPanel`). */
+const REMINDER_EVERY = 10;
 /** What the child presses here (rule « Cibles cliquables »). */
 const TOUCH_TARGET = 48;
 
@@ -447,9 +449,7 @@ test.describe('the hideout', () => {
 
 		// Enter on an object of the cabin shows what can be done with it; Escape closes that first.
 		await page.keyboard.press('Enter');
-		await expect(status(page)).toHaveText(
-			message('play_hideout_selected', { item: NECKLACE.title })
-		);
+		await expect(status(page)).toHaveText(message('play_hideout_selected'));
 		await expect(page.locator('[data-hideout-tools]')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(page.locator('[data-hideout-tools]')).toHaveCount(0);
@@ -734,8 +734,30 @@ test.describe('the rooms of the hideout', () => {
 		}
 	);
 
+	test(
+		'says now and then that the map is there, and never more',
+		CHROMIUM_ONLY,
+		async ({ page }) => {
+			await reachMapAs(page, {
+				...firstWorldDone('Éva'),
+				hideout: cabin(kept(NECKLACE_FIRST, NECKLACE))
+			});
+			await openHideout(page);
+			await placed(page, NECKLACE).click();
+			const reminder = message('play_hideout_map_reminder');
+			for (let change = 1; change <= REMINDER_EVERY + 1; change++) {
+				await tool(page, message('play_hideout_tool_flip')).click();
+				if (change === REMINDER_EVERY) await expect(status(page)).toContainText(reminder);
+				else await expect(status(page)).not.toContainText(reminder);
+			}
+		}
+	);
+
 	test('sorts « Mes objets » by family', CHROMIUM_ONLY, async ({ page }) => {
-		await reachMapAs(page, everythingDone('Fanny'));
+		await reachMapAs(page, {
+			...everythingDone('Fanny'),
+			earnedRewardIds: catalogue.rewards.map(({ id }) => id)
+		});
 		await openHideout(page);
 		const all = await page.locator('[data-hideout-tile]').count();
 		await page.locator('[data-hideout-family="keys"]').click();

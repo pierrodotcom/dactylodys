@@ -39,6 +39,8 @@
 />
 <path class="drawn-kitchen-tile-line" d="M0 {TILE_TOP}H{SCENE_WIDTH}" />
 
+<rect x="0" y="0" width={SCENE_WIDTH} height={FLOOR_Y} fill="url(#{uid}-depth)" />
+
 <!-- The roof beam. -->
 <path class="beam" d="M0 0H{SCENE_WIDTH}V20H0Z" />
 <path class="beam-shade" d="M0 16H{SCENE_WIDTH}V20H0Z" />
@@ -94,7 +96,7 @@
 <!-- The rail and its hooks. -->
 <path
 	class="iron-line"
-	d="M112 82H250M118 82V74M244 82V74M150 82V86.500Q150 91 154 90M212 82V86.500Q212 91 216 90"
+	d="M118 82H234M124 82V74M228 82V74M150 82V86.500Q150 91 154 90M212 82V86.500Q212 91 216 90"
 />
 
 <!-- The shelf, cups hung under it. -->

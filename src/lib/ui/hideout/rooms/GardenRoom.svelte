@@ -1,7 +1,7 @@
 <script lang="ts">
 	/* « Le jardin »: under the pergola, a branch, a washing line, a potting bench and a stump. */
 	import { SCENE_WIDTH } from '../places';
-	import { FLOOR_Y, leaf, twig, vein } from './drawing';
+	import { circlePath, FLOOR_Y, leaf, twig, vein } from './drawing';
 
 	interface Props {
 		/** Prefix of the gradients the scene defines. */
@@ -38,6 +38,13 @@
 		[540, 280, 'of-rug-a'],
 		[342, 276, 'of-paper'],
 		[24, 274, 'of-rug-c']
+	] as const;
+	const PETALS = [
+		[0, -4],
+		[3.8, -1.2],
+		[2.4, 3.2],
+		[-2.4, 3.2],
+		[-3.8, -1.2]
 	] as const;
 	const branches = [
 		twig([96, 82], [150, 64], 3, 20),
@@ -83,13 +90,9 @@
 	/>
 {/each}
 {#each FLOWERS as [x, y, paint] (x)}
-	<path class="drawn-grass-dark" d="M{x} {y}V{y + 8}" />
-	<path
-		class="{paint} ink"
-		d="M{x} {y - 5}Q{x + 6} {y - 6} {x + 4} {y}Q{x + 6} {y + 5} {x} {y + 4}Q{x - 6} {y + 5} {x -
-			4} {y}Q{x - 6} {y - 6} {x} {y - 5}Z"
-	/>
-	<circle class="of-book-c" cx={x} cy={y - 0.5} r="1.7" />
+	<path class="drawn-grass-dark" d="M{x} {y}V{y + 10}" />
+	<path class="{paint} ink" d={PETALS.map(([dx, dy]) => circlePath(x + dx, y + dy, 3)).join('')} />
+	<circle class="of-book-c ink" cx={x} cy={y} r="2.4" />
 {/each}
 
 <!-- The pergola. -->

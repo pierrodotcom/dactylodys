@@ -49,9 +49,12 @@
 		block-size: var(--dd-size-icon);
 		fill: transparent;
 		stroke: currentColor;
-		stroke-width: var(--dd-border-width-drawing-bold);
+		stroke-width: var(--dd-border-width-thick);
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+
+	path {
 		vector-effect: non-scaling-stroke;
 	}
 </style>
