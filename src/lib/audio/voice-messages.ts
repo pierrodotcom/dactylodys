@@ -77,7 +77,18 @@ export const SPOKEN_MESSAGE_GROUPS: readonly SpokenMessageGroup[] = [
 	{ id: 'game.hidden-word', keys: ['game_shared_hidden_word', 'game_shared_hidden_words'] },
 	{ id: 'play.intro', keys: ['play_intro_erasing'] },
 	{ id: 'play.hideout', keys: ['play_hideout_hint'] },
-	{ id: 'play.journey', keys: ['play_journey_intro', 'play_journey_choose'] }
+	{
+		id: 'play.journey',
+		keys: [
+			'play_journey_intro',
+			'play_journey_choose',
+			'play_notebook_note',
+			'play_pace_unknown',
+			'play_pace_behind',
+			'play_pace_caught_up',
+			'play_pace_about'
+		]
+	}
 ];
 
 const PARAMETER = /\{\w+\}/;

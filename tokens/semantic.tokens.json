@@ -2855,6 +2855,33 @@
 		"map-postcard": {
 			"$value": "15rem"
 		},
+		"journey-place-min": {
+			"$description": "Narrowest place on the road of « Le grand voyage »: four on a row of a laptop or a tablet, three on a phone.",
+			"$value": "clamp({size.journey-place-small}, 24vw, {size.journey-place})"
+		},
+		"journey-place-small": {
+			"$value": "5.5rem"
+		},
+		"journey-place": {
+			"$value": "11.5rem"
+		},
+		"journey-road": {
+			"$value": "30rem"
+		},
+		"journey-road-min": {
+			"$description": "Under this width, the road goes below the stop proposed.",
+			"$value": "min({size.journey-road}, 100%)"
+		},
+		"journey-next": {
+			"$value": "18rem"
+		},
+		"journey-next-min": {
+			"$value": "min({size.journey-next}, 100%)"
+		},
+		"journey-next-max": {
+			"$description": "The stop proposed, large, without hiding the road on the low window of a laptop.",
+			"$value": "24rem"
+		},
 		"player-companion": {
 			"$description": "The companion of a player beside their nickname, in « Qui joue ? ».",
 			"$value": "3.5rem"

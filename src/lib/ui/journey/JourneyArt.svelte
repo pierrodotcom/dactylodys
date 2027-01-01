@@ -5,7 +5,16 @@
 	 * the plates are empty, the radio plays, the star has answered). Still, and decorative: the text
 	 * of the story is always written beside it. An unknown `artId` leaves the page blank.
 	 */
+	import type { Component } from 'svelte';
 	import StoryDino from '$lib/ui/story/StoryDino.svelte';
+	import Cave from './art/Cave.svelte';
+	import Oasis from './art/Oasis.svelte';
+	import Playground from './art/Playground.svelte';
+	import Station from './art/Station.svelte';
+	import Submarine from './art/Submarine.svelte';
+	import Theatre from './art/Theatre.svelte';
+	import Volcano from './art/Volcano.svelte';
+	import Workshop from './art/Workshop.svelte';
 
 	interface Props {
 		artId: string;
@@ -14,6 +23,18 @@
 
 	let { artId, done = false }: Props = $props();
 
+	/** The places drawn in a file of their own; the styles of every one are here. */
+	const PLACES: Readonly<Record<string, Component<{ done: boolean }>>> = {
+		station: Station,
+		submarine: Submarine,
+		theatre: Theatre,
+		playground: Playground,
+		cave: Cave,
+		oasis: Oasis,
+		volcano: Volcano,
+		workshop: Workshop
+	};
+	const Place = $derived(PLACES[artId]);
 	const CORNER = 6;
 	const uid = $props.id();
 
@@ -189,6 +210,8 @@
 			<path class="line wood" d="M54 84V72C54 67 64 67 64 72V84Z" />
 			<circle class="line lit" cx="88" cy="73" r="4.4" />
 			<StoryDino x={108} y={54} size={42} flip mood={done ? 'cheer' : 'happy'} />
+		{:else if Place}
+			<Place {done} />
 		{/if}
 	</g>
 	<rect class="edge" width="160" height="100" rx={CORNER} />
@@ -201,7 +224,7 @@
 		block-size: auto;
 	}
 
-	.line {
+	.journey-art :global(.line) {
 		stroke: var(--dd-color-story-line);
 		stroke-width: var(--dd-border-width-thick);
 		stroke-linejoin: round;
@@ -209,125 +232,199 @@
 		vector-effect: non-scaling-stroke;
 	}
 
-	.thin {
+	.journey-art :global(.thin) {
 		stroke-width: var(--dd-border-width-thin);
 	}
 
-	.open {
+	.journey-art :global(.open) {
 		fill: none;
 	}
 
-	.edge {
+	.journey-art :global(.edge) {
 		fill: none;
 		stroke: var(--dd-color-border-strong);
 		stroke-width: var(--dd-border-width-thick);
 		vector-effect: non-scaling-stroke;
 	}
 
-	.paper {
+	.journey-art :global(.paper) {
 		fill: var(--dd-color-story-paper);
 	}
 
-	.night,
-	.glass {
+	.journey-art :global(.night),
+	.journey-art :global(.glass) {
 		fill: var(--dd-color-story-night);
 	}
 
-	.sky {
+	.journey-art :global(.sky) {
 		fill: var(--dd-color-story-sky);
 	}
 
-	.water {
+	.journey-art :global(.water) {
 		fill: var(--dd-color-story-water-deep);
 	}
 
-	.ice {
+	.journey-art :global(.ice) {
 		fill: var(--dd-color-story-water);
 	}
 
-	.white {
+	.journey-art :global(.white) {
 		fill: var(--dd-color-story-white);
 	}
 
-	.rock {
+	.journey-art :global(.rock) {
 		fill: var(--dd-color-story-rock);
 	}
 
-	.hill {
+	.journey-art :global(.hill) {
 		fill: var(--dd-color-story-k);
 	}
 
-	.wood {
+	.journey-art :global(.wood) {
 		fill: var(--dd-color-story-wood);
 	}
 
-	.metal {
+	.journey-art :global(.metal) {
 		fill: var(--dd-color-story-metal);
 	}
 
-	.red {
+	.journey-art :global(.red) {
 		fill: var(--dd-color-story-j);
 	}
 
-	.soup,
-	.beak {
+	.journey-art :global(.soup),
+	.journey-art :global(.beak) {
 		fill: var(--dd-color-story-g);
 	}
 
-	.violet {
+	.journey-art :global(.violet) {
 		fill: var(--dd-color-story-m);
 	}
 
-	.radio {
+	.journey-art :global(.radio) {
 		fill: var(--dd-color-story-e);
 	}
 
-	.wall {
+	.journey-art :global(.wall) {
 		fill: var(--dd-color-story-sand);
 	}
 
-	.floor {
+	.journey-art :global(.floor) {
 		fill: var(--dd-color-story-spot);
 	}
 
-	.ink,
-	.dark {
+	.journey-art :global(.ink),
+	.journey-art :global(.dark) {
 		fill: var(--dd-color-story-dark);
 	}
 
-	.star,
-	.sun,
-	.lit {
+	.journey-art :global(.blue) {
+		fill: none;
+		stroke: var(--dd-color-story-i);
+	}
+
+	.journey-art :global(.e) {
+		fill: var(--dd-color-story-e);
+	}
+
+	.journey-art :global(.g) {
+		fill: var(--dd-color-story-g);
+	}
+
+	.journey-art :global(.j) {
+		fill: var(--dd-color-story-j);
+	}
+
+	.journey-art :global(.k) {
+		fill: var(--dd-color-story-k);
+	}
+
+	.journey-art :global(.m) {
+		fill: var(--dd-color-story-m);
+	}
+
+	.journey-art :global(.n) {
+		fill: var(--dd-color-story-n);
+	}
+
+	.journey-art :global(.p) {
+		fill: var(--dd-color-story-p);
+	}
+
+	.journey-art :global(.soil) {
+		fill: var(--dd-color-story-soil);
+	}
+
+	.journey-art :global(.sea-light),
+	.journey-art :global(.gloom) {
+		fill: var(--dd-color-story-light);
+		fill-opacity: var(--dd-opacity-story-shade);
+	}
+
+	.journey-art :global(.gloom) {
+		fill: var(--dd-color-story-night);
+		fill-opacity: var(--dd-opacity-story-light);
+	}
+
+	.journey-art :global(.open-light) {
+		fill: none;
+		stroke: var(--dd-color-story-light);
+	}
+
+	.journey-art :global(.star),
+	.journey-art :global(.sun),
+	.journey-art :global(.lit) {
 		fill: var(--dd-color-story-star);
 	}
 
-	.beam {
+	.journey-art :global(.beam) {
 		fill: var(--dd-color-story-star);
 		fill-opacity: var(--dd-opacity-companion-light);
 	}
 
-	.foam,
-	.gull,
-	.steam,
-	.crumbs,
-	.snow-shade {
+	.journey-art :global(.foam),
+	.journey-art :global(.gull),
+	.journey-art :global(.chalk),
+	.journey-art :global(.gust),
+	.journey-art :global(.gold),
+	.journey-art :global(.stain),
+	.journey-art :global(.bison),
+	.journey-art :global(.written),
+	.journey-art :global(.steam),
+	.journey-art :global(.crumbs),
+	.journey-art :global(.snow-shade) {
 		fill: none;
 		stroke-width: var(--dd-border-width-thick);
 		stroke-linecap: round;
 		vector-effect: non-scaling-stroke;
 	}
 
-	.foam,
-	.gull {
+	.journey-art :global(.foam),
+	.journey-art :global(.chalk),
+	.journey-art :global(.gull) {
 		stroke: var(--dd-color-story-light);
 	}
 
-	.steam,
-	.snow-shade {
+	.journey-art :global(.steam),
+	.journey-art :global(.gust),
+	.journey-art :global(.snow-shade) {
 		stroke: var(--dd-color-story-metal);
 	}
 
-	.crumbs {
+	.journey-art :global(.gold) {
+		stroke: var(--dd-color-story-star);
+	}
+
+	.journey-art :global(.bison) {
+		stroke: var(--dd-color-story-p);
+	}
+
+	.journey-art :global(.written) {
+		stroke: var(--dd-color-story-j);
+	}
+
+	.journey-art :global(.stain),
+	.journey-art :global(.crumbs) {
 		stroke: var(--dd-color-story-soil);
 	}
 </style>

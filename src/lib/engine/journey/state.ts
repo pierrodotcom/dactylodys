@@ -1,3 +1,4 @@
+import { keptCopiesOf } from './notebook';
 import type { JourneyCopy, JourneyState, PartKind, StopVisit } from './types';
 
 /** The three parts of every stop, in the order they are shown; the child takes them in any order. */
@@ -59,7 +60,7 @@ export function withPartDone(
 		copies:
 			copy === undefined
 				? state.copies
-				: [...state.copies, { textId: seenId, ...copy }].slice(-keptCopies)
+				: keptCopiesOf([...state.copies, { textId: seenId, ...copy }], keptCopies)
 	};
 }
 

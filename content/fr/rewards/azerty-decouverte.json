@@ -770,6 +770,94 @@
 				"kind": "stop-finished",
 				"stopId": "fr.stop.observatoire"
 			}
+		},
+		{
+			"id": "fr.reward.souvenir-gare",
+			"kind": "trophy",
+			"title": "La valise jaune",
+			"description": "Finis l'escale « La gare des valises perdues » du grand voyage.",
+			"artId": "souvenir-suitcase",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.gare"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-sous-marin",
+			"kind": "trophy",
+			"title": "Le petit sous-marin",
+			"description": "Finis l'escale « Le sous-marin de poche » du grand voyage.",
+			"artId": "souvenir-submarine",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.sous-marin"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-theatre",
+			"kind": "trophy",
+			"title": "Les deux masques",
+			"description": "Finis l'escale « Le théâtre du rideau coincé » du grand voyage.",
+			"artId": "souvenir-masks",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.theatre"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-cour",
+			"kind": "trophy",
+			"title": "Le sac de billes",
+			"description": "Finis l'escale « La cour des mille jeux » du grand voyage.",
+			"artId": "souvenir-marbles",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.cour"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-grotte",
+			"kind": "trophy",
+			"title": "La lampe de la grotte",
+			"description": "Finis l'escale « La grotte aux mains » du grand voyage.",
+			"artId": "souvenir-oil-lamp",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.grotte"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-oasis",
+			"kind": "trophy",
+			"title": "La théière de l'oasis",
+			"description": "Finis l'escale « L'oasis du dromadaire vexé » du grand voyage.",
+			"artId": "souvenir-teapot",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.oasis"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-volcan",
+			"kind": "trophy",
+			"title": "Le volcan de poche",
+			"description": "Finis l'escale « L'école du volcan » du grand voyage.",
+			"artId": "souvenir-volcano",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.volcan"
+			}
+		},
+		{
+			"id": "fr.reward.souvenir-atelier",
+			"kind": "trophy",
+			"title": "La montgolfière",
+			"description": "Finis l'escale « L'atelier des inventions ratées » du grand voyage.",
+			"artId": "souvenir-balloon",
+			"condition": {
+				"kind": "stop-finished",
+				"stopId": "fr.stop.atelier"
+			}
 		}
 	]
 }

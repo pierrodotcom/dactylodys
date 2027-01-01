@@ -86,6 +86,8 @@ export interface StopDefinition {
 	/** `<language>.stop.<slug>`. */
 	readonly id: string;
 	readonly title: string;
+	/** The place in a word or two, under its picture among all the stops. */
+	readonly place: string;
 	/** Ground of its screens, one of the themes of the worlds. */
 	readonly themeId: string;
 	/** Its picture (`JOURNEY_ARTS`). */
@@ -104,8 +106,12 @@ export interface JourneyRules {
 	/** Words, then groups of words, asked from memory in one part. */
 	readonly recallWords: number;
 	readonly recallGroups: number;
-	/** Copies whose pace the profile keeps, the most recent ones. */
+	/** Most recent copies the profile keeps; the first and the last one of each text stay besides. */
 	readonly keptCopies: number;
+	/** The pace at the keyboard is the median of these most recent copies of a text that is new. */
+	readonly paceCopies: number;
+	/** Copies of other texts after which a text met before counts as new again. */
+	readonly freshAfterCopies: number;
 }
 
 export interface JourneyDefinition {
@@ -129,13 +135,15 @@ export interface StopVisit {
 	readonly timesFinished: number;
 }
 
-/** A text copied: its pace, for the length of the next ones. */
+/** A text copied: its pace, for the length of the next ones, and its page in the notebook. */
 export interface JourneyCopy {
 	readonly textId: string;
 	readonly finishedAt: number;
 	readonly correctCharsPerMinute: number;
 	/** 0 to 100. */
 	readonly accuracy: number;
+	/** Lines copied, from the first one; `null` for a copy made before version 24 of the profile. */
+	readonly lineCount: number | null;
 }
 
 /** The journey in the profile: plain JSON. What the child writes is never in it. */

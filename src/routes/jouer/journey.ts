@@ -19,6 +19,8 @@ export interface JourneyRun {
 	readonly souvenirId: string;
 	/** `JourneyRules.keptCopies`. */
 	readonly keptCopies: number;
+	/** Lines of the text asked, for a text to copy. */
+	readonly lineCount?: number;
 }
 
 /** A part played in a game. */
@@ -55,7 +57,8 @@ export function recordJourneyPart(
 						copy: {
 							finishedAt: play.finishedAt,
 							correctCharsPerMinute: play.metrics.correctCharsPerMinute,
-							accuracy: play.metrics.accuracy
+							accuracy: play.metrics.accuracy,
+							lineCount: run.lineCount ?? null
 						}
 					}
 				: {})

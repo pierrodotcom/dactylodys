@@ -157,7 +157,7 @@ describe('defaultSettings', () => {
 describe('createProfile', () => {
 	it('builds an uncalibrated profile with empty progress and injected id and date', () => {
 		expect(sampleProfile()).toEqual({
-			schemaVersion: 23,
+			schemaVersion: 24,
 			id: 'p-1',
 			name: 'Léa',
 			createdAt: 1_700_000_000_000,
@@ -487,7 +487,7 @@ describe('parseProfile', () => {
 	it.each<[string, string[], unknown, RegExp]>([
 		['the first schema version', ['schemaVersion'], 1, /schemaVersion/],
 		['the schema version before', ['schemaVersion'], 22, /schemaVersion/],
-		['the schema version after', ['schemaVersion'], 24, /schemaVersion/],
+		['the schema version after', ['schemaVersion'], 25, /schemaVersion/],
 		['days of keys that are not a record', ['charDays'], 'none', /charDays/],
 		[
 			'a day of a key written otherwise',
