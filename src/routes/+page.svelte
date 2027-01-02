@@ -95,8 +95,9 @@
 		padding-block-end: var(--dd-space-sm);
 	}
 
-	/* Where the six do not fit on a row, two rows of three: none alone on its line (V-21). */
-	@media (max-width: 59.99rem) {
+	/* Where the six do not fit on a row, two rows of three: none alone on its line (V-21).
+	 * On a phone they already wrap by three, or by two at 320 pixels. */
+	@media (min-width: 30rem) and (max-width: 59.99rem) {
 		.worlds {
 			inline-size: var(--dd-size-home-worlds-row);
 		}
