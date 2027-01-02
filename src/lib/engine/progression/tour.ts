@@ -48,8 +48,11 @@ interface Entry {
 	readonly graphemes: readonly string[];
 	/** How many times each grapheme is in it. */
 	readonly counts: ReadonlyMap<string, number>;
-	/** Its words as the banks write them, those long enough to tire when they come back. */
-	readonly counted: readonly string[];
+	/**
+	 * Its words as the banks write them, those long enough to tire when they come back, and how many
+	 * times each one is in it.
+	 */
+	readonly counted: ReadonlyMap<string, number>;
 	/** How much more it is preferred: the theme of the world, less for an early phrase further on. */
 	readonly theme: number;
 }
@@ -62,10 +65,12 @@ function shapeOf(text: string, graphemes: readonly string[]): Pick<Entry, 'count
 	if (shape === undefined) {
 		const counts = new Map<string, number>();
 		for (const grapheme of graphemes) counts.set(grapheme, (counts.get(grapheme) ?? 0) + 1);
-		const counted = text
-			.split(/\s+/u)
-			.map((token) => token.toLowerCase().replace(EDGE_MARKS_PATTERN, ''))
-			.filter((word) => toGraphemes(word).length >= MIN_COUNTED_WORD_LENGTH);
+		const counted = new Map<string, number>();
+		for (const token of text.split(/\s+/u)) {
+			const word = token.toLowerCase().replace(EDGE_MARKS_PATTERN, '');
+			if (toGraphemes(word).length < MIN_COUNTED_WORD_LENGTH) continue;
+			counted.set(word, (counted.get(word) ?? 0) + 1);
+		}
 		shape = { counts, counted };
 		shapes.set(text, shape);
 	}
@@ -217,17 +222,16 @@ interface Needs {
 	readonly weights: ReadonlyMap<string, number>;
 }
 
-/**
- * What an entry brings to what is lacking, once `pending` (the words already drawn for the group)
- * is counted, for its length: the heavier keys first.
- */
-function scoreOf(entry: Entry, { lacking, weights }: Needs, pending: ReadonlyMap<string, number>) {
+/** What an entry brings to what is `left` to ask, for its length: the heavier keys first. */
+function scoreOf(
+	entry: Entry,
+	left: ReadonlyMap<string, number>,
+	weights: ReadonlyMap<string, number>
+) {
 	let value = 0;
-	for (const [char, need] of lacking) {
-		const left = need - (pending.get(char) ?? 0);
-		if (left <= 0) continue;
-		const held = entry.counts.get(char) ?? 0;
-		if (held > 0) value += Math.min(held, left) * (weights.get(char) ?? 1);
+	for (const [char, held] of entry.counts) {
+		const need = left.get(char);
+		if (need !== undefined) value += Math.min(held, need) * (weights.get(char) ?? 1);
 	}
 	return (value * entry.theme) / Math.max(1, entry.graphemes.length);
 }
@@ -322,12 +326,12 @@ export function generateTourExercise(
 	let strokes = 0;
 
 	/** Whether typing the entry would bring one of its long words a third time. */
-	const tires = (entry: Entry) =>
-		entry.counted.some(
-			(word) =>
-				(seen.get(word) ?? 0) + entry.counted.filter((other) => other === word).length >
-				MAX_SAME_WORD
-		);
+	const tires = (entry: Entry) => {
+		for (const [word, times] of entry.counted) {
+			if ((seen.get(word) ?? 0) + times > MAX_SAME_WORD) return true;
+		}
+		return false;
+	};
 
 	interface Scored {
 		readonly entry: Entry;
@@ -346,10 +350,17 @@ export function generateTourExercise(
 		pending: readonly Entry[]
 	): Scored[] => {
 		const counted = countsOf(pending);
-		const useful = pool
-			.filter((entry) => entry.graphemes.length <= room && !avoid.has(entry.text) && !tires(entry))
-			.map((entry) => ({ entry, score: scoreOf(entry, needs, counted) }))
-			.filter((item) => item.score > 0);
+		const left = new Map<string, number>();
+		for (const [char, need] of needs.lacking) {
+			const still = need - (counted.get(char) ?? 0);
+			if (still > 0) left.set(char, still);
+		}
+		const useful: Scored[] = [];
+		for (const entry of pool) {
+			if (entry.graphemes.length > room || avoid.has(entry.text) || tires(entry)) continue;
+			const score = scoreOf(entry, left, needs.weights);
+			if (score > 0) useful.push({ entry, score });
+		}
 		const fresh = useful.filter((item) => !used.has(item.entry.text));
 		return fresh.length > 0 ? fresh : useful;
 	};
@@ -386,19 +397,18 @@ export function generateTourExercise(
 	/**
 	 * The entry to type next among those of `pool` that fit `room`, near the best for `needs` once
 	 * `pending` is counted; nothing when no entry brings anything to them. For the round of the
-	 * world, among those that hold `target`, else a key drawn by `targetOf`.
+	 * world, among those that hold a key drawn by `targetOf`.
 	 */
 	const draw = (
 		pool: readonly Entry[],
 		room: number,
 		avoid: ReadonlySet<string>,
 		needs: Needs,
-		pending: readonly Entry[] = [],
-		target?: string
+		pending: readonly Entry[] = []
 	): Entry | undefined => {
 		const candidates = usefulIn(pool, room, avoid, needs, pending);
 		if (needs !== round) return pickAmong(candidates);
-		const key = target ?? targetOf(candidates, pending);
+		const key = targetOf(candidates, pending);
 		return pickAmong(
 			key === undefined ? candidates : candidates.filter((item) => item.entry.counts.has(key))
 		);
@@ -417,7 +427,7 @@ export function generateTourExercise(
 	const record = (pieces: readonly Entry[]) => {
 		for (const piece of pieces) {
 			used.add(piece.text);
-			for (const word of piece.counted) seen.set(word, (seen.get(word) ?? 0) + 1);
+			for (const [word, times] of piece.counted) seen.set(word, (seen.get(word) ?? 0) + times);
 			for (const [char, held] of piece.counts) if (weights.has(char)) strokes += held;
 			take(piece, round);
 			take(piece, owed);
@@ -429,10 +439,15 @@ export function generateTourExercise(
 
 	/**
 	 * Up to `count` words side by side within `room`, each drawn for what the ones before left, the
-	 * first one holding `target` when it is given; in the round of the world, the words after the
+	 * first one among `first` when they are given; in the round of the world, the words after the
 	 * first one may bring nothing new.
 	 */
-	const wordsGroup = (count: number, room: number, needs: Needs, target?: string): Entry[] => {
+	const wordsGroup = (
+		count: number,
+		room: number,
+		needs: Needs,
+		first?: readonly Scored[]
+	): Entry[] => {
 		const all = needs === owed ? short : words;
 		const pieces: Entry[] = [];
 		let left = room;
@@ -440,7 +455,9 @@ export function generateTourExercise(
 			const avoid = new Set([...groups.slice(-1), ...pieces.map((piece) => piece.text)]);
 			const pool = all.filter((entry) => joinsGroup(pieces, entry.text, lastOnly));
 			const word =
-				draw(pool, left, avoid, needs, pieces, pieces.length === 0 ? target : undefined) ??
+				(first !== undefined && pieces.length === 0
+					? pickAmong(first)
+					: draw(pool, left, avoid, needs, pieces)) ??
 				(needs === round && pieces.length > 0 ? drawAny(pool, left, avoid) : undefined);
 			if (word === undefined) break;
 			pieces.push(word);
@@ -486,8 +503,9 @@ export function generateTourExercise(
 				rng
 			);
 			if (genre === undefined) return [];
-			if (genre === 'word') return wordsGroup(count, room, round, target);
-			const phrase = pickAmong(holding[genres.indexOf(genre)] ?? []);
+			const held = holding[genres.indexOf(genre)] ?? [];
+			if (genre === 'word') return wordsGroup(count, room, round, held);
+			const phrase = pickAmong(held);
 			return phrase === undefined ? [] : [phrase];
 		};
 		let pieces = attempt();

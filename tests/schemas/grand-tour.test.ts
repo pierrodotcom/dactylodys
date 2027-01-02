@@ -135,6 +135,29 @@ function tourExercise(
 	});
 }
 
+const drawn = new Map<string, readonly string[]>();
+
+/**
+ * The groups of `tourExercise` for a child whose `weak` keys are typed badly: three checks read the
+ * same plays, each one is drawn once. Whether a play is always the same is checked by drawing it
+ * again with `tourExercise`.
+ */
+function tourGroups(
+	world: WorldDefinition,
+	tour: LessonDefinition,
+	ageBand: AgeBand,
+	weak: readonly string[],
+	seed: number
+): readonly string[] {
+	const key = JSON.stringify([tour.id, ageBand, weak, seed]);
+	let groups = drawn.get(key);
+	if (groups === undefined) {
+		({ groups } = tourExercise(world, tour, ageBand, childAt(tour, weak), seed));
+		drawn.set(key, groups);
+	}
+	return groups;
+}
+
 /** A whole sentence: several words, a capital first, a mark that ends a sentence last. */
 function isSentence(text: string): boolean {
 	return /^\p{Lu}/u.test(text) && text.includes(' ') && !/[\p{L}\p{N}\n]$/u.test(text);
@@ -176,18 +199,23 @@ describe.each(tours.map(({ world, tour }) => [tour.id, world, tour] as const))(
 				for (const [, weak] of profiles) {
 					const progress = childAt(tour, weak);
 					for (let seed = 0; seed < SEEDS; seed++) {
-						const { groups } = tourExercise(world, tour, ageBand, progress, seed);
+						const groups = tourGroups(world, tour, ageBand, weak, seed);
 						const shown = groups.join(' | ');
 						expect(groups.length, shown).toBeGreaterThan(0);
 						expect(groups.length, shown).toBeLessThanOrEqual(mostGroups);
-						groups.forEach((group, i) => {
-							for (const char of toGraphemes(group)) expect(known.has(char), shown).toBe(true);
-							// Never a suite: a phrase of the bank, or words side by side.
-							const made = whole.has(group) || group.split(' ').every((part) => usable.has(part));
-							expect(made, `${group} in ${shown}`).toBe(true);
-							expect(group, shown).toMatch(/^\S+( \S+)*$/u);
-							expect(group, shown).not.toBe(groups[i - 1]);
-						});
+						const unknown = groups.flatMap(toGraphemes).filter((char) => !known.has(char));
+						expect(unknown, shown).toEqual([]);
+						// Never a suite: a phrase of the bank, or words side by side.
+						const foreign = groups.filter(
+							(group) => !whole.has(group) && !group.split(' ').every((part) => usable.has(part))
+						);
+						expect(foreign, shown).toEqual([]);
+						const badlySpaced = groups.filter((group) => !/^\S+( \S+)*$/u.test(group));
+						expect(badlySpaced, shown).toEqual([]);
+						expect(
+							groups.filter((group, i) => group === groups[i - 1]),
+							shown
+						).toEqual([]);
 						expect(countIn(groups, keys), shown).toBeGreaterThanOrEqual(
 							tourRules.minWorldKeystrokes
 						);
@@ -210,12 +238,12 @@ describe.each(tours.map(({ world, tour }) => [tour.id, world, tour] as const))(
 			`asks the keys of the world the child types badly more often than when they are mastered (%s)`,
 			(ageBand) => {
 				for (const [name, weak] of profiles.slice(1)) {
-					const total = (progress: ProgressState) =>
+					const total = (typedWrong: readonly string[]) =>
 						Array.from({ length: SEEDS }, (_, seed) =>
-							countIn(tourExercise(world, tour, ageBand, progress, seed).groups, weak)
+							countIn(tourGroups(world, tour, ageBand, typedWrong, seed), weak)
 						).reduce((sum, count) => sum + count, 0);
-					const mastered = total(childAt(tour, []));
-					const typedBadly = total(childAt(tour, weak));
+					const mastered = total([]);
+					const typedBadly = total(weak);
 					expect(typedBadly, `${name}: ${weak.join(' ')}`).toBeGreaterThan(mastered);
 				}
 			},
@@ -223,12 +251,9 @@ describe.each(tours.map(({ world, tour }) => [tour.id, world, tour] as const))(
 		);
 
 		it('asks every key of the world of a child who masters them all', () => {
-			const progress = childAt(tour, []);
 			const asked = new Set(
 				Array.from({ length: SEEDS }, (_, seed) =>
-					tourExercise(world, tour, '8-9', progress, seed).groups.flatMap((group) =>
-						toGraphemes(group)
-					)
+					tourGroups(world, tour, '8-9', [], seed).flatMap(toGraphemes)
 				).flat()
 			);
 			expect(keys.filter((char) => !asked.has(char))).toEqual([]);
