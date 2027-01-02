@@ -95,6 +95,13 @@
 		padding-block-end: var(--dd-space-sm);
 	}
 
+	/* Where the six do not fit on a row, two rows of three: none alone on its line (V-21). */
+	@media (max-width: 59.99rem) {
+		.worlds {
+			inline-size: var(--dd-size-home-worlds-row);
+		}
+	}
+
 	/* The proportions of a page of the story (160 × 100), kept before its drawing comes. */
 	.world {
 		inline-size: var(--dd-size-home-world);

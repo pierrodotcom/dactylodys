@@ -1117,13 +1117,14 @@
 		}
 	}
 
+	/* One pair of arms takes the place of the other at once: never two half-seen pairs (V-21). */
 	@keyframes appear {
 		0%,
-		20% {
+		27% {
 			opacity: 0;
 		}
 
-		35%,
+		27.01%,
 		100% {
 			opacity: 100%;
 		}
@@ -1131,11 +1132,11 @@
 
 	@keyframes vanish {
 		0%,
-		20% {
+		27% {
 			opacity: 100%;
 		}
 
-		35%,
+		27.01%,
 		100% {
 			opacity: 0;
 		}

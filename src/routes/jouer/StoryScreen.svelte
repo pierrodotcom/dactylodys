@@ -31,7 +31,7 @@
 	});
 </script>
 
-<ScreenFrame title={worldTitle} focusHeading={false}>
+<ScreenFrame title={worldTitle} focusHeading={false} wide>
 	<figure class="moment" data-story-moment={moment.kind} data-art={moment.art}>
 		<div class="picture">
 			<StoryPicture art={moment.art} />
@@ -62,6 +62,7 @@
 		gap: var(--dd-space-lg);
 		justify-items: center;
 		inline-size: 100%;
+		max-inline-size: var(--dd-size-content-max);
 		block-size: var(--dd-size-story-moment);
 		margin: 0;
 	}
@@ -86,6 +87,25 @@
 		gap: var(--dd-space-md);
 		align-items: center;
 		justify-content: center;
+	}
+
+	/* The low window of a laptop: side by side, the picture is twice as large (V-21). */
+	@media (max-height: 44rem) and (min-width: 56rem) {
+		.moment {
+			grid-template-rows: minmax(0, 1fr);
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			align-items: center;
+			max-inline-size: none;
+		}
+
+		.picture {
+			block-size: 100%;
+		}
+
+		figcaption {
+			justify-content: start;
+			text-align: start;
+		}
 	}
 
 	.text {
