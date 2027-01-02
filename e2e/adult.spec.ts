@@ -457,6 +457,8 @@ test.describe('adult space', () => {
 	test('measures a minute of copying at the keyboard, which then stands for the target', async ({
 		page
 	}) => {
+		// A whole text typed key by key: too long for the usual limit on WebKit when the machine is busy.
+		test.slow();
 		const noe: Profile = {
 			...busyChild('Noé'),
 			progress: advancedProfile({
