@@ -5,10 +5,12 @@
 <script lang="ts">
 	import Companion from '$lib/ui/components/Companion.svelte';
 	import BabyDino from '../rocket/BabyDino.svelte';
+	import SceneArt from '../shared/art/SceneArt.svelte';
 	import type { DecorOf } from '../shared/decor';
 	import { isOver, isRewarded, type GameView } from '../shared/game-view';
 	import { stageFor } from '../shared/stage';
 	import { EGG_PLACE, FAMILY_NEST_PLACE, NEST_PLACE, SCENE } from './decor';
+	import { HATCHING_ENCORE } from './encore';
 	import HatchEgg from './HatchEgg.svelte';
 	import Landscape from './Landscape.svelte';
 	import { nestPlaces, type NestPlace } from './nest';
@@ -28,6 +30,13 @@
 	const over = $derived(isOver(view));
 	const rewarded = $derived(isRewarded(view));
 	const stage = $derived(rewarded ? 0 : stageFor(view.position, view.group.length, CRACK_COUNT));
+
+	/** A scene of the second set takes the place of the egg (ADR-116). */
+	const encore = $derived(
+		rewarded && !view.reducedMotion && view.scene.kind === 'scene'
+			? HATCHING_ENCORE[view.scene.id]
+			: undefined
+	);
 
 	function babyPlace({ x, y, scale }: NestPlace): string {
 		return `translate(${x - BABY_FEET.x * scale} ${y - BABY_FEET.y * scale}) scale(${scale})`;
@@ -52,6 +61,8 @@
 				</g>
 			{/each}
 			<g transform={FAMILY_NEST_PLACE}><NestArt layer="front" /></g>
+		{:else if encore && view.scene.kind === 'scene'}
+			<g data-scene={view.scene.id}><SceneArt nodes={encore} look={view.rewardIndex} /></g>
 		{:else}
 			{#if decor === 'nest'}
 				<g transform={NEST_PLACE}><NestArt layer="back" /></g>

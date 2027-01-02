@@ -1,7 +1,9 @@
 <script lang="ts">
+	import SceneArt from '../shared/art/SceneArt.svelte';
 	import { isOver, type GameView } from '../shared/game-view';
 	import AstreShape from './AstreShape.svelte';
 	import BabyDino from './BabyDino.svelte';
+	import { ROCKET_ENCORE } from './encore';
 	import {
 		FLIGHT,
 		INHABITANT,
@@ -89,6 +91,8 @@
 	const coughing = $derived(view.errorIndex !== null);
 	const destinationVariant = $derived(view.rewardIndex);
 	const sceneId = $derived(lit && !over && view.scene.kind === 'scene' ? view.scene.id : undefined);
+	/** A scene of the second set, in the sky between the two astres (ADR-116). */
+	const encore = $derived(sceneId === undefined ? undefined : ROCKET_ENCORE[sceneId]);
 	const ringed = $derived(astreVariant(destinationVariant) === 0);
 	const heart = $derived(pose.landed ? HEART_OFFSET.landed : HEART_OFFSET.flying);
 	const rocketWindow = $derived(rocketPoint(ROCKET.windowCenter.x, ROCKET.windowCenter.y));
@@ -558,6 +562,10 @@
 					</g>
 				</g>
 			</g>
+		{/if}
+
+		{#if encore}
+			<SceneArt nodes={encore} />
 		{/if}
 	{/if}
 </svg>

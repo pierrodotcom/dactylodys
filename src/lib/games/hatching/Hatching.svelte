@@ -7,6 +7,7 @@
 	import { stageFor } from '../shared/stage';
 	import { decorFor } from '../shared/decor';
 	import { lessonRankOf } from '../shared/lesson-flavor';
+	import { HATCHING_ENCORE } from './encore';
 	import EggRow from './EggRow.svelte';
 	import Scene from './Scene.svelte';
 	import { CRACK_COUNT } from './shapes';
@@ -58,7 +59,12 @@
 
 {#snippet scene(view: GameView)}
 	<div class="wrap">
-		<div class="bubble-row">
+		<div
+			class="bubble-row"
+			data-aside={view.scene.kind === 'scene' && view.scene.id in HATCHING_ENCORE
+				? true
+				: undefined}
+		>
 			{#if view.phase === 'celebrating'}
 				<Bubble still={view.reducedMotion} compact>{cryFor(view)}</Bubble>
 			{/if}
@@ -84,5 +90,10 @@
 		inset-block-start: var(--dd-space-sm);
 		inset-inline-start: var(--dd-space-sm);
 		z-index: var(--dd-z-index-bubble);
+	}
+
+	/* The visitors of the second set come from the left: the bubble goes to the other side. */
+	.bubble-row[data-aside] {
+		inset-inline: auto var(--dd-space-sm);
 	}
 </style>
