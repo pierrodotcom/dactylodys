@@ -5,11 +5,10 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	storedRecord,
 	throughStory
@@ -25,6 +24,8 @@ import {
 /** WebKit is slow when two workers run at once: give the page time to react. */
 const expect = baseExpect.configure({ timeout: 15_000 });
 
+/** Never asked for by the first lesson. */
+const OTHER_KEY = '§';
 const LAPTOP = { width: 1280, height: 720 } as const;
 /** A 1366 × 768 laptop once the task bar and the bars of the browser are taken (ADR-085). */
 const SHORT_LAPTOP = { width: 1366, height: 625 } as const;
@@ -71,9 +72,7 @@ async function startDevGame(page: Page, gameId: string) {
 
 /** The map of this profile; a page that has shown a map already goes back to the last player. */
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	const map = heading(page, message('play_map_title'));
 	const player = button(page, profile.name);
 	await expect(map.or(player)).toBeVisible();
@@ -357,6 +356,66 @@ test(
 		}
 	}
 );
+
+test('leads the finger to its key and back without the page drawing it again (N-06)', async ({
+	page
+}) => {
+	await reachMapAs(page, child());
+	await startFirstLesson(page);
+	const hands = page.locator('.keyboard [data-hand-guide]');
+	await expect(hands.locator('[data-active]')).toHaveCount(1);
+	const looking = hands.evaluate(async (guide) => {
+		const center = (element: Element) => {
+			const { x, y, width, height } = element.getBoundingClientRect();
+			return { x: x + width / 2, y: y + height / 2 };
+		};
+		const tip = () => center(guide.querySelector('[data-part="tip"] line:last-child') as Element);
+		const shown = () =>
+			new Promise<void>((resolve) => {
+				const watcher = new MutationObserver(() => {
+					if (!guide.querySelector('[data-active]')) return;
+					watcher.disconnect();
+					resolve();
+				});
+				watcher.observe(guide, { childList: true, subtree: true });
+			});
+		await shown();
+		let changes = 0;
+		const watcher = new MutationObserver((records) => (changes += records.length));
+		watcher.observe(guide, { attributes: true, childList: true, subtree: true });
+		const moving = () =>
+			guide.getAnimations({ subtree: true }).filter((way) => way.effect?.getTiming().duration);
+		// One animation for a part: with two, the browser gives the movement back to the page.
+		const parts = moving().map((way) => (way.effect as KeyframeEffect).target);
+		const alone = parts.length > 0 && new Set(parts).size === parts.length;
+		for (const way of moving()) way.currentTime = 0;
+		const rest = tip();
+		const endOfWay = (way: Animation) => Number(way.effect?.getTiming().duration);
+		for (const way of moving()) way.currentTime = endOfWay(way);
+		const reached = tip();
+		// The way back starts by itself once the finger has waited on the key.
+		const there = new Set(moving());
+		while (moving().length === 0 || moving().some((way) => there.has(way))) {
+			await new Promise(requestAnimationFrame);
+		}
+		for (const way of moving()) way.currentTime = endOfWay(way);
+		const back = tip();
+		const target = center(document.querySelector('.key[data-target]') as Element);
+		const unit = guide.getBoundingClientRect().width / 15;
+		return { changes, alone, rest, reached, back, target, unit };
+	});
+	// A key that is not the one asked for: the hands show the right one again.
+	await page.keyboard.type(OTHER_KEY);
+	const seen = await looking;
+	expect(seen.alone).toBe(true);
+	expect(seen.changes).toBe(0);
+	const apart = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+		Math.hypot(a.x - b.x, a.y - b.y) / seen.unit;
+	// The first lesson asks for a key the finger rests on: a little press downwards shows it.
+	expect(apart(seen.reached, seen.target)).toBeLessThan(0.5);
+	expect(apart(seen.reached, seen.rest)).toBeGreaterThan(0.2);
+	expect(apart(seen.back, seen.rest)).toBeLessThan(0.05);
+});
 
 test('has no axe violation before a lesson and in a game with the hand filled, light and dark', async ({
 	page

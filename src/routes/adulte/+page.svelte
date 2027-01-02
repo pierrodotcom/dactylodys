@@ -22,6 +22,7 @@
 		withNotices,
 		type ProfileNotices
 	} from '$lib/state/profile-notices';
+	import { openProfileStore } from '$lib/state/open-store';
 	import { readStorageProtection, requestStorageProtection } from '$lib/state/storage-persistence';
 	import { createIndexedDbProfileStore, createMemoryProfileStore } from '$lib/state/stores';
 	import type { Profile, ProfileStore, Settings } from '$lib/state/types';
@@ -113,13 +114,10 @@
 		view = passedGate ? { name: 'home' } : { name: 'gate' };
 		notices = createProfileNotices();
 		notices.listen(() => void readAgain());
-		store = withNotices(createIndexedDbProfileStore(), notices);
-		try {
-			profiles = await store.list();
-		} catch {
-			store = createMemoryProfileStore();
-			memoryOnly = true;
-		}
+		const device = withNotices(createIndexedDbProfileStore(), notices);
+		store = device;
+		const opened = await openProfileStore(device, PLAY_RULES.storageTimeoutMs);
+		({ store, profiles, memoryOnly } = opened);
 		storageProtected = (await readStorageProtection()) === 'protected';
 	});
 
@@ -127,8 +125,11 @@
 
 	/** Another page of the app changed the profiles (a lesson played in another tab): read them again. */
 	async function readAgain() {
+		const asked = store;
 		try {
-			profiles = await store.list();
+			const fresh = await store.list();
+			// The space went on in memory meanwhile: this late answer is not about what it holds.
+			if (store === asked) profiles = fresh;
 		} catch {
 			// The list stays as it was read last.
 		}

@@ -5,11 +5,9 @@ import type { Profile } from '../src/lib/state/types';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughStory
 } from './support';
@@ -94,9 +92,7 @@ function gameKey(page: Page, code: string): Locator {
 }
 
 async function startLesson(page: Page, lesson: Lesson) {
-	await openPage(page, '/jouer');
-	await installProfile(page, childBefore(lesson));
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [childBefore(lesson)]);
 	await button(page, PLAYER_NAME).click();
 	await expect(
 		page.getByRole('heading', { level: 1, name: message('play_map_title') })

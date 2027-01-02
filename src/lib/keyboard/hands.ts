@@ -241,3 +241,36 @@ export function tipAt(move: FingerMove, progress: number): Point {
 		y: move.from.y + (move.to.y - move.from.y) * progress
 	};
 }
+
+/** A moving finger seen from its knuckle: turned from its rest, in degrees, and this long. */
+export interface FingerPose {
+	readonly turn: number;
+	readonly length: number;
+}
+
+const DEGREES_PER_RADIAN = 180 / Math.PI;
+const FULL_TURN = 360;
+/** Poses between rest and key: the finger turns and grows evenly from one to the next. */
+const POSE_STEPS = 12;
+
+/** Where the finger at rest points, in degrees, clockwise from the right. */
+export function fingerAngle({ base, tip }: Pick<FingerShape, 'base' | 'tip'>): number {
+	return Math.atan2(tip.y - base.y, tip.x - base.x) * DEGREES_PER_RADIAN;
+}
+
+/**
+ * The movement of the finger that grows from `base`, from its rest to the key, as turns and lengths
+ * that the browser animates by itself: nothing is drawn again on the way. Evenly spaced along the
+ * straight way of `tipAt`, which the tip never leaves by more than a hair.
+ */
+export function fingerPoses(base: Point, move: FingerMove): readonly FingerPose[] {
+	const rest = fingerAngle({ base, tip: move.from });
+	let turn = 0;
+	return Array.from({ length: POSE_STEPS + 1 }, (_, step) => {
+		const tip = tipAt(move, step / POSE_STEPS);
+		const change = fingerAngle({ base, tip }) - rest - turn;
+		// The short way round from the pose before.
+		turn += change - FULL_TURN * Math.round(change / FULL_TURN);
+		return { turn, length: Math.hypot(tip.x - base.x, tip.y - base.y) };
+	});
+}

@@ -201,16 +201,16 @@ export function checkPlaysThatLast(
 			expect(lengthOf(groups)).toBeLessThanOrEqual(Math.max(lengthOf(base.groups), ceiling));
 			expect(groups.length).toBeLessThanOrEqual(Math.max(base.groups.length, maxGroups));
 
-			groups.forEach((group, index) => {
-				for (const char of toGraphemes(group)) expect(learned.has(char), told).toBe(true);
-				if (index > 0) expect(group, told).not.toBe(groups[index - 1]);
-			});
+			const unknown = groups.flatMap(toGraphemes).filter((char) => !learned.has(char));
+			expect(unknown, told).toEqual([]);
+			const repeated = groups.filter((group, index) => index > 0 && group === groups[index - 1]);
+			expect(repeated, told).toEqual([]);
 
 			// What is added is a phrase of the bank, or words of the lesson side by side.
-			for (const group of added ?? []) {
-				const made = whole.has(group) || group.split(SPACE).every((part) => usable.has(part));
-				expect(made, `${group} in ${told}`).toBe(true);
-			}
+			const foreign = (added ?? []).filter(
+				(group) => !whole.has(group) && !group.split(SPACE).every((part) => usable.has(part))
+			);
+			expect(foreign, told).toEqual([]);
 
 			// No word of an exercise that grew comes a third time.
 			if (groups.length > base.groups.length) {
@@ -223,12 +223,11 @@ export function checkPlaysThatLast(
 				for (const word of base.groups.flatMap(wordsAsWritten)) {
 					baseCounts.set(word, (baseCounts.get(word) ?? 0) + 1);
 				}
-				for (const [word, count] of counts) {
-					// Only what the lesson itself repeats may come more than twice.
-					expect(count, `${word} in ${told}`).toBeLessThanOrEqual(
-						Math.max(2, baseCounts.get(word) ?? 0)
-					);
-				}
+				// Only what the lesson itself repeats may come more than twice.
+				const tiring = [...counts].filter(
+					([word, count]) => count > Math.max(2, baseCounts.get(word) ?? 0)
+				);
+				expect(tiring, told).toEqual([]);
 			}
 			before = groups;
 		}

@@ -6,11 +6,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughStory
 } from './support';
@@ -84,9 +82,7 @@ function childAfterFifthWorld(): Profile {
 }
 
 async function reachMap(page: Page) {
-	await openPage(page, '/jouer');
-	await installProfile(page, childAfterFifthWorld());
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [childAfterFifthWorld()]);
 	await button(page, PLAYER_NAME).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

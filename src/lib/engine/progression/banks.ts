@@ -324,6 +324,38 @@ function graphemesOf(entry: { readonly text: string }): readonly string[] {
 	return graphemes;
 }
 
+/** What a bank gave last, and to which question. */
+interface Answered {
+	readonly question: string;
+	readonly answer: readonly Cut<unknown>[];
+}
+
+/**
+ * The plays of a lesson ask a bank the same question again and again: its last answer is kept as
+ * long as the bank lives. It is never changed by those who read it.
+ */
+const answered = new WeakMap<object, Answered>();
+
+/** `work` of this bank, or what it gave to the very same question just before. */
+function lastAnswer<T>(
+	bank: object,
+	learned: readonly string[],
+	options: UsableOptions,
+	work: () => readonly Cut<T>[]
+): readonly Cut<T>[] {
+	const question = JSON.stringify([
+		learned,
+		options.maxLevel ?? null,
+		options.ageBand ?? null,
+		options.maxWordLength ?? null
+	]);
+	const last = answered.get(bank);
+	if (last?.question === question) return last.answer as readonly Cut<T>[];
+	const answer = work();
+	answered.set(bank, { question, answer });
+	return answer;
+}
+
 function usable<
 	T extends {
 		readonly text: string;
@@ -353,8 +385,11 @@ export function usableWordCuts(
 	bank: WordBank,
 	learned: Iterable<string>,
 	options: UsableOptions = {}
-): Cut<WordEntry>[] {
-	return usable(bank.words, learned, options, options.maxWordLength);
+): readonly Cut<WordEntry>[] {
+	const chars = [...learned];
+	return lastAnswer(bank, chars, options, () =>
+		usable(bank.words, chars, options, options.maxWordLength)
+	);
 }
 
 export function usableWords(
@@ -370,11 +405,14 @@ export function usablePhraseCuts(
 	bank: PhraseBank,
 	learned: Iterable<string>,
 	options: UsableOptions = {}
-): Cut<PhraseEntry>[] {
-	return usable(
-		bank.phrases.filter((phrase) => phrase.lessonId === undefined),
-		learned,
-		options
+): readonly Cut<PhraseEntry>[] {
+	const chars = [...learned];
+	return lastAnswer(bank, chars, options, () =>
+		usable(
+			bank.phrases.filter((phrase) => phrase.lessonId === undefined),
+			chars,
+			options
+		)
 	);
 }
 

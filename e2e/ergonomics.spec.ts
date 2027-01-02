@@ -9,13 +9,12 @@ import {
 	advancedProfile,
 	answerCheckKey,
 	expectNoAxeViolation,
-	installProfile,
 	keyboardCheckKeys,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	passReward,
 	readJson,
-	reloadPage,
 	seedExercises,
 	setRewards,
 	throughStory
@@ -79,9 +78,7 @@ test('puts the way out of every screen at the top of the page', CHROMIUM_ONLY, a
 		advancedProfile({ name: 'Lou', passed: { [FIRST.id]: PASSED_STARS } }),
 		['lune']
 	);
-	await openPage(page, '/jouer');
-	await installProfile(page, child);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [child]);
 
 	await button(page, message('play_new_player')).click();
 	await expect(heading(page, message('play_new_title'))).toBeVisible();
@@ -131,9 +128,7 @@ test('puts the way out of the free note at the top too', CHROMIUM_ONLY, async ({
 		name: 'Lou',
 		passed: Object.fromEntries(passed.map(({ id }) => [id, PASSED_STARS]))
 	});
-	await openPage(page, '/jouer');
-	await installProfile(page, child);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [child]);
 	await page.getByRole('button', { name: child.name }).click();
 	await button(page, message('play_note_open')).click();
 	await expect(heading(page, message('play_note_title'))).toBeVisible();
@@ -166,9 +161,7 @@ test(
 				}
 			]
 		});
-		await openPage(page, '/jouer');
-		await installProfile(page, child);
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [child]);
 		await page.getByRole('button', { name: child.name }).click();
 		await button(page, message('play_journey_open')).click();
 		await expect(heading(page, message('play_journey_title'))).toBeVisible();
@@ -251,9 +244,7 @@ test(
 			name: 'Lou',
 			passed: Object.fromEntries(every.map((lesson) => [lesson.id, PASSED_STARS]))
 		});
-		await openPage(page, '/jouer');
-		await installProfile(page, child);
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [child]);
 		await page.getByRole('button', { name: child.name }).click();
 		await button(page, message('play_hideout_open')).click();
 		await expect(heading(page, message('play_hideout_title'))).toBeVisible();
@@ -299,9 +290,7 @@ test(
 		const numbers = readJson<{ numbers: { value: number; words: string }[] }>(
 			'content/fr/adult/gate-numbers.json'
 		).numbers;
-		await openPage(page, '/jouer');
-		await installProfile(page, child);
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [child]);
 		await page.getByRole('link', { name: message('adult_entry_link') }).click();
 		await expect(heading(page, message('adult_title'))).toBeVisible();
 		await expectWayOutAtTop(page, message('adult_back_to_players'));
@@ -376,9 +365,7 @@ test(
 				points: [{ correctChars: 20, activeMs: 600_000 }]
 			}
 		);
-		await openPage(page, '/jouer');
-		await installProfile(page, racer);
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [racer]);
 		await page.getByRole('button', { name: racer.name }).click();
 		await page.getByRole('button', { name: FIRST.title }).click();
 		await throughStory(page, heading(page, FIRST.title));
@@ -423,9 +410,7 @@ for (const worldIndex of [1, 2]) {
 					points: [{ correctChars: 20, activeMs: 600_000 }]
 				}
 			);
-			await openPage(page, '/jouer');
-			await installProfile(page, racer);
-			await reloadPage(page);
+			await openWithProfiles(page, '/jouer', [racer]);
 			await page.getByRole('button', { name: racer.name }).click();
 			await page.getByRole('button', { name: lesson.title }).click();
 			await throughStory(page, heading(page, lesson.title));
@@ -459,9 +444,7 @@ test(
 			name: 'Lou',
 			passed: Object.fromEntries(before.map((lesson) => [lesson.id, PASSED_STARS]))
 		});
-		await openPage(page, '/jouer');
-		await installProfile(page, child);
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [child]);
 		await seedExercises(page, REMINDER_SEED);
 		await page.getByRole('button', { name: child.name }).click();
 		await page.getByRole('button', { name: kitchen.title }).click();
@@ -609,9 +592,7 @@ function fastChildThrough(lesson: Lesson): Profile {
 
 /** The map of this profile; a page that has shown a map already goes back to the last player. */
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	const map = heading(page, message('play_map_title'));
 	const player = page.getByRole('button', { name: profile.name, exact: true });
 	await expect(map.or(player)).toBeVisible();

@@ -13,11 +13,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	stayAtTheKeyboard,
 	storedRecord,
@@ -119,9 +117,7 @@ function passedThrough(lesson: Lesson): Record<string, StarCount> {
 }
 
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

@@ -5,11 +5,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	worldFold
 } from './support';
 
@@ -69,9 +67,7 @@ const thirdWorldChild = (name: string) =>
 	passed(name, [...wayOf(DINOS), ...wayOf(KITCHEN), ...wayOf(THIRD).slice(0, 1)]);
 
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await page.getByRole('button', { name: profile.name, exact: true }).click();
 	await expect(page.getByRole('heading', { name: message('play_map_title') })).toBeVisible();
 }

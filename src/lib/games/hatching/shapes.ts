@@ -191,8 +191,6 @@ export const SHELL_BOTTOM_PATH = `M10 88${forward(FRONT_EDGE)}L110 88${LOWER}`;
 /** The top of the broken edge: the thickness of the shell, seen from a little above. */
 export const SHELL_BOTTOM_RIM = `M10 88${forward(FRONT_EDGE)}${backward(thicker(FRONT_EDGE, 3))}Z`;
 
-export const SHELL_BOTTOM_RIM_LINE = `M${pt(...(thicker(FRONT_EDGE, 3)[0]?.from ?? [10, 88]))}${forward(thicker(FRONT_EDGE, 3))}`;
-
 /** The inside of the back of the shell, over the front edge, with the top of its own edge. */
 export const SHELL_INSIDE_PATH = `M10 88${forward(BACK_EDGE)}L110 88${backward(FRONT_EDGE)}Z`;
 

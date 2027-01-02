@@ -79,6 +79,7 @@
 	} from '$lib/state/profile-notices';
 	import { isSameData } from '$lib/state/same-data';
 	import { requestStorageProtectionOnce } from '$lib/state/storage-persistence';
+	import { openProfileStore } from '$lib/state/open-store';
 	import { createIndexedDbProfileStore, createMemoryProfileStore } from '$lib/state/stores';
 	import type {
 		AgeBand,
@@ -87,7 +88,6 @@
 		Settings,
 		UnreadableProfile
 	} from '$lib/state/types';
-	import { answerWithin } from '$lib/state/storage-wait';
 	import { createWriteQueue } from '$lib/state/write-queue';
 	import Button from '$lib/ui/components/Button.svelte';
 	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
@@ -525,17 +525,12 @@
 	onMount(async () => {
 		notices = createProfileNotices();
 		notices.listen(() => void readAgain());
-		useStore(withNotices(createIndexedDbProfileStore(), notices));
-		try {
-			[profiles, unreadable] = await answerWithin(
-				Promise.all([store.list(), store.listUnreadable()]),
-				PLAY_RULES.storageTimeoutMs
-			);
-		} catch {
-			// Refused, or silent for too long: the game is played without it, and says so.
-			useStore(createMemoryProfileStore());
-			memoryOnly = true;
-		}
+		const device = withNotices(createIndexedDbProfileStore(), notices);
+		useStore(device);
+		// Refused, or silent for too long: the game is played without it, and says so.
+		const opened = await openProfileStore(device, PLAY_RULES.storageTimeoutMs);
+		({ profiles, unreadable, memoryOnly } = opened);
+		if (memoryOnly) useStore(opened.store);
 		if (!(await resumeLastPlayer())) go({ type: 'profiles-loaded' });
 	});
 
@@ -651,14 +646,19 @@
 	/** Another page of the app changed the profiles: they are read again, the one on screen too. */
 	async function readAgain() {
 		const writesBefore = startedWrites;
+		const asked = store;
 		let fresh: readonly Profile[];
+		let freshUnreadable: readonly UnreadableProfile[];
 		try {
 			// What the device has not taken yet stays on screen.
 			fresh = (await store.list()).map(writes.withWaiting);
-			unreadable = await store.listUnreadable();
+			freshUnreadable = await store.listUnreadable();
 		} catch {
 			return;
 		}
+		// The game went on in memory meanwhile: this late answer is not about what it holds.
+		if (store !== asked) return;
+		unreadable = freshUnreadable;
 		// A change of this page stored meanwhile gave, or will give, a more recent profile.
 		const outdated = pendingWrites > 0 || startedWrites !== writesBefore;
 		const shown = profile;

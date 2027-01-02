@@ -5,12 +5,11 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	passReward,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughStory
 } from './support';
@@ -97,9 +96,7 @@ function reflowChecker(page: Page) {
 }
 
 async function openPlayers(page: Page) {
-	await openPage(page, '/jouer');
-	await installProfile(page, child());
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [child()]);
 	await expect(heading(page, message('play_players_title'))).toBeVisible();
 }
 
@@ -118,9 +115,7 @@ async function gateNumber(page: Page): Promise<number> {
 
 /** Straight to the adult space: the player screen may be skipped for the last player. */
 async function openAdultHome(page: Page) {
-	await openPage(page, '/jouer');
-	await installProfile(page, child());
-	await openPage(page, '/adulte');
+	await openWithProfiles(page, '/adulte', [child()]);
 	await expect(heading(page, message('adult_title'))).toBeVisible();
 	await page.locator('[data-gate-answer]').fill(String(await gateNumber(page)));
 	await page.keyboard.press('Enter');

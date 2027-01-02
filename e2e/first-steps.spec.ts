@@ -6,12 +6,11 @@ import {
 	advancedProfile,
 	answerCheckKey,
 	expectNoAxeViolation,
-	installProfile,
 	keyboardCheckKeys,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	throughStory,
 	worldFold
 } from './support';
@@ -84,9 +83,7 @@ function region(page: Page, world: World): Locator {
 }
 
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await button(page, profile.name).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

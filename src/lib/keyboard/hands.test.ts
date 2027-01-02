@@ -5,7 +5,9 @@ import { parseFingeringProfile } from './fingering';
 import { parseGeometry } from './geometry';
 import {
 	HAND_STROKES,
+	fingerAngle,
 	fingerMoves,
+	fingerPoses,
 	keyBoxes,
 	keyboardSize,
 	restingHands,
@@ -336,5 +338,61 @@ describe('tipAt', () => {
 		expect(tipAt(move, 0)).toEqual(move.from);
 		expect(tipAt(move, 1)).toEqual(move.to);
 		expect(tipAt(move, 0.5)).toEqual({ x: 3.75, y: 2 });
+	});
+});
+
+describe('fingerPoses', () => {
+	/** Further than this from its straight way, in key pitches, a finger would be seen to swerve. */
+	const MOST_ASIDE = 0.08;
+
+	it.each(PROFILE_CASES)(
+		'leads every finger from its rest to its key along the straight way, in %s',
+		(_id, profile) => {
+			const bases = new Map(
+				restingHands(geometry, profile).flatMap((hand) =>
+					hand.fingers.map((shape) => [shape.finger, shape.base] as const)
+				)
+			);
+			for (const code of Object.keys(profile.fingers)) {
+				for (const level of LEVELS) {
+					for (const move of fingerMoves(geometry, profile, { code, level })) {
+						const base = bases.get(move.finger) as Point;
+						const poses = fingerPoses(base, move);
+						const angle = fingerAngle({ base, tip: move.from });
+						const tipOf = (turn: number, reached: number): Point => ({
+							x: base.x + Math.cos(((angle + turn) * Math.PI) / 180) * reached,
+							y: base.y + Math.sin(((angle + turn) * Math.PI) / 180) * reached
+						});
+						const last = poses.length - 1;
+						expect(poses[0]?.turn).toBe(0);
+						poses.forEach((pose, step) => {
+							const straight = tipAt(move, step / last);
+							const tip = tipOf(pose.turn, pose.length);
+							expect(tip.x).toBeCloseTo(straight.x, 9);
+							expect(tip.y).toBeCloseTo(straight.y, 9);
+							// Half way to the next pose, where the browser turns and stretches evenly.
+							const next = poses[step + 1];
+							if (next === undefined) return;
+							const between = tipOf((pose.turn + next.turn) / 2, (pose.length + next.length) / 2);
+							const middle = tipAt(move, (step + 0.5) / last);
+							const aside = Math.hypot(between.x - middle.x, between.y - middle.y);
+							expect(aside, `${code} ${level} ${move.finger}`).toBeLessThan(MOST_ASIDE);
+						});
+					}
+				}
+			}
+		}
+	);
+
+	it('turns the short way round when the finger crosses the left of its knuckle', () => {
+		const move = {
+			finger: 'left-thumb' as const,
+			code: 'KeyE',
+			from: { x: -1, y: 0.1 },
+			to: { x: -1, y: -0.1 }
+		};
+		for (const { turn } of fingerPoses({ x: 0, y: 0 }, move)) {
+			expect(Math.abs(turn)).toBeLessThan(20);
+		}
 	});
 });

@@ -7,12 +7,11 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	openWorld,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughResult,
 	throughStory,
@@ -92,9 +91,7 @@ function passed(lessons: readonly Lesson[]): Record<string, StarCount> {
 }
 
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, PLAY_URL);
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, PLAY_URL, [profile]);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

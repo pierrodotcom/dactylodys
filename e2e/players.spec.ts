@@ -7,6 +7,7 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	reloadPage
 } from './support';
 
@@ -43,9 +44,7 @@ function players(page: Page) {
 }
 
 async function install(page: Page, profiles: readonly Profile[]) {
-	await openPage(page, PLAY_URL);
-	for (const profile of profiles) await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, PLAY_URL, profiles);
 	await expect(heading(page, message('play_players_title'))).toBeVisible();
 }
 

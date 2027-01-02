@@ -81,11 +81,6 @@ export function rotatePath(d: string, degrees: number, cx: number, cy: number): 
 	]);
 }
 
-/** Scaled by `factor` from (cx, cy). */
-export function scalePath(d: string, factor: number, cx: number, cy: number): string {
-	return mapPath(d, ([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
-}
-
 /** One path per subpath, each starting with its own M. */
 export function subpaths(d: string): string[] {
 	const groups: Command[][] = [];

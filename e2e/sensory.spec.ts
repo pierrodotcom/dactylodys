@@ -6,12 +6,11 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	passReward,
 	readJson,
-	reloadPage,
 	setRewards,
 	storedRecord,
 	throughStory
@@ -70,9 +69,7 @@ async function currentGroup(page: Page): Promise<string> {
 }
 
 async function installChild(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 }
 
 async function reachMap(page: Page) {

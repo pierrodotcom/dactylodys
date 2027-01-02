@@ -398,8 +398,13 @@ export function generateExercise(
 	const known = new Set(learned);
 	const { rules } = progression;
 	const { newCharWeight, weakCharBoost, themeBoost, newCharMinCount, lengthSlack } = rules;
-	const errorRate = (char: string): number =>
-		progress === undefined ? 0 : recentErrorRate(progress, char);
+	// Asked for every character of every word of the banks: read once, for those typed wrong lately.
+	const errorRates = new Map<string, number>();
+	for (const char of progress === undefined ? [] : Object.keys(progress.chars)) {
+		const rate = recentErrorRate(progress as ProgressState, char);
+		if (rate > 0) errorRates.set(char, rate);
+	}
+	const errorRate = (char: string): number => errorRates.get(char) ?? 0;
 
 	const fresh = freshChars(progression, lessonId);
 	const suiteFresh = fresh.filter((char) => !isCapital(char));
@@ -416,25 +421,28 @@ export function generateExercise(
 		wantsLetter: [...suiteFresh, ...suiteKnown].some(isLetterOrDigit)
 	};
 
-	const toItem = (
-		text: string,
-		themes: readonly string[],
-		graphemes: readonly string[] = toGraphemes(text)
-	): Item => {
+	const weightOf = (themes: readonly string[], graphemes: readonly string[]): number => {
 		const themeFactor =
 			1 + (context.themeId !== undefined && themes.includes(context.themeId) ? themeBoost : 0);
-		const weakFactor = 1 + weakCharBoost * Math.max(0, ...graphemes.map(errorRate));
-		return { text, graphemes, weight: themeFactor * weakFactor };
+		let worst = 0;
+		if (errorRates.size > 0) {
+			for (const char of graphemes) worst = Math.max(worst, errorRate(char));
+		}
+		const weakFactor = 1 + weakCharBoost * worst;
+		return themeFactor * weakFactor;
 	};
 
 	const options = { maxLevel: context.maxLevel, ageBand: context.ageBand };
 	const wordItems = new Map<string, Item>();
-	for (const word of lesson.words) wordItems.set(word, toItem(word, []));
+	for (const text of lesson.words) {
+		const graphemes = toGraphemes(text);
+		wordItems.set(text, { text, graphemes, weight: weightOf([], graphemes) });
+	}
 	if (context.words !== undefined) {
 		const wordOptions = { ...options, maxWordLength: context.maxWordLength };
 		for (const { entry, graphemes } of usableWordCuts(context.words, learned, wordOptions)) {
-			const item = toItem(entry.text, entry.themes, graphemes);
-			wordItems.set(entry.text, { ...item, level: entry.level });
+			const { text, themes, level } = entry;
+			wordItems.set(text, { text, graphemes, weight: weightOf(themes, graphemes), level });
 		}
 	}
 	// Once capitals and the mark that ends a sentence are learned, an early phrase gets them.
@@ -447,8 +455,8 @@ export function generateExercise(
 			const typed = completes ? completedGraphemes(graphemes, known, phraseEnd) : graphemes;
 			const text = completes ? typed.join('') : entry.text;
 			if (phraseItems.has(text)) continue;
-			const item = toItem(text, entry.themes, typed);
-			phraseItems.set(text, { ...item, weight: item.weight * earlyFactor(graphemes) });
+			const weight = weightOf(entry.themes, typed) * earlyFactor(graphemes);
+			phraseItems.set(text, { text, graphemes: typed, weight });
 		}
 	}
 	const words: Reserve = { items: [...wordItems.values()], used: new Set() };
@@ -604,8 +612,10 @@ export function generateExercise(
 	/** Words that no other one may follow in a group (`WordBank.lastInGroup`). */
 	const lastOnly = new Set(context.words?.lastInGroup);
 	const holders = new Map<string, number>();
-	for (const item of practicePool) {
-		for (const char of new Set(item.graphemes)) holders.set(char, (holders.get(char) ?? 0) + 1);
+	for (const { graphemes } of practicePool) {
+		graphemes.forEach((char, index) => {
+			if (graphemes.indexOf(char) === index) holders.set(char, (holders.get(char) ?? 0) + 1);
+		});
 	}
 	const reviewed =
 		weakRules === undefined || progress === undefined

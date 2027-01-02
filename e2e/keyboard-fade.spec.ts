@@ -7,12 +7,11 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	passReward,
 	readJson,
-	reloadPage,
 	seedExercises,
 	setRewards,
 	storedRecord,
@@ -175,9 +174,7 @@ async function typeUpTo(page: Page, wanted: (char: string) => boolean): Promise<
 const isKnownKey = (char: string) => Object.hasOwn(KEY_OF, char);
 
 async function installChild(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 }
 
 // A group done is looked at before the next one: the rewards stay until a key passes them.
