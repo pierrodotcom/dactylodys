@@ -69,7 +69,7 @@ export const TEXT_FIELDS = {
 		shown: ['worlds[].opening', 'worlds[].ending', 'worlds[].lessons[].line'],
 		typed: []
 	},
-	adult: { shown: ['numbers[].words'], typed: [] },
+	adult: { shown: ['numbers[].words'], typed: ['texts[].text'] },
 	dev: { shown: ['prompts[].title', 'prompts[].instruction'], typed: ['prompts[].text'] },
 	phrases: { shown: [], typed: ['phrases[].text'] },
 	texts: { shown: [], typed: ['texts[].lines[]'] },
