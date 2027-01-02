@@ -181,6 +181,8 @@ test.describe('the digits and @', () => {
 	test('plays the lesson of the digits with Shift, from its warm-up to the result', async ({
 		page
 	}) => {
+		// A whole lesson: too long for the usual limit on WebKit when the machine is busy.
+		test.slow();
 		await startLesson(page, DIGITS_LESSON);
 		const typed = await playToResult(page, DIGITS_LESSON, 'shift');
 
