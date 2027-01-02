@@ -107,6 +107,14 @@ function fullProfile(): Profile {
 		sessions: [SAMPLE_SESSION],
 		practiceDays: ['2026-11-02', '2026-11-04'],
 		handwritingSamples: [{ measuredAt: 1_793_000_000_000, wordsPerMinute: 9.5 }],
+		keyboardSamples: [
+			{
+				measuredAt: 1_793_000_000_000,
+				textId: 'fr.minute-text.petit-dino',
+				wordsPerMinute: 8.4,
+				accuracy: 91.5
+			}
+		],
 		adultWords: ['château', 'vélo'],
 		openedWorldIds: [WORLD]
 	};
@@ -165,7 +173,7 @@ describe('defaultSettings', () => {
 describe('createProfile', () => {
 	it('builds an uncalibrated profile with empty progress and injected id and date', () => {
 		expect(sampleProfile()).toEqual({
-			schemaVersion: 25,
+			schemaVersion: 26,
 			id: 'p-1',
 			name: 'Léa',
 			createdAt: 1_700_000_000_000,
@@ -181,6 +189,7 @@ describe('createProfile', () => {
 			sessions: [],
 			practiceDays: [],
 			handwritingSamples: [],
+			keyboardSamples: [],
 			adultWords: [],
 			openedWorldIds: [],
 			keptOpenLessonIds: [],
@@ -518,7 +527,7 @@ describe('parseProfile', () => {
 	it.each<[string, string[], unknown, RegExp]>([
 		['the first schema version', ['schemaVersion'], 1, /schemaVersion/],
 		['the schema version before', ['schemaVersion'], 22, /schemaVersion/],
-		['the schema version after', ['schemaVersion'], 26, /schemaVersion/],
+		['the schema version after', ['schemaVersion'], 27, /schemaVersion/],
 		['days of keys that are not a record', ['charDays'], 'none', /charDays/],
 		[
 			'a day of a key written otherwise',
@@ -728,6 +737,16 @@ describe('parseProfile', () => {
 			['handwritingSamples', '0', 'by'],
 			'me',
 			/handwritingSamples\[0\]\.by/
+		],
+		['missing keyboard samples', ['keyboardSamples'], REMOVE, /keyboardSamples/],
+		['a zero keyboard speed', ['keyboardSamples', '0', 'wordsPerMinute'], 0, /wordsPerMinute/],
+		['an accuracy over 100', ['keyboardSamples', '0', 'accuracy'], 101, /accuracy/],
+		['a minute without its text', ['keyboardSamples', '0', 'textId'], REMOVE, /textId/],
+		[
+			'what was typed in a minute',
+			['keyboardSamples', '0', 'typed'],
+			'mon petit dino',
+			/keyboardSamples\[0\]\.typed/
 		],
 		['missing adult words', ['adultWords'], REMOVE, /profile\.adultWords/],
 		['an empty adult word', ['adultWords'], ['vélo', ''], /adultWords\[1\]/],

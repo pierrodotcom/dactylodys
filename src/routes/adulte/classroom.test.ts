@@ -3,7 +3,7 @@ import { ADULT_RULES } from './adult-rules';
 import { classroomSigns, type ClassroomFacts } from './classroom';
 
 const READY: ClassroomFacts = {
-	pace: { wordsPerMinute: 12, accuracy: 94, count: 3 },
+	pace: { wordsPerMinute: 12, accuracy: 94 },
 	hand: 12,
 	keyboardShown: true,
 	keys: { faded: 28, total: 30 }
@@ -18,7 +18,7 @@ describe('classroomSigns', () => {
 
 	it('are each read on their own', () => {
 		expect(signs({ hand: 13 })).toEqual({ pace: 'not-yet', accuracy: 'met', keyboard: 'met' });
-		expect(signs({ pace: { wordsPerMinute: 20, accuracy: 89, count: 1 } })).toEqual({
+		expect(signs({ pace: { wordsPerMinute: 20, accuracy: 89 } })).toEqual({
 			pace: 'met',
 			accuracy: 'not-yet',
 			keyboard: 'met'

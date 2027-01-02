@@ -62,6 +62,8 @@ export interface AdultRules {
 	 */
 	readonly keyboardSpeedMinCurrentRule: number;
 	readonly classroom: ClassroomRules;
+	/** How long the copy at the keyboard lasts, in seconds: as long as the one by hand. */
+	readonly minuteSeconds: number;
 	/** Words written in one minute that the adult may enter for a handwriting speed. */
 	readonly handwritingMinWords: number;
 	readonly handwritingMaxWords: number;
@@ -93,6 +95,7 @@ export const ADULT_RULES: AdultRules = {
 	keyboardSpeedSessions: 5,
 	keyboardSpeedMinCurrentRule: 3,
 	classroom: { minAccuracy: 90, minFadedShare: 0.9 },
+	minuteSeconds: 60,
 	handwritingMinWords: 1,
 	handwritingMaxWords: 60,
 	maxBackupFileBytes: 50_000_000

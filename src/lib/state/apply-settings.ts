@@ -31,3 +31,26 @@ export function applySettings(settings: Settings, root: SettingsRoot): void {
 	root.setAttribute(TEXT_SPACING_ATTRIBUTE, settings.textSpacing);
 	setAttributeOrRemove(root, EFFECTS_ATTRIBUTE, settings.effects ? null : EFFECTS_OFF);
 }
+
+/** What `applySettings` changes, read as well, so that it can be put back. */
+export interface BorrowedRoot extends SettingsRoot {
+	getAttribute(name: string): string | null;
+}
+
+/**
+ * The settings of a child for one screen of another space; the function returned puts back what was
+ * there before.
+ */
+export function borrowSettings(settings: Settings, root: BorrowedRoot): () => void {
+	const before = [
+		THEME_ATTRIBUTE,
+		MOTION_ATTRIBUTE,
+		TEXT_SCALE_ATTRIBUTE,
+		TEXT_SPACING_ATTRIBUTE,
+		EFFECTS_ATTRIBUTE
+	].map((name) => [name, root.getAttribute(name)] as const);
+	applySettings(settings, root);
+	return () => {
+		for (const [name, value] of before) setAttributeOrRemove(root, name, value);
+	};
+}

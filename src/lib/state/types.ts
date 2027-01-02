@@ -1,5 +1,6 @@
 import type { AmbienceId } from '../audio/ambience';
 import type { GhostRun } from '../engine/ghost/types';
+import type { KeyboardSample } from '../engine/minute-copy';
 import type { ErrorPolicy } from '../engine/types';
 import type {
 	AgeBand,
@@ -99,7 +100,8 @@ export type {
 	ErrorPolicy,
 	ErrorPolicyPreference,
 	HandGuidePreference,
-	HelpQuestRecord
+	HelpQuestRecord,
+	KeyboardSample
 };
 
 /**
@@ -159,7 +161,7 @@ export interface CharDay {
 
 /** One child on this device. Plain JSON, never leaves the device. */
 export interface Profile {
-	readonly schemaVersion: 25;
+	readonly schemaVersion: 26;
 	readonly id: string;
 	/** Nickname chosen by the child; shown only on this device. */
 	readonly name: string;
@@ -201,6 +203,11 @@ export interface Profile {
 	readonly practiceDays: readonly string[];
 	/** Handwriting speeds entered by the adult, in the order they were entered. */
 	readonly handwritingSamples: readonly HandwritingSample[];
+	/**
+	 * Minutes of copying at the keyboard started by the adult (version 26), in the order they were
+	 * done: the same task as the one by hand, so the speed that compares with it once there is one.
+	 */
+	readonly keyboardSamples: readonly KeyboardSample[];
 	/** Words given by the adult, to type in free practice. */
 	readonly adultWords: readonly string[];
 	/** Worlds the adult opened ahead of the progress, each once. */

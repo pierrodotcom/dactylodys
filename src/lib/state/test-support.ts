@@ -213,14 +213,26 @@ export function hideoutOfPlaces(places: Readonly<Record<string, string>>): Hideo
 	};
 }
 
+/** What a profile becomes once migrated from version 25: no minute of copying was done yet. */
+export function withNoMinuteYet(profile: Profile): Profile {
+	return { ...profile, keyboardSamples: [] };
+}
+
+/** The record version 25 of the app stored: the same profile without the minutes of copying. */
+export function asVersion25(profile: Profile): Record<string, unknown> {
+	const stored: Record<string, unknown> = { ...profile, schemaVersion: 25 };
+	delete stored['keyboardSamples'];
+	return stored;
+}
+
 /** What a profile becomes once migrated from version 24: the objects of the places of one room. */
 export function withPlacesOnly(profile: Profile): Profile {
-	return { ...profile, hideout: hideoutOfPlaces(placesOf(profile.hideout)) };
+	return { ...withNoMinuteYet(profile), hideout: hideoutOfPlaces(placesOf(profile.hideout)) };
 }
 
 /** The record version 24 of the app stored: an object by place, in a single room. */
 export function asVersion24(profile: Profile): Record<string, unknown> {
-	return { ...profile, schemaVersion: 24, hideout: placesOf(profile.hideout) };
+	return { ...asVersion25(profile), schemaVersion: 24, hideout: placesOf(profile.hideout) };
 }
 
 /** What a profile becomes once migrated from version 23: the lines of its copies are not known. */

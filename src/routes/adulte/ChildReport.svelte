@@ -16,6 +16,8 @@
 	import ChildWords from './ChildWords.svelte';
 	import ChildWorlds from './ChildWorlds.svelte';
 	import type { Formatters } from './format';
+	import { nextMinute } from './minute';
+	import ReportBrief from './ReportBrief.svelte';
 	import { latestHandwriting } from './target';
 
 	interface Props {
@@ -29,6 +31,8 @@
 		/** What the last download of this screen gave, said in its live region. */
 		fileStatus: string;
 		onmeasure: (wordsPerMinute: number) => Promise<boolean>;
+		/** Opens the minute of copying at the keyboard. */
+		onminute: () => void;
 		onopenworld: (worldId: string) => Promise<boolean>;
 		onsavewords: (words: readonly string[]) => Promise<boolean>;
 		/** Opens the settings of the child, the same as in the game. */
@@ -56,6 +60,7 @@
 		lessonTitle,
 		fileStatus,
 		onmeasure,
+		onminute,
 		onopenworld,
 		onsavewords,
 		onsettings,
@@ -72,6 +77,8 @@
 
 	const handwriting = $derived(latestHandwriting(profile.handwritingSamples));
 
+	const minute = $derived(progression ? nextMinute(progression, profile) : undefined);
+
 	/** The day the report is printed, written on the paper: a report is read later. */
 	const printedOn = $derived(format.day(today));
 </script>
@@ -87,35 +94,38 @@
 		<p class="printed" data-print-only data-report-printed>
 			{m.adult_report_printed({ appName: m.app_name(), date: printedOn })}
 		</p>
-		<!-- Read first, act afterwards (E-15): the contents say which part is which. -->
+		<ReportBrief {profile} {progression} {rules} {format} {handwriting} />
+		<!-- Read first, act afterwards (E-15): the contents, folded, say which part is which. -->
 		<div class="top" data-print-hidden>
-			<nav class="contents" aria-labelledby="report-contents-title" data-report-contents>
-				<h2 id="report-contents-title">{m.adult_report_contents_title()}</h2>
-				<div class="columns">
-					<div>
-						<h3 id="report-read-title">{m.adult_report_contents_read()}</h3>
-						<ul aria-labelledby="report-read-title">
-							<li><a href="#now-title">{m.adult_report_now_title({ name: profile.name })}</a></li>
-							<li><a href="#keys-title">{m.adult_keyboard_title()}</a></li>
-							<li><a href="#evolution-title">{m.adult_evolution_title()}</a></li>
-							<li><a href="#target-title">{m.adult_target_title()}</a></li>
-							<li><a href="#classroom-title">{m.adult_classroom_title()}</a></li>
-						</ul>
+			<nav class="contents" aria-label={m.adult_report_contents_title()} data-report-contents>
+				<details>
+					<summary>{m.adult_report_contents_title()}</summary>
+					<div class="columns">
+						<div>
+							<h3 id="report-read-title">{m.adult_report_contents_read()}</h3>
+							<ul aria-labelledby="report-read-title">
+								<li><a href="#now-title">{m.adult_report_now_title({ name: profile.name })}</a></li>
+								<li><a href="#keys-title">{m.adult_keyboard_title()}</a></li>
+								<li><a href="#evolution-title">{m.adult_evolution_title()}</a></li>
+								<li><a href="#target-title">{m.adult_target_title()}</a></li>
+								<li><a href="#classroom-title">{m.adult_classroom_title()}</a></li>
+							</ul>
+						</div>
+						<div>
+							<h3 id="report-act-title">{m.adult_report_contents_act()}</h3>
+							<ul aria-labelledby="report-act-title">
+								<li><a href="#child-sheet-title">{m.adult_sheet_section_title()}</a></li>
+								{#if progression}
+									<li><a href="#worlds-title">{m.adult_worlds_title()}</a></li>
+								{/if}
+								<li><a href="#words-title">{m.adult_words_title()}</a></li>
+								<li><a href="#child-settings-title">{m.settings_title()}</a></li>
+								<li><a href="#child-files-title">{m.adult_files_title()}</a></li>
+								<li><a href="#child-identity-title">{m.adult_identity_title()}</a></li>
+							</ul>
+						</div>
 					</div>
-					<div>
-						<h3 id="report-act-title">{m.adult_report_contents_act()}</h3>
-						<ul aria-labelledby="report-act-title">
-							<li><a href="#child-sheet-title">{m.adult_sheet_section_title()}</a></li>
-							{#if progression}
-								<li><a href="#worlds-title">{m.adult_worlds_title()}</a></li>
-							{/if}
-							<li><a href="#words-title">{m.adult_words_title()}</a></li>
-							<li><a href="#child-settings-title">{m.settings_title()}</a></li>
-							<li><a href="#child-files-title">{m.adult_files_title()}</a></li>
-							<li><a href="#child-identity-title">{m.adult_identity_title()}</a></li>
-						</ul>
-					</div>
-				</div>
+				</details>
 			</nav>
 			<Button variant="secondary" onclick={() => window.print()} data-report-print>
 				{m.adult_report_print()}
@@ -131,7 +141,16 @@
 			handwriting={handwriting?.wordsPerMinute ?? null}
 			{lessonTitle}
 		/>
-		<ChildTarget {profile} {rules} {format} {handwriting} {onmeasure} />
+		<ChildTarget
+			{profile}
+			{rules}
+			{format}
+			{handwriting}
+			{onmeasure}
+			{minute}
+			{lessonTitle}
+			{onminute}
+		/>
 		<ChildClassroom {profile} {progression} {rules} {format} {handwriting} />
 		<!-- What the adult does now and then: never on paper. -->
 		<div class="later" data-print-hidden>
@@ -192,10 +211,8 @@
 	}
 
 	.contents {
-		display: grid;
-		gap: var(--dd-space-sm);
 		justify-self: stretch;
-		padding: var(--dd-space-md) var(--dd-space-lg);
+		padding-inline: var(--dd-space-lg);
 		border-width: var(--dd-border-width-thin);
 		border-style: solid;
 		border-color: var(--dd-color-border-subtle);
@@ -203,11 +220,19 @@
 		background-color: var(--dd-color-surface-raised);
 	}
 
+	summary {
+		padding-block: var(--dd-space-sm);
+		font-weight: var(--dd-font-weight-bold);
+		line-height: var(--dd-size-touch-target-min);
+		cursor: pointer;
+	}
+
 	/* Two columns side by side when they fit, one under the other on a narrow screen (320 pixels). */
 	.columns {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(var(--dd-size-control-min), 100%), 1fr));
 		gap: var(--dd-space-md) var(--dd-space-xl);
+		padding-block-end: var(--dd-space-md);
 	}
 
 	.contents ul {

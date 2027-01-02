@@ -455,6 +455,11 @@ function toVersion25(record: StoredRecord): StoredRecord {
 	return { ...record, hideout: { ambience: null, objects }, schemaVersion: 25 };
 }
 
+/* Version 26: the minute of copying at the keyboard; none was done yet. */
+function toVersion26(record: StoredRecord): StoredRecord {
+	return { keyboardSamples: [], ...record, schemaVersion: 26 };
+}
+
 /** Keyed by the version a step starts from; each step leads to the version just after. */
 const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[FIRST_SCHEMA_VERSION, toVersion2],
@@ -480,7 +485,8 @@ const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 	[21, toVersion22],
 	[22, toVersion23],
 	[23, toVersion24],
-	[24, toVersion25]
+	[24, toVersion25],
+	[25, toVersion26]
 ]);
 
 function versionOf(record: StoredRecord): number {

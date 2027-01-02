@@ -1819,6 +1819,7 @@
 			{#if Later}
 				<Later
 					copies={profile.journey.copies}
+					samples={profile.keyboardSamples}
 					hand={profile.handwritingSamples.at(-1)?.wordsPerMinute ?? null}
 					{voice}
 					onback={() => go({ type: 'back-to-notebook' })}

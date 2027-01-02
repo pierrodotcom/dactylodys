@@ -32,6 +32,34 @@ export function keyboardSpeed(sessions: readonly SessionRecord[], count: number)
 	return speeds.length % 2 === 1 ? upper : ((speeds[middle - 1] ?? upper) + upper) / 2;
 }
 
+/** The speed at the keyboard the report compares with the hand, and where it was read. */
+export type KeyboardReading =
+	| {
+			readonly source: 'minute';
+			readonly wordsPerMinute: number;
+			readonly accuracy: number;
+			readonly measuredAt: number;
+	  }
+	| { readonly source: 'plays'; readonly wordsPerMinute: number; readonly count: number };
+
+/**
+ * The last minute of copying once there is one: the same task as by hand (D-10). Else the plays,
+ * which are another task: words apart, pictures in between; the page says so.
+ */
+export function keyboardReading(
+	profile: Pick<Profile, 'keyboardSamples' | 'sessions'>,
+	rules: Pick<AdultRules, 'keyboardSpeedSessions' | 'keyboardSpeedMinCurrentRule'>
+): KeyboardReading | null {
+	const last = profile.keyboardSamples.at(-1);
+	if (last !== undefined) {
+		const { wordsPerMinute, accuracy, measuredAt } = last;
+		return { source: 'minute', wordsPerMinute, accuracy, measuredAt };
+	}
+	const read = speedSessions(profile.sessions, rules);
+	const wordsPerMinute = keyboardSpeed(read, read.length);
+	return wordsPerMinute === null ? null : { source: 'plays', wordsPerMinute, count: read.length };
+}
+
 /** The handwriting speed measured last, `null` before the first measure. */
 export function latestHandwriting(samples: readonly HandwritingSample[]): HandwritingSample | null {
 	return samples.at(-1) ?? null;

@@ -3,6 +3,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
+	import type { MinuteReading, MinuteText } from '$lib/engine/minute-copy';
 	import { findLesson } from '$lib/engine/progression/definition';
 	import { gameTitle } from '$lib/games/labels';
 	import { m } from '$lib/paraglide/messages.js';
@@ -43,12 +44,16 @@
 	} from './adult-storage';
 	import ChildRemoval from './ChildRemoval.svelte';
 	import ChildReport from './ChildReport.svelte';
+	import { errorPolicyFor } from '$lib/engine/progression/error-policy';
 	import { gateNumbersFor } from './content';
 	import { CSV_FILE_EXTENSION, measuresCsv, type CsvFormat } from './csv';
 	import { createFormatters } from './format';
 	import { sortChildren } from './report';
+	import MinuteCopy from './MinuteCopy.svelte';
+	import { nextMinute, withKeyboardSample } from './minute';
 	import SessionSheet from './SessionSheet.svelte';
-	import { withHandwritingSample } from './target';
+	import { currentLessonId } from './session-sheet';
+	import { latestHandwriting, withHandwritingSample } from './target';
 
 	type View =
 		| { readonly name: 'loading' }
@@ -59,6 +64,8 @@
 		| { readonly name: 'settings'; readonly id: string }
 		/** The session sheet of one child, to print. */
 		| { readonly name: 'sheet'; readonly id: string }
+		/** The minute of copying at the keyboard of one child, with its text. */
+		| { readonly name: 'minute'; readonly id: string; readonly text: MinuteText }
 		/** The confirmation asked before the profile of one child is deleted. */
 		| { readonly name: 'removal'; readonly id: string };
 
@@ -295,6 +302,27 @@
 		return change(child, (current) => withHandwritingSample(current, sample));
 	}
 
+	async function openMinute(child: Profile) {
+		const progression = progressionFor(child.settings.layoutId);
+		const text = progression ? nextMinute(progression, child).text : null;
+		if (text) await show({ name: 'minute', id: child.id, text });
+	}
+
+	/** Kept, the measure is read in the report. */
+	async function keepMinute(child: Profile, text: MinuteText, reading: MinuteReading) {
+		const sample = { measuredAt: Date.now(), textId: text.id, ...reading };
+		const kept = await change(child, (current) => withKeyboardSample(current, sample));
+		if (kept) await show({ name: 'child', id: child.id });
+		return kept;
+	}
+
+	function copyPolicy({ settings, ...child }: Profile) {
+		const progression = progressionFor(settings.layoutId);
+		if (!progression) return 'retry';
+		const lessonId = currentLessonId(progression, child);
+		return errorPolicyFor(settings.errorPolicy, progression, lessonId ?? undefined);
+	}
+
 	async function rename(child: Profile, name: string): Promise<boolean> {
 		return change(child, (current) => renameProfile(current, name));
 	}
@@ -345,6 +373,7 @@
 			{lessonTitle}
 			{fileStatus}
 			onmeasure={(wordsPerMinute) => measure(child, wordsPerMinute)}
+			onminute={() => openMinute(child)}
 			onopenworld={(worldId) => openWorld(child, worldId)}
 			onsavewords={(words) => saveWords(child, words)}
 			onsettings={() => show({ name: 'settings', id: child.id })}
@@ -364,6 +393,19 @@
 			onbackup={() => downloadBackup(child)}
 			onconfirm={() => remove(child)}
 			oncancel={() => show({ name: 'child', id: child.id })}
+		/>
+	{:else if view.name === 'minute' && shown}
+		{@const child = shown}
+		{@const text = view.text}
+		<MinuteCopy
+			{text}
+			settings={child.settings}
+			errorPolicy={copyPolicy(child)}
+			seconds={ADULT_RULES.minuteSeconds}
+			hand={latestHandwriting(child.handwritingSamples)?.wordsPerMinute ?? null}
+			{format}
+			onkeep={(reading) => keepMinute(child, text, reading)}
+			onback={() => show({ name: 'child', id: child.id })}
 		/>
 	{:else if view.name === 'sheet' && shown}
 		{@const child = shown}

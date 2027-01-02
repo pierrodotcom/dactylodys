@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createProfile, parseProfile } from '$lib/state/profile';
 import type { SessionRecord } from '$lib/state/types';
 import {
+	keyboardReading,
 	keyboardSpeed,
 	latestHandwriting,
 	readHandwritingWords,
@@ -34,6 +35,32 @@ function session(correctCharsPerMinute: number): SessionRecord {
 		passed: true
 	};
 }
+
+describe('keyboardReading', () => {
+	const sample = {
+		measuredAt: 5,
+		textId: 'fr.minute-text.petit-dino',
+		wordsPerMinute: 8,
+		accuracy: 92
+	};
+
+	it('reads the plays until a minute was copied, then that minute alone', () => {
+		const sessions = [50, 100, 150].map(session);
+		expect(keyboardReading({ sessions: [], keyboardSamples: [] }, RULES)).toBeNull();
+		expect(keyboardReading({ sessions, keyboardSamples: [] }, RULES)).toEqual({
+			source: 'plays',
+			wordsPerMinute: 20,
+			count: 3
+		});
+		const keyboardSamples = [{ ...sample, wordsPerMinute: 6 }, sample];
+		expect(keyboardReading({ sessions, keyboardSamples }, RULES)).toEqual({
+			source: 'minute',
+			wordsPerMinute: 8,
+			accuracy: 92,
+			measuredAt: 5
+		});
+	});
+});
 
 describe('keyboardSpeed', () => {
 	it('takes the median of the most recent plays, in words per minute', () => {

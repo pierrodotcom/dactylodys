@@ -28,6 +28,7 @@ import type {
 	ErrorPolicyPreference,
 	HandDrawing,
 	HandwritingSample,
+	KeyboardSample,
 	HelpQuestRecord,
 	HideoutAmbience,
 	HideoutState,
@@ -105,7 +106,7 @@ export const PLACED_SIZES = [
 const STAR_COUNTS = [0, 1, 2, 3] as const satisfies readonly StarCount[];
 
 /** Version of the profiles this code writes; older ones go through `migrations.ts` first. */
-export const PROFILE_SCHEMA_VERSION = 25;
+export const PROFILE_SCHEMA_VERSION = 26;
 /** Bounds of a nickname, in graphemes. */
 export const MIN_NAME_LENGTH = 1;
 export const MAX_NAME_LENGTH = 20;
@@ -134,6 +135,7 @@ const PROFILE_KEYS = [
 	'sessions',
 	'practiceDays',
 	'handwritingSamples',
+	'keyboardSamples',
 	'adultWords',
 	'openedWorldIds',
 	'keptOpenLessonIds',
@@ -170,6 +172,12 @@ const SESSION_KEYS = [
 /** Written only for a play measured with the rule it names: absent, never `undefined`. */
 const SESSION_SPEED_RULE_KEY = 'speedRule' satisfies keyof SessionRecord;
 const SESSION_SPEED_RULE = 2 satisfies SessionRecord['speedRule'];
+const KEYBOARD_SAMPLE_KEYS = [
+	'measuredAt',
+	'textId',
+	'wordsPerMinute',
+	'accuracy'
+] as const satisfies readonly (keyof KeyboardSample)[];
 const HANDWRITING_KEYS = [
 	'measuredAt',
 	'wordsPerMinute'
@@ -313,6 +321,7 @@ export function createProfile(input: NewProfileInput): Profile {
 		sessions: [],
 		practiceDays: [],
 		handwritingSamples: [],
+		keyboardSamples: [],
 		adultWords: [],
 		openedWorldIds: [],
 		keptOpenLessonIds: [],
@@ -722,15 +731,31 @@ function parseHandwritingSample(data: unknown, path: string): HandwritingSample 
 	expectExactKeys(record, HANDWRITING_KEYS, path);
 	const measuredAt = record['measuredAt'];
 	if (!isTimestamp(measuredAt)) fail(`${path}.measuredAt`, 'expected a timestamp');
-	const wordsPerMinute = record['wordsPerMinute'];
-	if (
-		typeof wordsPerMinute !== 'number' ||
-		!Number.isFinite(wordsPerMinute) ||
-		wordsPerMinute <= 0
-	) {
+	return { measuredAt, wordsPerMinute: parseSpeed(record['wordsPerMinute'], path) };
+}
+
+function parseSpeed(value: unknown, path: string): number {
+	if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
 		fail(`${path}.wordsPerMinute`, 'expected a positive number');
 	}
-	return { measuredAt, wordsPerMinute };
+	return value;
+}
+
+function parseKeyboardSample(data: unknown, path: string): KeyboardSample {
+	const record = expectRecord(data, path);
+	expectExactKeys(record, KEYBOARD_SAMPLE_KEYS, path);
+	const measuredAt = record['measuredAt'];
+	if (!isTimestamp(measuredAt)) fail(`${path}.measuredAt`, 'expected a timestamp');
+	const accuracy = record['accuracy'];
+	if (typeof accuracy !== 'number' || !(accuracy >= 0 && accuracy <= MAX_ACCURACY)) {
+		fail(`${path}.accuracy`, 'expected a number from 0 to 100');
+	}
+	return {
+		measuredAt,
+		textId: expectIdentifier(record['textId'], `${path}.textId`),
+		wordsPerMinute: parseSpeed(record['wordsPerMinute'], path),
+		accuracy
+	};
 }
 
 function parseCharDay(data: unknown, path: string): CharDay {
@@ -908,6 +933,9 @@ export function parseProfile(data: unknown): Profile {
 		practiceDays: parsePracticeDays(root['practiceDays'], 'profile.practiceDays'),
 		handwritingSamples: expectArray(root['handwritingSamples'], 'profile.handwritingSamples').map(
 			(raw, index) => parseHandwritingSample(raw, `profile.handwritingSamples[${index}]`)
+		),
+		keyboardSamples: expectArray(root['keyboardSamples'], 'profile.keyboardSamples').map(
+			(raw, index) => parseKeyboardSample(raw, `profile.keyboardSamples[${index}]`)
 		),
 		adultWords: expectArray(root['adultWords'], 'profile.adultWords').map((raw, index) =>
 			expectIdentifier(raw, `profile.adultWords[${index}]`)
