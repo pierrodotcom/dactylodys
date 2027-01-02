@@ -1,6 +1,7 @@
 <!--
-	Three stagings to choose from (V-22), still pictures with the real keyboard below them: nothing
-	is played here and no game uses them. `?croquis=` picks one: bulle, train, carnet.
+	Stagings to choose from: nothing is played here and no game uses them. Three still pictures with
+	the real keyboard below them (V-22), and the story told in a strip above the real result, one
+	screen less between two lessons (V-11). `?croquis=` picks one: bulle, train, carnet, recit.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -21,13 +22,54 @@
 	import Companion from '$lib/ui/components/Companion.svelte';
 	import KeyboardView from '$lib/ui/components/KeyboardView.svelte';
 	import TargetText from '$lib/ui/components/TargetText.svelte';
+	import ListenButton from '$lib/ui/components/ListenButton.svelte';
+	import StoryPicture from '$lib/ui/story/StoryPicture.svelte';
+	import type { VoicePlayer } from '$lib/audio/voice-types';
+	import LessonResultSummary from '../../jouer/LessonResultSummary.svelte';
+	import type { PlayFacts, ResultPlan } from '../../jouer/lesson-outcome';
+	import { STORY } from '../../jouer/story';
 	import type { PageProps } from './$types';
 
 	const SKETCHES = [
 		{ id: 'bulle', title: m.dev_sketch_bubble, text: m.dev_sketch_bubble_text, typed: 7 },
 		{ id: 'train', title: m.dev_sketch_train, text: m.dev_sketch_train_text, typed: 9 },
-		{ id: 'carnet', title: m.dev_sketch_notebook, text: m.dev_sketch_notebook_text, typed: 6 }
+		{ id: 'carnet', title: m.dev_sketch_notebook, text: m.dev_sketch_notebook_text, typed: 6 },
+		{ id: 'recit', title: m.dev_sketch_story, text: () => '', typed: 0 }
 	] as const;
+
+	/** The line of the first lesson, above the result of a play without a mistake. */
+	const TOLD = STORY.worlds[0]?.lessons[0];
+	const RESULT = {
+		stars: 3,
+		summary: { correct: 48, total: 48, bestChar: 'f', tameChar: null },
+		dance: 0,
+		worldLessons: 6
+	} as const;
+	const FACTS: PlayFacts = {
+		passed: true,
+		close: false,
+		hasOpenNext: true,
+		suggestBreak: false,
+		tameKeys: [],
+		tameFirst: false,
+		worldDone: false,
+		race: null,
+		asAccurateAsGhost: false,
+		almost: false,
+		perfect: true,
+		setAside: false
+	};
+	const PLAN: ResultPlan = { primary: 'next', tame: [], retry: null };
+	/** Shows « Écouter » where it would be; it says nothing here. */
+	const MUTE_VOICE: VoicePlayer = {
+		has: () => true,
+		speak: () => Promise.resolve('disabled'),
+		prepare: () => undefined,
+		stop: () => undefined,
+		dispose: () => undefined
+	};
+	const MUTE_SOUNDS = { play: () => undefined, dispose: () => undefined };
+	const ignore = () => undefined;
 
 	const FRIEZE = { width: 1300, height: 236, top: 20 } as const;
 	const WAGONS = [0, 1, 2, 3, 4, 5, 6];
@@ -92,92 +134,124 @@
 	<TargetText {graphemes} position={sketch.typed} errorIndex={null} lines={1} still />
 {/snippet}
 
-<main data-sketch={sketch.id}>
-	<header>
-		<h1 class="dd-visually-hidden">{sketch.title()}</h1>
-		<nav aria-label={m.dev_sketch_title()}>
-			{#each SKETCHES as { id, title } (id)}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, another query -->
-				<a href="?croquis={id}" aria-current={id === sketch.id ? 'page' : undefined}>{title()}</a>
-			{/each}
-		</nav>
-	</header>
+{#snippet choice()}
+	<nav aria-label={m.dev_sketch_title()}>
+		{#each SKETCHES as { id, title } (id)}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, another query -->
+			<a href="?croquis={id}" aria-current={id === sketch.id ? 'page' : undefined}>{title()}</a>
+		{/each}
+	</nav>
+{/snippet}
 
-	<div class="stage">
-		{#if sketch.id === 'bulle'}
-			<div class="picture talk">
-				<Backdrop decor="garden" />
-				<svg
-					class="host"
-					viewBox="0 0 {HOST_FRAME.width} {HOST_FRAME.height}"
-					aria-hidden="true"
-					focusable="false"
-				>
-					<HostFigure face="asking" still />
-				</svg>
-				<div class="bubble">
-					<p class="question">{m.dev_sketch_bubble_question()}</p>
-					{@render text()}
-					<svg class="tail" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-						<path d="M0 0L5 15L16 0" />
-					</svg>
-				</div>
-				<div class="companion"><Companion mood="idle" /></div>
-			</div>
-		{:else if sketch.id === 'train'}
-			<div class="frieze">
-				<svg
-					viewBox="0 {FRIEZE.top} {FRIEZE.width} {FRIEZE.height - FRIEZE.top}"
-					preserveAspectRatio="xMaxYMax slice"
-					aria-hidden="true"
-					focusable="false"
-				>
-					<SceneArt nodes={FRIEZE_LAND} />
-					<g transform="translate({LOCO_X} {TRACK.y}) scale({ENGINE_SCALE})">
-						<LocoShape />
-						{#each WAGONS as index (index)}
-							<g transform="translate({-(index + 1) * WAGON.pitch} 0)">
-								<WagonShape tone={index % 6} cargo={index % 4} />
-							</g>
-						{/each}
-					</g>
-				</svg>
-			</div>
-			<div class="strip">{@render text()}</div>
-		{:else}
-			<div class="picture notebook">
-				<div class="leaf">
+{#if sketch.id === 'recit'}
+	<main data-sketch={sketch.id}>
+		<header>{@render choice()}</header>
+		{#if TOLD}
+			<section class="told">
+				<div class="told-picture"><StoryPicture art={TOLD.art} /></div>
+				<p class="told-line">{TOLD.line}</p>
+				<ListenButton text={TOLD.line} player={MUTE_VOICE} />
+			</section>
+		{/if}
+		<LessonResultSummary
+			{...RESULT}
+			facts={FACTS}
+			plan={PLAN}
+			saveFailed={false}
+			theme="dinos"
+			date={new Date()}
+			still
+			sounds={MUTE_SOUNDS}
+			voice={MUTE_VOICE}
+			onnext={ignore}
+			onreplay={ignore}
+			onmap={ignore}
+			onbreak={ignore}
+		/>
+	</main>
+{:else}
+	<main data-sketch={sketch.id}>
+		<header>
+			<h1 class="dd-visually-hidden">{sketch.title()}</h1>
+			{@render choice()}
+		</header>
+
+		<div class="stage">
+			{#if sketch.id === 'bulle'}
+				<div class="picture talk">
+					<Backdrop decor="garden" />
 					<svg
-						viewBox="60 0 400 280"
-						preserveAspectRatio="xMidYMid slice"
+						class="host"
+						viewBox="0 0 {HOST_FRAME.width} {HOST_FRAME.height}"
 						aria-hidden="true"
 						focusable="false"
 					>
-						<SceneArt nodes={NOTEBOOK_LAND} look={1} />
+						<HostFigure face="asking" still />
+					</svg>
+					<div class="bubble">
+						<p class="question">{m.dev_sketch_bubble_question()}</p>
+						{@render text()}
+						<svg class="tail" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+							<path d="M0 0L5 15L16 0" />
+						</svg>
+					</div>
+					<div class="companion"><Companion mood="idle" /></div>
+				</div>
+			{:else if sketch.id === 'train'}
+				<div class="frieze">
+					<svg
+						viewBox="0 {FRIEZE.top} {FRIEZE.width} {FRIEZE.height - FRIEZE.top}"
+						preserveAspectRatio="xMaxYMax slice"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<SceneArt nodes={FRIEZE_LAND} />
+						<g transform="translate({LOCO_X} {TRACK.y}) scale({ENGINE_SCALE})">
+							<LocoShape />
+							{#each WAGONS as index (index)}
+								<g transform="translate({-(index + 1) * WAGON.pitch} 0)">
+									<WagonShape tone={index % 6} cargo={index % 4} />
+								</g>
+							{/each}
+						</g>
 					</svg>
 				</div>
-				<div class="leaf lined">
-					{#each NOTEBOOK_LINES as line (line)}
-						<p class="written">{line()}</p>
-					{/each}
-					<div class="current">{@render text()}</div>
+				<div class="strip">{@render text()}</div>
+			{:else}
+				<div class="picture notebook">
+					<div class="leaf">
+						<svg
+							viewBox="60 0 400 280"
+							preserveAspectRatio="xMidYMid slice"
+							aria-hidden="true"
+							focusable="false"
+						>
+							<SceneArt nodes={NOTEBOOK_LAND} look={1} />
+						</svg>
+					</div>
+					<div class="leaf lined">
+						{#each NOTEBOOK_LINES as line (line)}
+							<p class="written">{line()}</p>
+						{/each}
+						<div class="current">{@render text()}</div>
+					</div>
 				</div>
-			</div>
-		{/if}
-	</div>
+			{/if}
+		</div>
 
-	<div class="keyboard">
-		<KeyboardView
-			layout={data.assets.layout}
-			geometry={data.assets.geometry}
-			fingering={data.assets.fingering}
-			{target}
-			wrongCode={null}
-			showFingers={true}
-			still
-		/>
-	</div>
-</main>
+		<div class="keyboard">
+			<KeyboardView
+				layout={data.assets.layout}
+				geometry={data.assets.geometry}
+				fingering={data.assets.fingering}
+				{target}
+				wrongCode={null}
+				showFingers={true}
+				still
+			/>
+		</div>
+	</main>
+{/if}
 
 <style>
 	main {
@@ -193,6 +267,28 @@
 	main[data-sketch='train'] {
 		max-inline-size: none;
 		padding-inline: 0;
+	}
+
+	/* The result keeps its own height: the page is as long as both. */
+	main[data-sketch='recit'] {
+		grid-template-rows: auto;
+		align-content: start;
+		block-size: auto;
+	}
+
+	.told {
+		display: grid;
+		grid-template-columns: var(--dd-size-story-picture-small) minmax(0, 1fr) auto;
+		gap: var(--dd-space-md);
+		align-items: center;
+		padding: var(--dd-space-sm) var(--dd-space-md);
+		border-radius: var(--dd-radius-lg);
+		background-color: var(--dd-color-surface-raised);
+	}
+
+	.told-line {
+		font-size: var(--dd-font-size-lg);
+		line-height: var(--dd-line-height-relaxed);
 	}
 
 	header {
