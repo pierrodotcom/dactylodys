@@ -240,3 +240,5 @@ $//'` après coup | Active |
 | L-229 | 2027-01-01 | Svelte | Un `{@const}` lu dans un `onclick` après remise à zéro de l'état plantait : il se recalcule | Copier la valeur dans une variable locale avant de changer l'état dont elle dépend | Active |
 | L-230 | 2027-01-01 | UI | Un élément étendu sur une rangée `1fr` allongeait la page et faisait défiler la cabane | Préférer une seule rangée et une colonne interne ; mesurer la hauteur de page à 1366 × 625 | Active |
 | L-231 | 2027-01-01 | Outillage | `npm run build:e2e` lancé seul servait les anciens jetons | Lancer `npm run generate` avant `build:e2e` quand un token ou un message a changé | Active |
+| L-232 | 2027-01-02 | UI | Des visiteurs bien placés sur la planche de scènes avaient la tête cachée par la bulle dans le jeu | Regarder chaque nouvelle scène dans le jeu à 1366 × 625, pas seulement sur la planche | Active |
+| L-233 | 2027-01-02 | UI | Des notes et des cordes au trait noir disparaissaient en thème sombre | Vérifier les traits fins des dessins dans les deux thèmes | Active |
