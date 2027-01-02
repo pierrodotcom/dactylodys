@@ -145,7 +145,6 @@
 
 {#if sketch.id === 'recit'}
 	<main data-sketch={sketch.id}>
-		<header>{@render choice()}</header>
 		{#if TOLD}
 			<section class="told">
 				<div class="told-picture"><StoryPicture art={TOLD.art} /></div>
@@ -168,6 +167,8 @@
 			onmap={ignore}
 			onbreak={ignore}
 		/>
+		<!-- Under the sketch, so that the strip and the result are seen as in the game. -->
+		<footer>{@render choice()}</footer>
 	</main>
 {:else}
 	<main data-sketch={sketch.id}>
@@ -269,19 +270,20 @@
 		padding-inline: 0;
 	}
 
-	/* The result keeps its own height: the page is as long as both. */
+	/* The strip takes its room from the companion of the photo: the buttons stay in view. */
 	main[data-sketch='recit'] {
 		grid-template-rows: auto;
 		align-content: start;
 		block-size: auto;
+		--dd-size-result-companion: var(--dd-size-companion);
 	}
 
 	.told {
 		display: grid;
-		grid-template-columns: var(--dd-size-story-picture-small) minmax(0, 1fr) auto;
+		grid-template-columns: var(--dd-size-reward-picture) minmax(0, 1fr) auto;
 		gap: var(--dd-space-md);
 		align-items: center;
-		padding: var(--dd-space-sm) var(--dd-space-md);
+		padding: var(--dd-space-xs) var(--dd-space-md);
 		border-radius: var(--dd-radius-lg);
 		background-color: var(--dd-color-surface-raised);
 	}
