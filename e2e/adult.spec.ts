@@ -405,7 +405,18 @@ test.describe('adult space', () => {
 			await passGate(page);
 			await openReport(page, lou);
 
+			// The three answers come first (V-20); the contents stay folded until they are asked for.
+			const brief = page.locator('[data-report-brief]');
+			await expect(brief.locator('[data-brief="lesson"]')).toContainText(SECOND?.title ?? '');
+			await expect(brief.locator('[data-brief="speed"]')).toContainText('10');
+			await expect(brief.locator('[data-brief="keys"]')).toContainText('S');
+			await expect(brief).toBeInViewport({ ratio: 1 });
 			const links = page.locator('[data-report-contents]').getByRole('link');
+			await expect(links).toHaveCount(0);
+			await page.locator('[data-report-contents] summary').focus();
+			await page.keyboard.press('Enter');
+			await expect(links.first()).toBeVisible();
+
 			const targets = await links.evaluateAll((all) =>
 				all.map((link) => (link as HTMLAnchorElement).hash.slice(1))
 			);
@@ -442,6 +453,74 @@ test.describe('adult space', () => {
 			}
 		}
 	);
+
+	test('measures a minute of copying at the keyboard, which then stands for the target', async ({
+		page
+	}) => {
+		// A whole text typed key by key: too long for the usual limit on WebKit when the machine is busy.
+		test.slow();
+		const noe: Profile = {
+			...busyChild('Noé'),
+			progress: advancedProfile({
+				name: 'Noé',
+				passed: Object.fromEntries(
+					worlds.slice(0, 3).flatMap(({ lessons }) => lessons.map(({ id }) => [id, 3]))
+				)
+			}).progress
+		};
+		await reachPlayers(page, [lou, noe]);
+		await enterAdultSpace(page);
+		await passGate(page);
+		// Too early: the page says after which lesson, and has nothing to press.
+		await openReport(page, lou);
+		await expect(page.locator('[data-minute-entry]')).toContainText(
+			ZOO.lessons.find(({ id }) => id === 'fr.lesson.virgule-point')?.title ?? 'no lesson'
+		);
+		await expect(page.locator('[data-minute-open]')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+
+		await openReport(page, noe);
+		const target = page.locator('[data-child-target]');
+		await expect(target.locator('[data-target-keyboard]')).toContainText(
+			message('adult_target_keyboard_other', { speed: '', chars: '', count: 5 })
+				.split('(')
+				.at(-1) ?? ''
+		);
+		await target.locator('[data-minute-open]').focus();
+		await page.keyboard.press('Enter');
+		await expect(page.locator('[data-minute="ready"]')).toBeVisible();
+		await expectNoAxeViolation(page);
+		const text = (await page.locator('[data-minute-text]').textContent()) ?? '';
+		await page.clock.install();
+		await page.locator('[data-minute-start]').focus();
+		await page.keyboard.press('Enter');
+		await expect(page.locator('[data-minute="typing"]')).toBeVisible();
+		await expect(page.locator('#minute-input')).toBeFocused();
+		await expectNoAxeViolation(page);
+		// Forty characters right and one mistake; then the minute ends on its own.
+		await page.keyboard.type('z');
+		await page.keyboard.type(text.slice(0, 40));
+		await page.clock.runFor(61_000);
+		await expect(page.locator('[data-minute="done"]')).toBeVisible();
+		// What is still typed presses nothing: the child gives the keyboard back first.
+		await page.keyboard.press('Space');
+		await expect(page.locator('[data-minute="done"]')).toBeVisible();
+		await page.locator('[data-minute-see]').click();
+		await expect(page.locator('[data-minute-result]')).toHaveText(
+			message('adult_minute_result', { speed: '8', accuracy: '98' })
+		);
+		await expectNoAxeViolation(page);
+		await page.locator('[data-minute-keep]').click();
+
+		await expect(target.locator('[data-target-keyboard]')).toContainText('8');
+		await expect(target.locator('[data-target-status]')).toHaveText(message('adult_target_below'));
+		await expect(page.locator('[data-brief="speed"]')).toContainText('8');
+		await expect(page.locator('[data-sign="pace"]')).toHaveAttribute('data-state', 'not-yet');
+		await expect(page.locator('[data-sign="accuracy"]')).toHaveAttribute('data-state', 'met');
+		await expect
+			.poll(async () => (await storedRecord(page, noe))?.['keyboardSamples'])
+			.toMatchObject([{ textId: 'fr.minute-text.petit-dino', wordsPerMinute: 8 }]);
+	});
 
 	test(
 		'says three signs for a first try in class, never a level to reach',

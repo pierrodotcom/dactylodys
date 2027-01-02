@@ -2925,6 +2925,10 @@
 			"$description": "A world of the game drawn as a postcard on the home page: three on a row of a phone, six on a laptop.",
 			"$value": "clamp({size.home-world-min}, 26vw, {size.home-world-max})"
 		},
+		"home-worlds-row": {
+			"$description": "Three postcards of the home page on a row, where the six do not fit (V-21).",
+			"$value": "calc({size.home-world} * 3 + {space.md} * 2)"
+		},
 		"text-zone-min": {
 			"$value": "28rem"
 		},

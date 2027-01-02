@@ -5,8 +5,9 @@
 -->
 <script lang="ts">
 	import type { VoicePlayer } from '$lib/audio/voice-types';
-	import { copyingPace } from '$lib/engine/journey/notebook';
+	import { textPace } from '$lib/engine/minute-copy';
 	import type { JourneyCopy } from '$lib/engine/journey/types';
+	import type { KeyboardSample } from '$lib/state/types';
 	import { m } from '$lib/paraglide/messages.js';
 	import ListenButton from '$lib/ui/components/ListenButton.svelte';
 	import ScreenFrame from '$lib/ui/components/ScreenFrame.svelte';
@@ -15,19 +16,21 @@
 
 	interface Props {
 		copies: readonly JourneyCopy[];
+		/** Minutes of copying started by the adult: the last one is the keyboard of the gauge. */
+		samples: readonly KeyboardSample[];
 		/** Words a minute by hand, `null` before the adult measured it. */
 		hand: number | null;
 		voice: VoicePlayer;
 		onback: () => void;
 	}
 
-	let { copies, hand, voice, onback }: Props = $props();
+	let { copies, samples, hand, voice, onback }: Props = $props();
 
 	/** The track, in the units of the drawing. */
 	const START = 20;
 	const LENGTH = 360;
 
-	const pace = $derived(copyingPace(copies, JOURNEY.rules));
+	const pace = $derived(textPace(samples, copies, JOURNEY.rules));
 	const gauge = $derived(
 		hand === null || pace === null ? null : paceGauge(hand, pace.wordsPerMinute)
 	);

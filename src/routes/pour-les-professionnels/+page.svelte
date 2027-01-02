@@ -5,7 +5,9 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import Button from '$lib/ui/components/Button.svelte';
+	import GameShot from '$lib/ui/components/GameShot.svelte';
 	import InfoPage from '$lib/ui/components/InfoPage.svelte';
+	import StudyLinks from '$lib/ui/components/StudyLinks.svelte';
 	import { createFormatters } from '../adulte/format';
 	import { progressionFor } from '../jouer/content';
 	import { LAYOUT_LABELS } from '../jouer/labels';
@@ -31,6 +33,7 @@
 
 <InfoPage id="professionals" title={m.info_link_professionals()}>
 	<p>{m.pro_intro({ appName })}</p>
+	<GameShot />
 	{#if gameUrl}
 		<p data-print-only data-game-address>{m.pro_game_address({ url: gameUrl })}</p>
 	{/if}
@@ -103,6 +106,7 @@
 		<p data-info-notice>{m.pro_not_treatment()}</p>
 		<p>{m.pro_not_assessment()}</p>
 		<p>{m.pro_not_decision()}</p>
+		<p>{m.pro_not_slow()}</p>
 	</section>
 
 	<section aria-labelledby="pro-limits">
@@ -116,6 +120,8 @@
 			<li>{m.pro_limit_evaluation()}</li>
 		</ul>
 	</section>
+
+	<StudyLinks studies={['khoury_2026', 'weigelt_2015', 'sailer_2020', 'patall_2008']} />
 
 	<section aria-labelledby="pro-review" data-print-breakable>
 		<h2 id="pro-review">{m.pro_review_title()}</h2>

@@ -22,6 +22,29 @@ Liste des courses :
 du lait
 des pâtes
 du chocolat
+@ liste-valise-yeti | fr.lesson.liste-pique-nique | 1
+Valise du yéti :
+un bonnet
+deux bonnets
+et encore un bonnet
+@ liste-devoir-disparu | fr.lesson.liste-pique-nique | 2
+Mon devoir a disparu :
+un dragon l'a grillé
+et le vent l'a emporté.
+@ liste-cabane | fr.lesson.liste-pique-nique | 1
+Pour la cabane :
+des planches
+une corde
+un mot de passe
+@ liste-sac-pirate | fr.lesson.liste-pique-nique | 1
+Sac du pirate :
+une carte
+un perroquet
+son doudou
+@ pancarte-porte | fr.lesson.liste-pique-nique | 2
+Porte fermée :
+frapper trois fois,
+puis essuyer ses pattes.
 
 # Un mot pour le T-rex : des messages aux amis des dinosaures.
 @ message-t-rex | fr.lesson.message-t-rex | 1
@@ -38,6 +61,31 @@ Tu viens la chercher ?
 Bonjour le raptor,
 j'ai lu ton mot : miam.
 Moi aussi, j'ai faim !
+@ message-ours | fr.lesson.message-t-rex | 1
+Bonjour l'ours,
+tu ronfles si fort
+que mes murs dansent.
+Dors bien quand même !
+@ excuse-fromage | fr.lesson.message-t-rex | 2
+Pardon, petite souris.
+J'ai mangé ton fromage.
+Il était trop bon.
+Je t'en rachète un.
+@ devinette-ombre | fr.lesson.message-t-rex | 1
+Devine qui je suis :
+je te suis partout,
+mais jamais la nuit.
+Réponse : ton ombre !
+@ message-hibou | fr.lesson.message-t-rex | 2
+Au secours, le hibou !
+Ma lampe est en panne.
+Tu peux venir ce soir
+avec tes grands yeux ?
+@ message-robot | fr.lesson.message-t-rex | 1
+Salut, petit robot !
+Ta pile est chargée.
+Range tes boulons
+avant de venir jouer.
 
 # La recette de la quiche : des recettes courtes, une étape par ligne.
 @ recette-quiche | fr.lesson.recette-quiche | 2
@@ -58,6 +106,36 @@ Soupe des étoiles :
 - des pâtes en étoile
 Tourner trois fois.
 Souffler, puis boire !
+@ recette-crepe | fr.lesson.recette-quiche | 1
+Crêpe au plafond :
+- de la farine
+- du lait
+Faire sauter très haut.
+Attendre qu'elle tombe.
+@ recette-gateau-rate | fr.lesson.recette-quiche | 2
+Gâteau raté :
+oublier le sucre,
+ajouter du sel,
+cuire très longtemps.
+S'en servir de chapeau.
+@ recette-sandwich | fr.lesson.recette-quiche | 2
+Sandwich de géant :
+- deux matelas de pain
+- un champ de salade
+- une mer de fromage
+Ouvrir grand la bouche.
+@ recette-potion | fr.lesson.recette-quiche | 2
+Potion pour être sage :
+- une tisane tiède
+- une histoire
+- un gros coussin
+Elle marche une heure.
+@ recette-glace | fr.lesson.recette-quiche | 2
+Glace du pingouin :
+remplir un pot de neige,
+ajouter du citron,
+remuer avec une plume.
+Manger avec des gants.
 
 # La légende du dessin : deux ou trois lignes sous un dessin ou une photo.
 @ legende-girafe | fr.lesson.legende-dessin | 1
@@ -72,6 +150,26 @@ Il en manque une ?
 Le bal de la vache.
 Tout le monde danse,
 sauf le photographe.
+@ legende-dragon | fr.lesson.legende-dessin | 1
+Le dragon a un rhume.
+Les pompiers attendent
+qu'il éternue.
+@ legende-escargot | fr.lesson.legende-dessin | 1
+L'escargot en vacances.
+Il a emporté sa maison,
+mais oublié les clés.
+@ legende-chat | fr.lesson.legende-dessin | 1
+Portrait du chat.
+Il n'a pas bougé
+pendant une semaine.
+@ legende-hibou | fr.lesson.legende-dessin | 1
+Le hibou à midi.
+Chut, il fait nuit
+dans sa tête.
+@ legende-mouton | fr.lesson.legende-dessin | 2
+Mouton chez le coiffeur.
+Il voulait seulement
+couper sa frange.
 
 # Une carte de la Lune : des cartes postales venues de l'espace.
 @ carte-lune | fr.lesson.carte-lune | 1
@@ -89,6 +187,31 @@ Vacances sur Virgule.
 Ici, on fait une pause,
 puis une autre pause.
 Tout le monde se repose.
+@ carte-plage | fr.lesson.carte-lune | 1
+Bonjour de la plage !
+J'ai fait un château.
+Une vague l'a visité.
+Il reste le drapeau.
+@ carte-montagne | fr.lesson.carte-lune | 1
+Salut de la montagne !
+J'ai crié bonjour.
+La montagne a répondu.
+Elle est très polie.
+@ carte-desert | fr.lesson.carte-lune | 1
+Bonjour du désert !
+Il y a du sable
+jusque dans ma soupe.
+Le chameau te salue.
+@ carte-volcan | fr.lesson.carte-lune | 2
+Coucou du volcan !
+Il dort depuis mardi.
+On marche sans bruit.
+Je t'écris tout bas.
+@ carte-igloo | fr.lesson.carte-lune | 2
+Bonjour de mon igloo.
+Le phoque a fait du feu.
+Ma maison a fondu.
+Je rentre demain.
 
 # L'invitation à la fête : qui, quand, où, une idée par ligne.
 @ invitation-fete | fr.lesson.invitation-fete | 2
@@ -106,6 +229,31 @@ La casserole chante !
 Ce soir, en cuisine.
 Prends tes bouchons
 d'oreilles, au cas où.
+@ invitation-pyjama | fr.lesson.invitation-fete | 1
+Soirée pyjama !
+Vendredi, chez le hibou.
+Apporte un oreiller.
+On ne dormira pas trop.
+@ invitation-cache-cache | fr.lesson.invitation-fete | 2
+Grand cache-cache !
+Mercredi, dans la forêt.
+Le caméléon joue aussi.
+Bon courage à tous.
+@ invitation-reponse | fr.lesson.invitation-fete | 2
+Merci pour l'invitation.
+Je viendrai samedi
+avec ma tortue.
+On part dès maintenant.
+@ invitation-tresor | fr.lesson.invitation-fete | 1
+La chasse au trésor :
+cherche sous le banc,
+suis les flèches,
+puis partage le trésor.
+@ invitation-magie | fr.lesson.invitation-fete | 2
+Spectacle de magie !
+Ce soir, un lapin
+sort un magicien
+de son grand chapeau.
 
 # Le score du match : les chiffres de 1 à 5 (Maj), un score, des quantités, une heure.
 @ score-match | fr.lesson.score-du-match | 1
@@ -122,6 +270,31 @@ Pour le goûter :
 Rendez-vous au parc,
 mercredi à 15 h.
 Apporte un ballon !
+@ course-tortues | fr.lesson.score-du-match | 1
+Course des tortues :
+départ à 1 h,
+arrivée à 5 h.
+Quelle vitesse !
+@ regle-des | fr.lesson.score-du-match | 2
+Jeu des 3 dés :
+lance les 3 dés,
+garde les 2 plus grands.
+Gagné avec 12 !
+@ devinette-chaise | fr.lesson.score-du-match | 2
+J'ai 4 pieds, 1 dossier
+mais pas de chaussettes.
+Je ne marche jamais.
+Qui suis-je ? La chaise.
+@ pancarte-ascenseur | fr.lesson.score-du-match | 2
+Ascenseur en panne.
+Montez les 145 marches.
+Un banc vous attend
+à la marche 53.
+@ bulletin-chat | fr.lesson.score-du-match | 1
+Bulletin du chat :
+sieste, 5 sur 5,
+chasse, 1 sur 5,
+souris invitées : 24.
 
 # Le train de huit heures : tous les chiffres, une heure, une date, un numéro de page.
 @ train-quai | fr.lesson.train-huit-heures | 1
@@ -136,6 +309,28 @@ Il aura 10 ans !
 Lis la page 76
 du livre des dinos :
 le T-rex fait du vélo !
+@ menu-robot | fr.lesson.train-huit-heures | 1
+Menu du robot :
+7 h : 60 boulons,
+18 h : 90 vis,
+20 h : une infusion.
+@ record-kangourou | fr.lesson.train-huit-heures | 2
+Record du kangourou :
+87 sauts en 60 secondes.
+Il demande une chaise.
+@ dentiste-requin | fr.lesson.train-huit-heures | 2
+Dentiste du requin :
+mardi 6, dès 9 h 30.
+Il a 300 dents à voir.
+@ excuse-reveil | fr.lesson.train-huit-heures | 2
+Pardon, mon réveil sonne
+à 8 h 09, puis à 8 h 10.
+Je dormais encore à 9 h.
+@ musee-bonbon | fr.lesson.train-huit-heures | 2
+Musée du bonbon,
+ouvert de 8 h à 19 h.
+On regarde 760 bonbons.
+On en mange 0.
 
 # L'adresse du dino : l'arobase, dans des adresses inventées sous « .test ».
 @ adresse-dino | fr.lesson.adresse-du-dino | 1
@@ -151,6 +346,31 @@ La poste des dinos
 change d'adresse :
 poste@dinos.test
 Merci et à bientôt !
+@ bureau-reves | fr.lesson.adresse-du-dino | 1
+Bureau des rêves :
+raconte ta nuit à
+reve@oreiller.test
+Réponse au réveil.
+@ chaussette-perdue | fr.lesson.adresse-du-dino | 1
+Chaussette perdue ?
+Une autre la cherche.
+Réponds vite à
+paire@tiroir.test
+@ robot-adresses | fr.lesson.adresse-du-dino | 2
+Le robot a 2 adresses :
+bip@garage.test
+boulon@garage.test
+Il répond en bips.
+@ concours-blagues | fr.lesson.adresse-du-dino | 2
+Concours de blagues !
+Envoie la plus nulle à
+rire@clown.test
+avant le 30 juin.
+@ panne-vaisseau | fr.lesson.adresse-du-dino | 2
+Panne de vaisseau ?
+Appelle la station :
+garage@lune.test
+On arrive dans 6 mois.
 
 # Réparer un message : une faute est déjà écrite au bout de certaines lignes, à effacer.
 @ bonnet-pingouin | fr.lesson.reparer-message | 1
@@ -167,3 +387,26 @@ Note pour le dragon :
 ne pas éternuer
 sur les gâteaux.
 Merci !
+@ message-elephant | fr.lesson.reparer-message | 1
+Cher voisin du dessus,
+ton éléphant danse
+depuis 3 heures.
+Il a le rythme !
+@ excuse-vase | fr.lesson.reparer-message | 1
+Pardon pour le vase.
+C'est le ballon
+qui a commencé.
+@ avis-fourmis | fr.lesson.reparer-message | 2
+Avis aux fourmis :
+la miette de 16 h
+est sous la table.
+Venez avec des sacs.
+@ blague-zero | fr.lesson.reparer-message | 2
+Blague de chiffres :
+que dit le 0 au 8 ?
+Tiens, jolie ceinture !
+@ regle-rire | fr.lesson.reparer-message | 1
+Règle du jeu :
+celui qui rit a perdu.
+La hyène a refusé
+de jouer.

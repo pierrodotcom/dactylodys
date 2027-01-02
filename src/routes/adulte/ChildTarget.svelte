@@ -7,7 +7,8 @@
 	import { CHARS_PER_WORD } from '$lib/engine/metrics';
 	import { speedRuleChange } from './evolution';
 	import type { Formatters } from './format';
-	import { keyboardSpeed, readHandwritingWords, speedSessions, targetStatus } from './target';
+	import type { NextMinute } from './minute';
+	import { keyboardReading, readHandwritingWords, targetStatus } from './target';
 
 	interface Props {
 		profile: Profile;
@@ -16,9 +17,15 @@
 		handwriting: HandwritingSample | null;
 		/** Keeps a new handwriting speed; `false` when the device refused to store it. */
 		onmeasure: (wordsPerMinute: number) => Promise<boolean>;
+		/** The text of the next minute of copying at the keyboard; absent without lessons. */
+		minute: NextMinute | undefined;
+		lessonTitle: (lessonId: string) => string;
+		/** Opens the minute of copying at the keyboard. */
+		onminute: () => void;
 	}
 
-	let { profile, rules, format, handwriting, onmeasure }: Props = $props();
+	let { profile, rules, format, handwriting, onmeasure, minute, lessonTitle, onminute }: Props =
+		$props();
 
 	const ONE_DECIMAL = 1;
 	const WHOLE = 0;
@@ -27,11 +34,11 @@
 	let problem = $state('');
 	let status = $state('');
 
-	const read = $derived(speedSessions(profile.sessions, rules));
-	const counted = $derived(read.length);
-	const keyboard = $derived(keyboardSpeed(read, read.length));
+	const keyboard = $derived(keyboardReading(profile, rules));
 	const ruleChange = $derived(speedRuleChange(profile.sessions.slice(-rules.sessionsShown)));
-	const standing = $derived(targetStatus(keyboard, handwriting?.wordsPerMinute ?? null));
+	const standing = $derived(
+		targetStatus(keyboard?.wordsPerMinute ?? null, handwriting?.wordsPerMinute ?? null)
+	);
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
@@ -66,26 +73,34 @@
 		<li data-target-keyboard>
 			{#if keyboard === null}
 				{m.adult_target_keyboard_none()}
-			{:else if isOne(counted)}
+			{:else if keyboard.source === 'minute'}
+				{m.adult_target_keyboard_minute({
+					speed: format.number(keyboard.wordsPerMinute, ONE_DECIMAL),
+					accuracy: format.number(keyboard.accuracy, WHOLE),
+					date: format.date(keyboard.measuredAt)
+				})}
+			{:else if isOne(keyboard.count)}
 				{m.adult_target_keyboard_one({
-					speed: format.number(keyboard, ONE_DECIMAL),
-					chars: format.number(keyboard * CHARS_PER_WORD, WHOLE)
+					speed: format.number(keyboard.wordsPerMinute, ONE_DECIMAL),
+					chars: format.number(keyboard.wordsPerMinute * CHARS_PER_WORD, WHOLE)
 				})}
 			{:else}
 				{m.adult_target_keyboard_other({
-					speed: format.number(keyboard, ONE_DECIMAL),
-					chars: format.number(keyboard * CHARS_PER_WORD, WHOLE),
-					count: counted
+					speed: format.number(keyboard.wordsPerMinute, ONE_DECIMAL),
+					chars: format.number(keyboard.wordsPerMinute * CHARS_PER_WORD, WHOLE),
+					count: keyboard.count
 				})}
 			{/if}
 		</li>
 	</ul>
 	{#if standing === 'reached'}
-		<p data-target-status="reached">{m.adult_target_reached()}</p>
+		<p data-target-status="reached">
+			{keyboard?.source === 'minute' ? m.adult_target_reached() : m.adult_target_reached_games()}
+		</p>
 	{:else if standing === 'below'}
 		<p data-target-status="below">{m.adult_target_below()}</p>
 	{/if}
-	{#if ruleChange}
+	{#if ruleChange && keyboard?.source === 'plays'}
 		<p class="note" data-speed-rule-change>
 			{m.adult_speed_rule_change({
 				date: format.sessionDate(ruleChange.finishedAt, ruleChange.utcOffsetMinutes)
@@ -119,6 +134,20 @@
 		<Button type="submit">{m.adult_measure_save()}</Button>
 		<p role="status">{status}</p>
 	</form>
+
+	{#if minute}
+		<div class="measure" data-minute-entry data-print-hidden>
+			<h3>{m.adult_minute_title()}</h3>
+			<p>{m.adult_minute_intro()}</p>
+			{#if minute.text}
+				<Button variant="secondary" onclick={onminute} data-minute-open
+					>{m.adult_minute_open()}</Button
+				>
+			{:else if minute.afterLessonId}
+				<p class="note">{m.adult_minute_later({ lesson: lessonTitle(minute.afterLessonId) })}</p>
+			{/if}
+		</div>
+	{/if}
 </section>
 
 <style>

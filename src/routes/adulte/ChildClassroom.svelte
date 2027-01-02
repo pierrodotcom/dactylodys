@@ -1,12 +1,12 @@
 <!--
-	Three signs for a first try in class, read on the new texts of « Le grand voyage », and how to try:
-	little by little. Help to choose a moment, never a result promised nor a level to reach.
+	Three signs for a first try in class, read on the minute of copying, else on the new texts of « Le
+	grand voyage », and how to try: little by little. Help to choose a moment, never a result promised nor a level to reach.
 	On the screen only: the printed report stays on two pages.
 -->
 <script lang="ts">
-	import { copyingPace } from '$lib/engine/journey/notebook';
 	import { lastLessonId } from '$lib/engine/journey/opening';
 	import type { JourneyRules } from '$lib/engine/journey/types';
+	import { textPace } from '$lib/engine/minute-copy';
 	import { learnedChars } from '$lib/engine/progression/definition';
 	import { charsByKey } from '$lib/engine/progression/keyboard-fade';
 	import type { ProgressionDefinition } from '$lib/engine/progression/types';
@@ -58,7 +58,9 @@
 	});
 
 	const pace = $derived(
-		journeyRules === null ? null : copyingPace(profile.journey.copies, journeyRules)
+		journeyRules === null
+			? null
+			: textPace(profile.keyboardSamples, profile.journey.copies, journeyRules)
 	);
 	const hand = $derived(handwriting?.wordsPerMinute ?? null);
 	const keys = $derived.by(() => {

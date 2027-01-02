@@ -23,6 +23,7 @@ import type {
 	CharDay,
 	CompanionChoice,
 	HandwritingSample,
+	KeyboardSample,
 	HelpQuestRecord,
 	HideoutState,
 	PlacedAt,
@@ -223,6 +224,13 @@ const handwritingSampleArb: fc.Arbitrary<HandwritingSample> = fc.record({
 	wordsPerMinute: fc.double({ min: 0.5, max: 60, noNaN: true })
 });
 
+const keyboardSampleArb: fc.Arbitrary<KeyboardSample> = fc.record({
+	measuredAt: timestampArb,
+	textId: identifierArb,
+	wordsPerMinute: fc.double({ min: 0.5, max: 60, noNaN: true }),
+	accuracy: fc.double({ min: 0, max: 100, noNaN: true })
+});
+
 export const journeyArb: fc.Arbitrary<JourneyState> = fc.record({
 	visits: fc.uniqueArray(
 		fc.record({
@@ -299,6 +307,7 @@ export const profileArb: fc.Arbitrary<Profile> = fc
 			sessions: fc.array(sessionRecordArb, { maxLength: 4 }),
 			practiceDays: practiceDaysArb,
 			handwritingSamples: fc.array(handwritingSampleArb, { maxLength: 3 }),
+			keyboardSamples: fc.array(keyboardSampleArb, { maxLength: 3 }),
 			adultWords: fc.array(identifierArb, { maxLength: 4 }),
 			openedWorldIds: fc.uniqueArray(identifierArb, { maxLength: 3 }),
 			keptOpenLessonIds: fc.uniqueArray(identifierArb, { maxLength: 3 }),

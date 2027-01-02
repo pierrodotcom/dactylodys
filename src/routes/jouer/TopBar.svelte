@@ -91,6 +91,7 @@
 				<svg class="icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
 					<path d="M7 9L8.5 4.5L11 8M11 8L13 3.5L15 8M15 8L17.5 5L18 10" />
 					<circle cx="12" cy="14.5" r="6.5" />
+					<path d="M9.7 13.4v0.1M14.3 13.4v0.1M9.5 16.6c1.2 1.3 3.8 1.3 5 0" />
 				</svg>
 				<span class="label">{m.play_companion_open()}</span>
 			</Button>

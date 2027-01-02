@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applySettings, type SettingsRoot } from './apply-settings';
+import { applySettings, borrowSettings, type SettingsRoot } from './apply-settings';
 import { defaultSettings } from './profile';
 import type { Settings } from './types';
 
@@ -15,6 +15,21 @@ function fakeRoot(initial: Record<string, string> = {}) {
 function settingsWith(patch: Partial<Settings>): Settings {
 	return { ...defaultSettings('pc'), ...patch };
 }
+
+describe('borrowSettings', () => {
+	it('puts back what was there, set or not', () => {
+		const before = { 'data-theme': 'dark', 'data-text-scale': 'md', lang: 'fr' };
+		const { root, attributes } = fakeRoot(before);
+		const giveBack = borrowSettings(settingsWith({ theme: 'light', textScale: 'xl' }), {
+			...root,
+			getAttribute: (name) => attributes.get(name) ?? null
+		});
+		expect(attributes.get('data-theme')).toBe('light');
+		expect(attributes.get('data-text-scale')).toBe('xl');
+		giveBack();
+		expect(Object.fromEntries(attributes)).toEqual(before);
+	});
+});
 
 describe('applySettings', () => {
 	it('leaves theme and motion absent when they follow the system', () => {

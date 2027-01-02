@@ -58,7 +58,10 @@ export interface SessionSheetInput {
 }
 
 /** The lesson the map proposes to the child, if any. */
-function focusOf(progression: ProgressionDefinition | undefined, profile: Profile): string | null {
+export function currentLessonId(
+	progression: ProgressionDefinition | undefined,
+	profile: Pick<Profile, 'progress' | 'openedWorldIds' | 'keptOpenLessonIds' | 'setAsideLessonIds'>
+): string | null {
 	if (!progression) return null;
 	return focusLessonId(
 		progression,
@@ -74,7 +77,7 @@ export function currentLesson(
 	progression: ProgressionDefinition | undefined,
 	profile: Profile
 ): SheetLesson | null {
-	const id = focusOf(progression, profile);
+	const id = currentLessonId(progression, profile);
 	if (!progression || id === null) return null;
 	const lesson = findLesson(progression, id);
 	const world = worldOfLesson(progression, id);
@@ -98,7 +101,7 @@ export function sessionSheet(input: SessionSheetInput): SessionSheet {
 	const flagged = groups.learning.length + groups.fragile.length + hesitant.length > 0;
 	const length = playRules.sessionLengths[profile.settings.sessionLength];
 	// A child who has not started, or whose lessons are unknown, is counted as a beginner.
-	const focus = focusOf(input.progression, profile);
+	const focus = currentLessonId(input.progression, profile);
 	const early =
 		!input.progression ||
 		(focus === null

@@ -154,6 +154,18 @@ test(
 	}
 );
 
+test('shows a play at the top of both pages for adults', CHROMIUM_ONLY, async ({ page }) => {
+	for (const path of ['/pour-les-adultes', PROFESSIONALS]) {
+		await openPage(page, path);
+		const picture = page.locator('[data-game-shot]');
+		await expect(picture).toBeInViewport();
+		// A picture inlined in the page is refused by its security policy: it must really load.
+		await expect
+			.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+			.toBeGreaterThan(0);
+	}
+});
+
 test('says on the guide that the game is no treatment', CHROMIUM_ONLY, async ({ page }) => {
 	await openPage(page, '/pour-les-adultes');
 	await expect(page.locator('[data-info-notice]')).toHaveText(message('guide_not_treatment'));

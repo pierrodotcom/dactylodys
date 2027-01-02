@@ -43,6 +43,8 @@ import {
 	asVersion22,
 	asVersion23,
 	asVersion24,
+	asVersion25,
+	withNoMinuteYet,
 	hideoutOfPlaces,
 	asVersion19,
 	EMPTY_JOURNAL,
@@ -281,6 +283,7 @@ describe('migrateProfile', () => {
 			keptOpenLessonIds: [],
 			setAsideLessonIds: [],
 			journey: { visits: [], seenIds: [], copies: [] },
+			keyboardSamples: [],
 			settings: {
 				...STORED_BY_VERSION_4.settings,
 				handDrawing: 'filled',
@@ -374,6 +377,7 @@ describe('migrateProfile', () => {
 			keptOpenLessonIds: [],
 			setAsideLessonIds: [],
 			journey: { visits: [], seenIds: [], copies: [] },
+			keyboardSamples: [],
 			settings: {
 				...STORED_BY_VERSION_4.settings,
 				handDrawing: 'outline',
@@ -405,6 +409,7 @@ describe('migrateProfile', () => {
 		delete withoutHideout['keptOpenLessonIds'];
 		delete withoutHideout['setAsideLessonIds'];
 		delete withoutHideout['journey'];
+		delete withoutHideout['keyboardSamples'];
 		delete withoutHideout['charDays'];
 		expect(asVersion7(profileOfVersion4)).toEqual({
 			...withoutHideout,
@@ -1673,5 +1678,20 @@ describe('version 25: the rooms of the hideout', () => {
 		expect(withHideoutOf({ shelf: 3 })).toBe(false);
 		expect(withHideoutOf({ shelf: '' })).toBe(false);
 		expect(withHideoutOf({})).toBe(true);
+	});
+});
+
+describe('version 26: the minutes of copying at the keyboard', () => {
+	const base = parseProfile(migrateProfile(STORED_BY_VERSION_4));
+
+	it('starts without any and changes nothing else in any version 25 profile', () => {
+		expect(asVersion25(base)).not.toHaveProperty('keyboardSamples');
+		fc.assert(
+			fc.property(profileArb, (profile) => {
+				const migrated = parseProfile(migrateProfile(toJson(asVersion25(profile))));
+				expect(migrated).toEqual(withNoMinuteYet(profile));
+				expect(parseProfile(migrateProfile(toJson(migrated)))).toEqual(migrated);
+			})
+		);
 	});
 });

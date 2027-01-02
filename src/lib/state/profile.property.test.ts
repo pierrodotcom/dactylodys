@@ -187,6 +187,7 @@ describe('profile properties', () => {
 			'sessions',
 			'practiceDays',
 			'handwritingSamples',
+			'keyboardSamples',
 			'adultWords',
 			'openedWorldIds'
 		];

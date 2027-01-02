@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "fr.minute-texts.adult",
+	"locale": "fr",
+	"texts": [
+		{
+			"id": "fr.minute-text.petit-dino",
+			"text": "Mon petit dino est sur le toit. Il ne peut pas descendre tout seul. Je lui lance une corde. Il la prend et la croque. Je lui donne une tarte. Il descend tout de suite, la tarte dans les pattes. Le soir, il dort sur mon lit et il prend toute la place. Moi, je dors par terre, sur le tapis. Il est petit, mon dino, mais il ronfle comme un camion. Demain, on ira faire du foot au parc.",
+			"review": "agent"
+		},
+		{
+			"id": "fr.minute-text.chat-collegue",
+			"text": "Le chat du voisin est entré chez nous. Il a bu le lait, puis il a dormi sur le sac de mon père. Le matin, il a pris le bus avec lui. Il a vu la ville, le marché et le bureau. Tout le monde lui a fait une place. Le soir, il est rentré très fier. Depuis, il attend mon père à la porte, tous les jours, avec sa petite cravate. Mon père dit que c'est un bon collègue.",
+			"review": "agent"
+		},
+		{
+			"id": "fr.minute-text.pluie-pommes",
+			"text": "Ce matin, il pleut des pommes. Je sors avec un seau sur les cheveux. Ma voisine a pris une casserole. On court dans la rue et on rit. Le chien joue avec une pomme rouge. Mon vélo en a six dans son panier. Le soir, tout le quartier fait de la compote. Il y en a pour dix jours. Demain, la radio annonce des nuages de sucre. Je garde mon seau, on ne sait jamais.",
+			"review": "agent"
+		},
+		{
+			"id": "fr.minute-text.rayure-perdue",
+			"text": "Au zoo, le zèbre a perdu une rayure. Il la cherche sous le banc, dans l'eau et derrière le singe. La girafe regarde de très haut, mais elle ne voit rien. Le gardien arrive avec une lampe. La rayure est sur le dos du tigre, qui dort. Il en a tant qu'il n'a rien vu. Le zèbre la reprend sans bruit. Le tigre rit dans son sommeil, et le zèbre rentre chez lui.",
+			"review": "agent"
+		}
+	]
+}

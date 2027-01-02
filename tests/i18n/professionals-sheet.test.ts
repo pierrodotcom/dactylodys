@@ -10,13 +10,17 @@ import { REVIEW_TEMPLATE_FILE } from '../../src/routes/pour-les-professionnels/l
  * time, as the issue form of the repository. Neither may drift away from the page unnoticed.
  */
 const PAGE = 'src/routes/pour-les-professionnels/+page.svelte';
+const STUDIES = 'src/lib/ui/components/StudyLinks.svelte';
 const SHEET = 'docs/fiche-professionnels.md';
 const TEMPLATE = `.github/ISSUE_TEMPLATE/${REVIEW_TEMPLATE_FILE}`;
 const MIN_SECTIONS = 6;
 const MIN_QUESTIONS = 5;
 const MAX_QUESTIONS = 8;
 
-const source = readFileSync(PAGE, 'utf8');
+/** The studies cited are a part of their own: read in the place the page gives them. */
+const source = readFileSync(PAGE, 'utf8').replace(/<StudyLinks [^>]*>/, () =>
+	readFileSync(STUDIES, 'utf8')
+);
 const sheet = readFileSync(SHEET, 'utf8');
 const messages = JSON.parse(readFileSync('messages/fr.json', 'utf8')) as Record<string, string>;
 

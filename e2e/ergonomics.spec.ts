@@ -290,7 +290,12 @@ test(
 	'puts the way out of the adult space at the top of each of its screens',
 	CHROMIUM_ONLY,
 	async ({ page }) => {
-		const child = advancedProfile({ name: 'Lou', passed: {} });
+		// Far enough for the minute of copying at the keyboard.
+		const passed = progressionWorlds.slice(0, 3).flatMap((world) => world.lessons);
+		const child = advancedProfile({
+			name: 'Lou',
+			passed: Object.fromEntries(passed.map(({ id }) => [id, PASSED_STARS]))
+		});
 		const numbers = readJson<{ numbers: { value: number; words: string }[] }>(
 			'content/fr/adult/gate-numbers.json'
 		).numbers;
@@ -322,6 +327,14 @@ test(
 		await page.locator('[data-child-sheet]').click();
 		await expect(heading(page, message('adult_sheet_title', { name: child.name }))).toBeVisible();
 		await expectWayOutAtTop(page, message('adult_sheet_back', { name: child.name }));
+
+		await page.keyboard.press('Escape');
+		await page.locator('[data-minute-open]').click();
+		await expect(heading(page, message('adult_minute_title'))).toBeVisible();
+		await expectWayOutAtTop(page, message('adult_minute_back'));
+		await button(page, message('adult_minute_start')).click();
+		await expect(heading(page, message('adult_minute_typing_title'))).toBeVisible();
+		await expectWayOutAtTop(page, message('adult_minute_back'));
 	}
 );
 
