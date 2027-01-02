@@ -8,7 +8,6 @@
 		keyboardSize,
 		restingHands,
 		type FingerMove,
-		type FingerPose,
 		type FingerShape,
 		type Point
 	} from '$lib/keyboard/hands';
@@ -90,22 +89,34 @@
 	 * Animated by the browser alone, its frames drawn once: the page computes nothing while the
 	 * finger goes to the key, waits there, then comes back to its rest.
 	 */
-	function animated(poses: readonly FingerPose[], transformOf: (pose: FingerPose) => string) {
+	function animated(transforms: readonly string[]) {
 		const attach: Attachment<SVGElement> = (element) => {
-			if (still) return;
+			if (still || transforms.length === 0) return;
 			const duration = readDurationToken(MOVE_TOKEN);
-			const delay = duration + readDurationToken(HOLD_TOKEN);
 			const easing = getComputedStyle(element).getPropertyValue(EASING_TOKEN).trim();
-			const frames = poses.map((pose) => ({ transform: transformOf(pose) }));
+			const frames = transforms.map((transform) => ({ transform }));
 			const fill = 'forwards';
-			const there = element.animate(frames, { duration, easing, fill });
-			const back = element.animate(frames.toReversed(), { duration, delay, easing, fill });
+			let way = element.animate(frames, { duration, easing, fill });
+			// One way at a time, the wait on the key between them: with two animations on it, or an end
+			// delay, a box goes back to being moved by the page.
+			const leave = setTimeout(
+				() => {
+					way.cancel();
+					way = element.animate(frames.toReversed(), { duration, easing, fill });
+				},
+				duration + readDurationToken(HOLD_TOKEN)
+			);
 			return () => {
-				there.cancel();
-				back.cancel();
+				clearTimeout(leave);
+				way.cancel();
 			};
 		};
 		return attach;
+	}
+
+	/** In parts of the keyboard, as the browser moves a box: it needs no size from the page. */
+	function place({ x, y }: Point): string {
+		return `${(x / size.width) * 100}%, ${(y / size.height) * 100}%`;
 	}
 
 	$effect(() => {
@@ -261,48 +272,56 @@
 		</g>
 	</svg>
 	<!--
-		Only the finger that shows a key is filled; it says which finger it is. A drawing of its own,
-		above the hands at rest, which stay as they are while it moves: seen from its knuckle, the
-		finger turns, its middle stretches and its tip goes with it, always round.
+		Only the finger that shows a key is filled; it says which finger it is. Drawings of their own,
+		above the hands at rest, which stay as they are while it moves: its knuckle stays, its body
+		turns and stretches from there, its tip goes straight to the key, always round. Each moving
+		part is a whole box, never a shape inside a drawing: only a box moves without the page.
 	-->
+	{#each activeShapes as { shape, move } (`${shown.step} ${shape.finger}`)}
+		{@const poses = fingerPoses(shape.base, move)}
+		{@const length = poses[0]?.length ?? 0}
+		{@const angle = fingerAngle(shape)}
+		<div class="active" data-active={shape.finger}>
+			{@render part([shape.tip, shape.tip], 'tip', [
+				'translate(0%, 0%)',
+				`translate(${place({ x: move.to.x - move.from.x, y: move.to.y - move.from.y })})`
+			])}
+			{@render part([shape.base, shape.base], 'knuckle', [])}
+			{@render part(
+				[shape.base, shape.tip],
+				'body',
+				poses.map(
+					(pose) =>
+						`translate(${place(shape.base)}) rotate(${angle + pose.turn}deg) scaleX(${pose.length / length}) rotate(${-angle}deg) translate(${place({ x: -shape.base.x, y: -shape.base.y })})`
+				)
+			)}
+		</div>
+	{/each}
+</div>
+
+{#snippet part([from, to]: readonly [Point, Point], name: string, frames: readonly string[])}
 	<svg
-		class="moving"
+		class="part"
+		data-part={name}
 		viewBox="0 0 {size.width} {size.height}"
 		preserveAspectRatio="none"
 		focusable="false"
 		aria-hidden="true"
+		{@attach animated(frames)}
 	>
-		{#each activeShapes as { shape, move } (`${shown.step} ${shape.finger}`)}
-			{@const poses = fingerPoses(shape.base, move)}
-			{@const length = poses[0]?.length ?? 0}
-			<g
-				class="active"
-				data-active={shape.finger}
-				transform="translate({shape.base.x} {shape.base.y}) rotate({fingerAngle(shape)})"
-			>
-				<g class="animated" {@attach animated(poses, (pose) => `rotate(${pose.turn}deg)`)}>
-					{#each [{ name: 'active-outline', width: OUTLINE_WIDTH }, { name: 'active-fill', width: HAND_STROKES.finger }] as part (part.name)}
-						<g class={part.name} stroke-width={part.width}>
-							<line stroke-linecap="round" />
-							<line
-								class="animated"
-								x2={length}
-								{@attach animated(poses, (pose) => `scaleX(${pose.length / length})`)}
-							/>
-							<line
-								class="animated"
-								x1={length}
-								x2={length}
-								stroke-linecap="round"
-								{@attach animated(poses, (pose) => `translateX(${pose.length - length}px)`)}
-							/>
-						</g>
-					{/each}
-				</g>
-			</g>
+		{#each [{ layer: 'outline', width: OUTLINE_WIDTH }, { layer: 'fill', width: HAND_STROKES.finger }] as { layer, width } (layer)}
+			<line
+				class={name === 'body' ? `active-${layer}` : undefined}
+				x1={from.x}
+				y1={from.y}
+				x2={to.x}
+				y2={to.y}
+				stroke-width={width}
+				stroke-linecap={name === 'body' ? 'butt' : 'round'}
+			/>
 		{/each}
 	</svg>
-</div>
+{/snippet}
 
 <style>
 	/* Covers the keys of KeyboardView exactly: its padding, less half a gap on each side. */
@@ -321,12 +340,18 @@
 		overflow: hidden;
 	}
 
-	.moving {
+	.active {
 		position: absolute;
 		inset: 0;
+		overflow: hidden;
 	}
 
-	.animated {
+	/* What is out of the keyboard at rest may come in with the movement: `.active` cuts it. */
+	.part {
+		position: absolute;
+		inset: 0;
+		overflow: visible;
+		transform-origin: top left;
 		will-change: transform;
 	}
 
@@ -355,7 +380,7 @@
 
 	.outline polygon,
 	.outline line,
-	.active-outline {
+	[data-part] line:first-child {
 		fill: var(--dd-color-hand-outline);
 		stroke: var(--dd-color-hand-outline);
 	}
@@ -369,7 +394,7 @@
 		opacity: var(--dd-opacity-hand-folded);
 	}
 
-	.active-fill {
+	[data-part] line:last-child {
 		stroke: var(--dd-color-hand-active);
 	}
 </style>
