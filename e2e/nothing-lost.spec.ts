@@ -1,4 +1,5 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
+import { PROFILE_CHANNEL_NAME } from '../src/lib/state/profile-notices';
 import type { Profile } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
 import {
@@ -76,6 +77,9 @@ function proposedGame(page: Page): Locator {
 }
 
 /** The game of the first world whose progress says how many groups are done, of how many. */
+const GATE_NUMBERS = readJson<{ numbers: { value: number; words: string }[] }>(
+	'content/fr/adult/gate-numbers.json'
+).numbers;
 const DRAWING = 'drawing';
 const DRAWN = /^(\d+) \D+ (\d+)$/;
 /** More groups than any exercise has. */
@@ -371,14 +375,77 @@ test(
 	}
 );
 
+/** The database opens only once the page calls `wakeStorage`: never, unless a test does. */
+async function silenceStorage(page: Page) {
+	await page.addInitScript(() => {
+		const open = IDBFactory.prototype.open;
+		const late: (() => void)[] = [];
+		IDBFactory.prototype.open = function (...args) {
+			const given = new EventTarget() as unknown as Record<string, unknown>;
+			late.push(() => {
+				const real = open.apply(this, args);
+				real.onsuccess = () => {
+					given['result'] = real.result;
+					(given['onsuccess'] as (() => void) | null)?.();
+				};
+			});
+			return given as unknown as IDBOpenDBRequest;
+		};
+		Object.assign(window, {
+			wakeStorage: () => {
+				IDBFactory.prototype.open = open;
+				for (const answer of late) answer();
+			}
+		});
+	});
+}
+
+/** The adult answers the number asked in words. */
+async function passGate(page: Page) {
+	const words = (await page.locator('[data-gate-words]').textContent())?.trim();
+	const number = GATE_NUMBERS.find((entry) => entry.words === words);
+	if (!number) throw new Error(`unknown gate number: ${words}`);
+	await page.locator('[data-gate-answer]').fill(String(number.value));
+	await page.keyboard.press('Enter');
+}
+
+const wakeStorage = (page: Page) =>
+	page.evaluate(() => (window as unknown as { wakeStorage: () => void }).wakeStorage());
+
 test('a storage that never answers does not keep the child waiting', async ({ page }) => {
 	await page.clock.install();
-	await page.addInitScript(() => {
-		IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
-	});
+	await silenceStorage(page);
 	await openPage(page, '/jouer');
 	await expect(page.getByText(message('play_loading'))).toBeVisible();
 	await page.clock.fastForward(10_000);
 	await expect(heading(page, message('play_players_title'))).toBeVisible();
 	await expect(page.getByText(message('play_storage_memory_note'))).toBeVisible();
 });
+
+for (const { place, title, note } of [
+	{ place: '/jouer', title: 'play_players_title', note: 'play_storage_memory_note' },
+	{ place: '/adulte', title: 'adult_title', note: 'adult_memory_only' }
+]) {
+	test(`a storage that answers too late keeps what it held, on ${place}`, async ({ page }) => {
+		const child = advancedProfile({ name: 'Iris', passed: { [FIRST.id]: 2 } });
+		await openPage(page, place);
+		await installProfile(page, child);
+		const before = await storedRecord(page, child);
+		await page.clock.install();
+		await silenceStorage(page);
+		await openPage(page, place);
+		if (place === '/adulte') await passGate(page);
+		await page.clock.fastForward(10_000);
+		await expect(heading(page, message(title))).toBeVisible();
+		await expect(page.getByText(message(note))).toBeVisible();
+
+		await wakeStorage(page);
+		// Another tab says the profiles changed: this visit, in memory, does not show them.
+		await page.evaluate((name) => {
+			new BroadcastChannel(name).postMessage('profiles-changed');
+		}, PROFILE_CHANNEL_NAME);
+		expect(await storedRecord(page, child)).toEqual(before);
+		await expect(page.getByText(message(note))).toBeVisible();
+		await expect(page.getByRole('button', { name: child.name })).toHaveCount(0);
+	});
+}
