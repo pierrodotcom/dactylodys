@@ -38,18 +38,19 @@ import {
 	keyboardCheckKeys,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	openWorld,
-	showWorld,
 	passReward,
 	readJson,
 	reloadPage,
 	setRewards,
+	showWorld,
 	stayAtTheKeyboard,
+	type StoredFormat,
 	storedRecord,
-	throughResult,
 	throughFirstLessonToMap,
-	throughStory,
-	type StoredFormat
+	throughResult,
+	throughStory
 } from './support';
 
 /** WebKit is slow when two workers run at once: give the page time to react. */
@@ -319,9 +320,7 @@ async function reachMap(page: Page) {
 
 /** Arrives on the map as a child whose profile was installed beforehand. */
 async function reachMapAs(page: Page, profile: Profile, format: StoredFormat = 'current') {
-	await openPlay(page);
-	await installProfile(page, profile, format);
-	await reloadPage(page);
+	await openWithProfiles(page, PLAY_URL, [profile], format);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

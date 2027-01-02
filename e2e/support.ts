@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { ProgressState, StarCount } from '../src/lib/engine/progression/types';
 import { seededRng } from '../src/lib/engine/progression/test-support';
 import { createProfile, markCalibrated, withProgress } from '../src/lib/state/profile';
@@ -14,6 +15,7 @@ import {
 	asVersion24
 } from '../src/lib/state/test-support';
 import type { Profile } from '../src/lib/state/types';
+import { markFileName, siteMark } from '../tools/lib/e2e-site.js';
 
 /** SvelteKit adds its announcer once the client app has taken over the page. */
 const HYDRATION_SIGNAL = '#svelte-announcer';
@@ -493,6 +495,24 @@ export async function installProfile(
 		});
 		opened.close();
 	}, snapshot);
+}
+
+/** A file of the site without any script: the storage of the app is at hand, the app is not loaded. */
+const QUIET_PAGE = `/${markFileName(siteMark(fileURLToPath(new URL('..', import.meta.url))))}`;
+
+/**
+ * Opens `url` on a device that holds these profiles. They are written before the app is loaded, which
+ * is so loaded once: most tests start here, and opening the game is what takes them longest.
+ */
+export async function openWithProfiles(
+	page: Page,
+	url: string,
+	profiles: readonly Profile[],
+	format: StoredFormat = 'current'
+): Promise<void> {
+	await page.goto(QUIET_PAGE);
+	for (const profile of profiles) await installProfile(page, profile, format);
+	await openPage(page, url);
 }
 
 /** The record the app holds for this profile, as it is stored; `undefined` when there is none. */

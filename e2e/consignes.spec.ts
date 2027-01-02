@@ -9,11 +9,9 @@ import {
 	advancedProfile,
 	type AdvancedProfileInput,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughStory
 } from './support';
@@ -65,9 +63,7 @@ function childAtTheTexts(name: string): Profile {
 }
 
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	const map = heading(page, message('play_map_title'));
 	const player = page.getByRole('button', { name: profile.name, exact: true });
 	await expect(map.or(player)).toBeVisible();

@@ -4,12 +4,11 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	passReward,
 	readJson,
-	reloadPage,
 	seedExercises,
 	setRewards,
 	storedRecord,
@@ -153,9 +152,7 @@ test.describe('Answer Floup', () => {
 			passed: Object.fromEntries(passed.map((lesson) => [lesson.id, 3 as const]))
 		});
 		await setRewards(page, 'instant');
-		await openPage(page, '/jouer');
-		await installProfile(page, profile);
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [profile]);
 		const map = page.getByRole('heading', { level: 1, name: message('play_map_title') });
 		const player = button(page, NAME);
 		await expect(map.or(player)).toBeVisible();

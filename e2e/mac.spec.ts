@@ -5,11 +5,10 @@ import type { Profile } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	showWorld,
 	throughStory
 } from './support';
@@ -87,9 +86,7 @@ function intro(page: Page) {
 }
 
 async function reachMap(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	const map = heading(page, message('play_map_title'));
 	const player = button(page, NAME);
 	await expect(map.or(player)).toBeVisible();

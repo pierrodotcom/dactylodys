@@ -5,11 +5,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	storedRecord
 } from './support';
 
@@ -89,9 +87,7 @@ function choice(page: Page, legend: string, option: string): Locator {
 }
 
 async function openChildSettings(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await button(page, NAME).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 	await button(page, message('play_settings_open')).click();
@@ -99,9 +95,7 @@ async function openChildSettings(page: Page, profile: Profile) {
 }
 
 async function openAdultSettings(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await openPage(page, '/adulte');
+	await openWithProfiles(page, '/adulte', [profile]);
 	const words = (await page.locator('[data-gate-words]').textContent())?.trim();
 	const number = gateNumbers.find((entry) => entry.words === words);
 	if (!number) throw new Error(`unknown gate number: ${words}`);

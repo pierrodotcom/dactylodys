@@ -4,11 +4,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	seedExercises,
 	setRewards,
 	storedRecord,
@@ -52,9 +50,7 @@ function playerAfter(worldCount: number): Profile {
 
 async function openMap(page: Page, profile: Profile) {
 	await setRewards(page, 'instant');
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	const map = heading(page, message('play_map_title'));
 	const player = button(page, NAME);
 	await expect(map.or(player)).toBeVisible();

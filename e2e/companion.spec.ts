@@ -12,16 +12,14 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	openWorld,
 	readJson,
-	reloadPage,
 	setRewards,
+	type StoredFormat,
 	storedRecord,
-	throughStory,
-	type StoredFormat
+	throughStory
 } from './support';
 
 /** WebKit is slow when two workers run at once: give the page time to react. */
@@ -103,9 +101,7 @@ function passedThrough(lessons: readonly Lesson[]): Record<string, StarCount> {
 }
 
 async function reachMapAs(page: Page, profile: Profile, format: StoredFormat = 'current') {
-	await openPage(page, PLAY_URL);
-	await installProfile(page, profile, format);
-	await reloadPage(page);
+	await openWithProfiles(page, PLAY_URL, [profile], format);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

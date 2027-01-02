@@ -11,6 +11,7 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	openWorld,
 	readJson,
 	reloadPage,
@@ -223,9 +224,7 @@ async function reachMapAs(
 	profile: Profile,
 	format: Parameters<typeof installProfile>[2] = 'current'
 ) {
-	await openPage(page, PLAY_URL);
-	await installProfile(page, profile, format);
-	await reloadPage(page);
+	await openWithProfiles(page, PLAY_URL, [profile], format);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 }

@@ -5,12 +5,10 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	openWorld,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughResult,
 	throughStory,
@@ -89,9 +87,7 @@ function mapHeading(page: Page): Locator {
 }
 
 async function reachMap(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(mapHeading(page)).toBeVisible();
 }

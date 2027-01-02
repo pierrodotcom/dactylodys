@@ -8,9 +8,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
 	reloadPage,
 	setRewards,
@@ -67,9 +67,7 @@ function newChild(name = 'Lou'): Profile {
 }
 
 async function reachPlayers(page: Page, profiles: readonly Profile[]) {
-	await openPage(page, '/jouer');
-	for (const profile of profiles) await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', profiles);
 	await expect(heading(page, message('play_players_title'))).toBeVisible();
 }
 

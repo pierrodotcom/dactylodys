@@ -6,11 +6,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
-	readJson,
-	reloadPage
+	openWithProfiles,
+	readJson
 } from './support';
 
 /*
@@ -44,9 +42,7 @@ function childBefore(world: World): Profile {
 }
 
 async function openMap(page: Page, child: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, child);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [child]);
 	await page.getByRole('button', { name: NAME, exact: true }).click();
 	await expect(
 		page.getByRole('heading', { level: 1, name: message('play_map_title') })

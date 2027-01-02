@@ -5,11 +5,10 @@ import type { Profile } from '../src/lib/state/types';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	storedRecord,
 	throughStory
@@ -128,9 +127,7 @@ async function startFirstLesson(page: Page): Promise<string> {
 }
 
 async function installChild(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 }
 
 // Each test ends on a group done: its reward stays to be looked at.

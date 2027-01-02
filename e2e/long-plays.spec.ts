@@ -4,11 +4,9 @@ import type { Profile, SessionRecord } from '../src/lib/state/types';
 import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	seedExercises,
 	setRewards,
 	throughStory
@@ -176,9 +174,7 @@ test(
 	'gives a fast child a longer play, typed to the result in two games, the game in view',
 	CHROMIUM_ONLY,
 	async ({ page }) => {
-		await openPage(page, '/jouer');
-		await installProfile(page, fastChild());
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [fastChild()]);
 		await button(page, PLAYER_NAME).click();
 		await expect(heading(page, message('play_map_title'))).toBeVisible();
 

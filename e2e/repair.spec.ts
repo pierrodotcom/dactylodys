@@ -8,11 +8,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughStory
 } from './support';
@@ -76,9 +74,7 @@ function finaleButton(page: Page) {
 }
 
 async function startLesson(page: Page, errorPolicy: ErrorPolicy) {
-	await openPage(page, '/jouer');
-	await installProfile(page, child(errorPolicy));
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [child(errorPolicy)]);
 	await button(page, PLAYER_NAME).click();
 	await expect(
 		page.getByRole('heading', { level: 1, name: message('play_map_title') })

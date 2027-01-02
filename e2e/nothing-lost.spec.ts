@@ -7,6 +7,7 @@ import {
 	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	passReward,
 	readJson,
 	reloadPage,
@@ -51,9 +52,7 @@ async function reachMap(page: Page): Promise<Profile> {
 		name: 'Lou',
 		passed: Object.fromEntries(LESSONS.slice(0, 4).map((lesson) => [lesson.id, 3]))
 	});
-	await openPage(page, '/jouer');
-	await installProfile(page, child);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [child]);
 	await button(page, child.name).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 	return child;

@@ -9,11 +9,9 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughResult,
 	throughStory
@@ -111,9 +109,7 @@ function withGhostPlay(profile: Profile, run: GhostRun, accuracy: number): Profi
 }
 
 async function reachIntro(page: Page, profile: Profile, lesson: Lesson = FIRST) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await page.getByRole('button', { name: profile.name }).click();
 	await expect(heading(page, message('play_map_title'))).toBeVisible();
 	await page.getByRole('button', { name: lesson.title }).click();

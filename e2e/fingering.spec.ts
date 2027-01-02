@@ -7,12 +7,11 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	openWorld,
 	readJson,
-	reloadPage,
 	setRewards,
 	storedRecord,
 	throughStory
@@ -111,9 +110,7 @@ async function gateNumber(page: Page): Promise<number> {
 }
 
 async function installChild(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 }
 
 async function reachMap(page: Page, name: string) {

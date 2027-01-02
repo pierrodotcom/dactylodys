@@ -5,11 +5,10 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	storedRecord,
 	throughStory
@@ -71,9 +70,7 @@ async function startDevGame(page: Page, gameId: string) {
 
 /** The map of this profile; a page that has shown a map already goes back to the last player. */
 async function reachMapAs(page: Page, profile: Profile) {
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	const map = heading(page, message('play_map_title'));
 	const player = button(page, profile.name);
 	await expect(map.or(player)).toBeVisible();
@@ -357,6 +354,62 @@ test(
 		}
 	}
 );
+
+test('leads the finger to its key and back without the page drawing it again (N-06)', async ({
+	page
+}) => {
+	await reachMapAs(page, child());
+	await startFirstLesson(page);
+	const hands = page.locator('.keyboard [data-hand-guide]');
+	await expect(hands.locator('[data-active]')).toHaveCount(1);
+	// A key that is not the one asked for: the hands show the right one again.
+	const seen = await hands.evaluate(async (guide) => {
+		const center = (element: Element) => {
+			const { x, y, width, height } = element.getBoundingClientRect();
+			return { x: x + width / 2, y: y + height / 2 };
+		};
+		const tip = () => center(guide.querySelector('.active-fill line:last-child') as Element);
+		const shown = () =>
+			new Promise<void>((resolve) => {
+				const watcher = new MutationObserver(() => {
+					if (!guide.querySelector('[data-active]')) return;
+					watcher.disconnect();
+					resolve();
+				});
+				watcher.observe(guide, { childList: true, subtree: true });
+			});
+		const started = shown();
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: '#', code: 'KeyZ', bubbles: true }));
+		await started;
+		let changes = 0;
+		const watcher = new MutationObserver((records) => (changes += records.length));
+		watcher.observe(guide, { attributes: true, childList: true, subtree: true });
+		const animations = guide.getAnimations({ subtree: true });
+		const [first] = animations;
+		const { duration = 0, delay = 0 } = (animations.at(-1)?.effect?.getComputedTiming() ?? {}) as {
+			duration?: number;
+			delay?: number;
+		};
+		const rest = tip();
+		// On the key, half way through the pause the finger makes there.
+		for (const animation of animations) animation.currentTime = (duration + delay) / 2;
+		const reached = tip();
+		for (const animation of animations) animation.currentTime = duration + delay;
+		const back = tip();
+		await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+		const target = center(document.querySelector('.key[data-target]') as Element);
+		const unit = guide.getBoundingClientRect().width / 15;
+		return { changes, moving: first !== undefined, rest, reached, back, target, unit };
+	});
+	expect(seen.moving).toBe(true);
+	expect(seen.changes).toBe(0);
+	const apart = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+		Math.hypot(a.x - b.x, a.y - b.y) / seen.unit;
+	// The first lesson asks for a key the finger rests on: a little press downwards shows it.
+	expect(apart(seen.reached, seen.target)).toBeLessThan(0.5);
+	expect(apart(seen.reached, seen.rest)).toBeGreaterThan(0.2);
+	expect(apart(seen.back, seen.rest)).toBeLessThan(0.05);
+});
 
 test('has no axe violation before a lesson and in a game with the hand filled, light and dark', async ({
 	page

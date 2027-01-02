@@ -11,8 +11,8 @@ import {
 	keyboardCheckKeys,
 	loadMessages,
 	openPage,
+	openWithProfiles,
 	readJson,
-	reloadPage,
 	setRewards,
 	throughStory
 } from './support';
@@ -507,9 +507,7 @@ test.describe('keeps playing, accessibility', () => {
 	test('has no axe violation on the steps and the two results of the keyboard check', async ({
 		page
 	}) => {
-		await openPage(page, '/jouer');
-		await installProfile(page, { ...childBefore(FIRST), calibrated: false });
-		await reloadPage(page);
+		await openWithProfiles(page, '/jouer', [{ ...childBefore(FIRST), calibrated: false }]);
 		await page.getByRole('button', { name: PLAYER_NAME }).click();
 		await expect(heading(page, message('play_check_title'))).toBeVisible();
 		await expectNoAxeViolation(page);

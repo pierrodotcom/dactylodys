@@ -12,9 +12,8 @@ import { CHROMIUM_ONLY } from './engines';
 import {
 	advancedProfile,
 	expectNoAxeViolation,
-	installProfile,
 	loadMessages,
-	openPage,
+	openWithProfiles,
 	readJson,
 	reloadPage,
 	setRewards,
@@ -90,9 +89,7 @@ async function enterMap(page: Page) {
 
 async function openMap(page: Page, profile: Profile) {
 	await setRewards(page, 'instant');
-	await openPage(page, '/jouer');
-	await installProfile(page, profile);
-	await reloadPage(page);
+	await openWithProfiles(page, '/jouer', [profile]);
 	await enterMap(page);
 }
 

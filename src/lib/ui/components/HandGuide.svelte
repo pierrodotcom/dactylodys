@@ -1,18 +1,20 @@
 <script lang="ts">
-	import { Tween } from 'svelte/motion';
+	import type { Attachment } from 'svelte/attachments';
 	import {
 		HAND_STROKES,
+		fingerAngle,
 		fingerMoves,
+		fingerPoses,
 		keyboardSize,
 		restingHands,
-		tipAt,
 		type FingerMove,
+		type FingerPose,
 		type FingerShape,
 		type Point
 	} from '$lib/keyboard/hands';
 	import type { FingeringProfile, KeyboardGeometryDefinition, KeyPress } from '$lib/keyboard/types';
 	import type { HandDrawing } from '$lib/state/types';
-	import { readDurationToken, readEasingToken } from '../motion';
+	import { readDurationToken } from '../motion';
 	import { handFill } from './hand-fill';
 
 	interface Props {
@@ -45,8 +47,12 @@
 	const hands = $derived(restingHands(geometry, fingering));
 	const fill = $derived(handFill(hands, drawing));
 	const size = $derived(keyboardSize(geometry));
-	let moves = $state.raw<readonly FingerMove[]>([]);
-	const progress = new Tween(0);
+	/** The fingers showing a press; `step` makes them new ones each time, which start from their rest. */
+	let shown = $state.raw<{ readonly step: number; readonly moves: readonly FingerMove[] }>({
+		step: 0,
+		moves: []
+	});
+	let steps = 0;
 
 	function sleep(ms: number, signal: AbortSignal): Promise<void> {
 		return new Promise((resolve) => {
@@ -55,46 +61,51 @@
 		});
 	}
 
+	function showFingers(moves: readonly FingerMove[]) {
+		steps += 1;
+		shown = { step: steps, moves };
+	}
+
 	async function show(
 		sequence: readonly (readonly FingerMove[])[],
-		calm: boolean,
 		again: boolean,
 		signal: AbortSignal
 	) {
-		void progress.set(0, { duration: 0 });
-		moves = [];
+		showFingers([]);
 		if (sequence.length === 0) return;
-		const duration = readDurationToken(MOVE_TOKEN);
-		const hold = readDurationToken(HOLD_TOKEN);
-		const easing = readEasingToken(EASING_TOKEN);
+		const duration = readDurationToken(MOVE_TOKEN) * 2 + readDurationToken(HOLD_TOKEN);
 		do {
-			await showOnce(sequence, calm, signal, { duration, hold, easing });
-			if (!again || signal.aborted) return;
-			moves = [];
+			for (const fingers of sequence) {
+				showFingers(fingers);
+				await sleep(duration, signal);
+				if (signal.aborted) return;
+			}
+			if (!again) return;
+			showFingers([]);
 			await sleep(readDurationToken(PAUSE_TOKEN), signal);
 		} while (!signal.aborted);
 	}
 
-	async function showOnce(
-		sequence: readonly (readonly FingerMove[])[],
-		calm: boolean,
-		signal: AbortSignal,
-		timing: { duration: number; hold: number; easing: (time: number) => number }
-	) {
-		const { duration, hold, easing } = timing;
-		for (const step of sequence) {
-			if (signal.aborted) return;
-			moves = step;
-			if (calm) {
-				await sleep(duration * 2 + hold, signal);
-				continue;
-			}
-			await progress.set(1, { duration, easing });
-			if (signal.aborted) return;
-			await sleep(hold, signal);
-			if (signal.aborted) return;
-			await progress.set(0, { duration, easing });
-		}
+	/**
+	 * Animated by the browser alone, its frames drawn once: the page computes nothing while the
+	 * finger goes to the key, waits there, then comes back to its rest.
+	 */
+	function animated(poses: readonly FingerPose[], transformOf: (pose: FingerPose) => string) {
+		const attach: Attachment<SVGElement> = (element) => {
+			if (still) return;
+			const duration = readDurationToken(MOVE_TOKEN);
+			const delay = duration + readDurationToken(HOLD_TOKEN);
+			const easing = getComputedStyle(element).getPropertyValue(EASING_TOKEN).trim();
+			const frames = poses.map((pose) => ({ transform: transformOf(pose) }));
+			const fill = 'forwards';
+			const there = element.animate(frames, { duration, easing, fill });
+			const back = element.animate(frames.toReversed(), { duration, delay, easing, fill });
+			return () => {
+				there.cancel();
+				back.cancel();
+			};
+		};
+		return attach;
 	}
 
 	$effect(() => {
@@ -103,20 +114,20 @@
 			.map((press) => fingerMoves(geometry, fingering, press))
 			.filter((step) => step.length > 0);
 		const controller = new AbortController();
-		void show(sequence, still, repeat, controller.signal);
+		void show(sequence, repeat, controller.signal);
 		return () => controller.abort();
 	});
 
 	/*
-	 * The hands at rest are drawn once: only the finger that shows a key moves, in its own two lines.
-	 * They cover all that this finger draws at rest (they are as wide as its contour), so it is
+	 * The hands at rest are drawn once: only the finger that shows a key moves, in its own drawing.
+	 * It covers all that this finger draws at rest (they are as wide as its contour), so it is
 	 * hidden there meanwhile, rather than moved in the mask, the inside and the contour at once.
 	 */
 	const activeShapes = $derived(
 		hands
 			.flatMap((hand) => hand.fingers)
 			.flatMap((shape) => {
-				const move = moves.find((candidate) => candidate.finger === shape.finger);
+				const move = shown.moves.find((candidate) => candidate.finger === shape.finger);
 				return move === undefined ? [] : [{ shape, move }];
 			})
 	);
@@ -248,28 +259,46 @@
 				{/each}
 			{/each}
 		</g>
-		<!-- Only the finger that shows a key is filled; it says which finger it is. -->
-		{#each activeShapes as { shape, move } (shape.finger)}
-			{@const tip = tipAt(move, progress.current)}
-			<g class="active" data-active={shape.finger}>
-				<line
-					class="active-outline"
-					x1={shape.base.x}
-					y1={shape.base.y}
-					x2={tip.x}
-					y2={tip.y}
-					stroke-width={OUTLINE_WIDTH}
-					stroke-linecap="round"
-				/>
-				<line
-					class="active-fill"
-					x1={shape.base.x}
-					y1={shape.base.y}
-					x2={tip.x}
-					y2={tip.y}
-					stroke-width={HAND_STROKES.finger}
-					stroke-linecap="round"
-				/>
+	</svg>
+	<!--
+		Only the finger that shows a key is filled; it says which finger it is. A drawing of its own,
+		above the hands at rest, which stay as they are while it moves: seen from its knuckle, the
+		finger turns, its middle stretches and its tip goes with it, always round.
+	-->
+	<svg
+		class="moving"
+		viewBox="0 0 {size.width} {size.height}"
+		preserveAspectRatio="none"
+		focusable="false"
+		aria-hidden="true"
+	>
+		{#each activeShapes as { shape, move } (`${shown.step} ${shape.finger}`)}
+			{@const poses = fingerPoses(shape.base, move)}
+			{@const length = poses[0]?.length ?? 0}
+			<g
+				class="active"
+				data-active={shape.finger}
+				transform="translate({shape.base.x} {shape.base.y}) rotate({fingerAngle(shape)})"
+			>
+				<g class="animated" {@attach animated(poses, (pose) => `rotate(${pose.turn}deg)`)}>
+					{#each [{ name: 'active-outline', width: OUTLINE_WIDTH }, { name: 'active-fill', width: HAND_STROKES.finger }] as part (part.name)}
+						<g class={part.name} stroke-width={part.width}>
+							<line stroke-linecap="round" />
+							<line
+								class="animated"
+								x2={length}
+								{@attach animated(poses, (pose) => `scaleX(${pose.length / length})`)}
+							/>
+							<line
+								class="animated"
+								x1={length}
+								x2={length}
+								stroke-linecap="round"
+								{@attach animated(poses, (pose) => `translateX(${pose.length - length}px)`)}
+							/>
+						</g>
+					{/each}
+				</g>
 			</g>
 		{/each}
 	</svg>
@@ -290,6 +319,15 @@
 		inline-size: 100%;
 		block-size: 100%;
 		overflow: hidden;
+	}
+
+	.moving {
+		position: absolute;
+		inset: 0;
+	}
+
+	.animated {
+		will-change: transform;
 	}
 
 	/* Light and shade of a mask, never a colour on screen: the theme and the system leave them. */
