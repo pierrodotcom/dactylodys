@@ -94,6 +94,7 @@
 		border-color: var(--dd-color-border-subtle);
 		border-radius: var(--dd-radius-md);
 		background-color: var(--dd-color-surface-raised);
+		text-align: start;
 	}
 
 	a {
