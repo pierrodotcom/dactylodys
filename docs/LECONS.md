@@ -242,3 +242,7 @@ $//'` après coup | Active |
 | L-231 | 2027-01-01 | Outillage | `npm run build:e2e` lancé seul servait les anciens jetons | Lancer `npm run generate` avant `build:e2e` quand un token ou un message a changé | Active |
 | L-232 | 2027-01-02 | UI | Des visiteurs bien placés sur la planche de scènes avaient la tête cachée par la bulle dans le jeu | Regarder chaque nouvelle scène dans le jeu à 1366 × 625, pas seulement sur la planche | Active |
 | L-233 | 2027-01-02 | UI | Des notes et des cordes au trait noir disparaissaient en thème sombre | Vérifier les traits fins des dessins dans les deux thèmes | Active |
+| L-234 | 2027-01-02 | Build | Une image de moins de 4 Ko, intégrée à la page par l'outil de build, semblait bloquée par la politique de sécurité | Tester que chaque nouvelle image s'affiche dans le site construit | Active |
+| L-235 | 2027-01-02 | CSS | Une largeur fixe dans une grille centrée débordait à 320 px malgré `max-inline-size: 100%` | Vérifier à 320 px tout bloc de largeur fixe | Active |
+| L-236 | 2027-01-02 | Contenu | Quelques mots ajoutés à la fiche des professionnels la faisaient passer à trois pages | Lancer le test d'impression après toute phrase ajoutée à la fiche ou au bilan | Active |
+| L-237 | 2027-01-02 | Contenu | Un nouveau champ de texte à taper échappait au contrôle typographique | Le déclarer dans `tools/content/lib/typography.js` | Active |

@@ -494,3 +494,9 @@ Complète l'ADR-100 ; l'organisation par places fixes est remplacée. Cabane, Cu
 ## 116 — Trente scènes pour l'œuf, la recette et la fusée, décrites en données (2027-01-02, acceptée)
 
 Complète l'ADR-111. L'éclosion, La recette farfelue et Décollage passent de 15 à 30 scènes de récompense, pour un jeu repris pendant des mois. Les nouvelles sont des données (`encore.ts` par jeu) dessinées par un seul composant (`shared/art/SceneArt.svelte`), couleurs en jetons `color.scene.*`. Elles viennent après les anciennes, dans un ordre fixe et sans hasard : l'enfant qui joue déjà garde sa suite. En mode calme, les entrées communes restent seules. Trois autres mises en scène (écrire dans la bulle, train sur toute la largeur, carnet ouvert) restent des croquis sur la page interne `/dev/croquis`, rien dans les jeux avant l'avis du porteur.
+
+## 117 — Une minute de copie au clavier se compare à la minute à la main (2027-01-02, acceptée)
+
+Complète les ADR-113 et 114. L'adulte lance depuis le bilan une minute de copie d'un vrai texte, la même tâche que la mesure à la main. Elle commence à la première touche et s'arrête seule ; ni chronomètre ni clavier dessiné à l'écran, et les chiffres ne paraissent qu'une fois le clavier rendu. Dès qu'une mesure est gardée, c'est elle seule que comparent la cible, « Essayer en classe » et la jauge de l'enfant ; sans elle, les textes du grand voyage, puis les parties, et la page le dit. Une page quittée en route ne mesure rien. Le profil garde la date, le texte choisi, la vitesse et la justesse, jamais ce qui a été tapé. Profil v26 (`keyboardSamples`).
+
+Les pages des adultes ne citent que des études lues et vérifiées, avec leur DOI pour les ajouts de ce lot, et disent ce qu'on ne sait pas : le clavier n'aide pas à coup sûr un enfant seulement lent, et aucun essai randomisé n'a été trouvé pour ce public.
