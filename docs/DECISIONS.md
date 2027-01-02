@@ -500,3 +500,11 @@ Complète l'ADR-111. L'éclosion, La recette farfelue et Décollage passent de 1
 Complète les ADR-113 et 114. L'adulte lance depuis le bilan une minute de copie d'un vrai texte, la même tâche que la mesure à la main. Elle commence à la première touche et s'arrête seule ; ni chronomètre ni clavier dessiné à l'écran, et les chiffres ne paraissent qu'une fois le clavier rendu. Dès qu'une mesure est gardée, c'est elle seule que comparent la cible, « Essayer en classe » et la jauge de l'enfant ; sans elle, les textes du grand voyage, puis les parties, et la page le dit. Une page quittée en route ne mesure rien. Le profil garde la date, le texte choisi, la vitesse et la justesse, jamais ce qui a été tapé. Profil v26 (`keyboardSamples`).
 
 Les pages des adultes ne citent que des études lues et vérifiées, avec leur DOI pour les ajouts de ce lot, et disent ce qu'on ne sait pas : le clavier n'aide pas à coup sûr un enfant seulement lent, et aucun essai randomisé n'a été trouvé pour ce public.
+
+## 118 — La main animée par le navigateur, le stockage muet dit partout (2027-01-02, acceptée)
+
+Complète les ADR-031 et 104. **Main guide** : les mains au repos sont dessinées une fois ; seul le doigt qui montre la touche bouge, chaque partie mobile étant une boîte CSS entière déplacée en `transform`, une seule animation à la fois. Travail du navigateur par touche : 81 ms avant, 21 ms après (538 puis 167 ms avec un processeur ralenti quatre fois). Rendu inchangé.
+
+**Stockage muet** : l'espace adulte suit la même règle que le jeu (`openProfileStore`). Sans réponse de l'appareil après 8 s, la visite continue en mémoire et le dit ; ce choix vaut pour toute la visite, et une réponse tardive n'écrase rien.
+
+**Outillage** : Vite 8.3.7, SvelteKit 2.70.4, adapter-static 3.0.11 ; 24 alertes de sécurité ramenées à 17, aucune critique, aucune dans ce qui est publié. Les tests de bout en bout écrivent le profil avant d'ouvrir l'appli (`openWithProfiles`). Un quatrième croquis, le récit en bandeau, rejoint `/dev/croquis`.

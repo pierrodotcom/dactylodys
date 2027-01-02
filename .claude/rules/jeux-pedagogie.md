@@ -9,7 +9,7 @@ paths:
 
 ## Contrat d'un mini-jeu
 
-- Un mini-jeu implémente `GameModule` : il reçoit une séquence à taper et des réglages, émet des événements (`keystroke`, `completed`, `paused`). Il ne décide ni du contenu, ni du score, ni des récompenses.
+- Un mini-jeu est un composant Svelte `Component<GameProps>` (`src/lib/games/types.ts`) : il reçoit une séquence à taper et des réglages, et rend un `GameOutcome`. Il ne décide ni du contenu, ni du score, ni des récompenses.
 - Durée cible 2-4 minutes, pause possible à tout instant, reprise sans perte.
 - Entièrement jouable au clavier ; fonctionne en mode calme et avec animations réduites.
 - Jamais de « vies » qui mettent fin à la partie, jamais d'échec définitif : on ralentit, on aide, on propose un autre jeu.
@@ -80,8 +80,6 @@ Ajouts dans `engine/progression/types.ts` : `ExerciseMix`, `LessonUnlock`, `Word
 Données : `content/<langue>/words/<slug>.json`, `content/<langue>/phrases/<slug>.json`. Un mot ou une phrase `review: "agent"` est jouable pendant le développement ; seuls les `"human"` le seront à partir de la version 1.0.
 
 ## Contrats figés (J4, lot 0)
-
-Le contrat réel d'un mini-jeu est un composant Svelte `Component<GameProps>` (il n'existe pas de type `GameModule`).
 
 Règle de progression `newCharMinCount` (`engine/progression/types.ts`, ADR-024) : chaque caractère nouveau d'une leçon est demandé au moins ce nombre de fois, par des suites d'échauffement en tête d'exercice ; 0 désactive. Le parseur refuse une progression où ce minimum dépasse `groupCount`.
 

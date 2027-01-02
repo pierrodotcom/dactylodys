@@ -17,8 +17,7 @@ paths:
 | Propriétés | fast-check | Moteur de frappe et progression (invariants) |
 | Rejeu de traces | Vitest | Chaque disposition × navigateur × OS enregistré dans `tests/traces/` |
 | Schémas | Vitest | Tous les fichiers de `content/`, `layouts/`, `messages/`, `tokens/` |
-| Composants | Vitest (navigateur) + Testing Library | Composants de `ui/` et mini-jeux |
-| Bout en bout | Playwright (Chromium, Firefox, WebKit) | Parcours : premier lancement, une leçon, reprise, réglages, export/import |
+| Bout en bout | Playwright (Chromium, Firefox, WebKit) | Composants et mini-jeux (pas de test de composant isolé), parcours : premier lancement, une leçon, reprise, réglages, export/import |
 | Accessibilité | axe via Playwright, **Chromium seul** | Chaque écran, en clair puis en sombre dans le même parcours (`expectNoAxeViolation` de `e2e/support.ts`) ; le titre du test contient « axe » |
 
 ## Règles

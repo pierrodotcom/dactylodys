@@ -246,3 +246,6 @@ $//'` après coup | Active |
 | L-235 | 2027-01-02 | CSS | Une largeur fixe dans une grille centrée débordait à 320 px malgré `max-inline-size: 100%` | Vérifier à 320 px tout bloc de largeur fixe | Active |
 | L-236 | 2027-01-02 | Contenu | Quelques mots ajoutés à la fiche des professionnels la faisaient passer à trois pages | Lancer le test d'impression après toute phrase ajoutée à la fiche ou au bilan | Active |
 | L-237 | 2027-01-02 | Contenu | Un nouveau champ de texte à taper échappait au contrôle typographique | Le déclarer dans `tools/content/lib/typography.js` | Active |
+| L-238 | 2027-01-02 | Performance | Un doigt « animé en `transform` » restait calculé par la page : forme à l'intérieur d'un SVG, deux animations sur un même élément ou `endDelay` | Animer une boîte CSS entière, une animation à la fois ; mesurer, et lire `compositeFailed` dans la trace Chromium | Active |
+| L-239 | 2027-01-02 | Outillage | Une mesure de référence faussée par des sources modifiées pendant le build | Ne rien modifier dans la copie pendant un build de référence | Active |
+| L-240 | 2027-01-02 | Outillage | Les hooks git partagés lancent le lefthook de la dernière copie installée, qui disparaît avec elle | Après le retrait d'une copie de travail, vérifier que les hooks marchent (`npx lefthook install` dans la copie principale) | Active |

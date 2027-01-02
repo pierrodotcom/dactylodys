@@ -58,7 +58,7 @@ Les scripts utilisent des rapporteurs silencieux : seuls les échecs s'affichent
 ```
 src/lib/engine/     TS pur, zéro DOM : frappe, score, progression adaptative
 src/lib/keyboard/   modèle de disposition, chargement, étalonnage
-src/lib/games/      un dossier par mini-jeu, contrat commun GameModule
+src/lib/games/      un dossier par mini-jeu, contrat commun GameProps
 src/lib/ui/         composants Svelte réutilisables
 src/lib/state/      profils, persistance, export/import
 src/lib/audio/      sons et voix
@@ -75,7 +75,7 @@ docs/               feuille de route, suivi, décisions, leçons
 ## 6. Règles d'architecture
 
 - `engine/` et `keyboard/` n'importent **ni Svelte ni le DOM** : ils sont testables en Node pur et déterministes (horloge et aléa injectés).
-- La frappe est jugée sur le **caractère produit**, jamais sur `KeyboardEvent.code` seul ; `code` ne sert qu'à localiser la touche physique. Détail : `.claude/rules/clavier.md`.
+- La frappe est jugée sur le **caractère produit**, jamais sur `KeyboardEvent.code` ; `code` ne désigne aucune touche à l'écran (ADR-082), il ne sert qu'aux touches sans caractère et à apparier `keydown` et `keyup`. Détail : `.claude/rules/clavier.md`.
 - Un mini-jeu ne contient **aucune pédagogie** : il reçoit une séquence à taper et émet des événements. Progression, score et récompenses vivent dans `engine/`.
 - Ajouter une langue, une disposition, un monde ou un thème visuel = **ajouter des données**, pas du code.
 - Aucune dépendance d'exécution ajoutée sans ADR dans `docs/DECISIONS.md` (poids, licence, maintenance).
