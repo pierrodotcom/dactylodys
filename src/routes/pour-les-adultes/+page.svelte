@@ -2,7 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages.js';
 	import Button from '$lib/ui/components/Button.svelte';
+	import GameShot from '$lib/ui/components/GameShot.svelte';
 	import InfoPage from '$lib/ui/components/InfoPage.svelte';
+	import StudyLinks from '$lib/ui/components/StudyLinks.svelte';
 	import { ADULT_RULES } from '../adulte/adult-rules';
 	import { breakFacts, PLAY_RULES } from '../jouer/play-rules';
 
@@ -11,6 +13,7 @@
 
 <InfoPage id="adults" title={m.info_link_adults()}>
 	<p>{m.guide_intro({ appName })}</p>
+	<GameShot />
 	<p data-print-hidden>
 		<a href={resolve('/pour-les-professionnels')} data-professionals-link
 			>{m.guide_professionals_link()}</a
@@ -24,6 +27,7 @@
 		<h2 id="guide-purpose">{m.guide_purpose_title()}</h2>
 		<p>{m.guide_purpose_text({ appName })}</p>
 		<p>{m.guide_audience_text()}</p>
+		<p>{m.guide_benefit_text()}</p>
 		<p data-info-notice>{m.guide_not_treatment()}</p>
 	</section>
 
@@ -105,4 +109,6 @@
 			<li>{m.guide_tip_choice()}</li>
 		</ul>
 	</section>
+
+	<StudyLinks studies={['khoury_2026', 'weigelt_2015']} />
 </InfoPage>
